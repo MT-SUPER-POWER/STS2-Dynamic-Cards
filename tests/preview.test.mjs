@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readdirSync} from 'node:fs';
 import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
 import {previewArgs} from '../scripts/preview.mjs';
+
+test('list the same card scenes with and without the package runner separator', () => {
+  const script = fileURLToPath(new URL('../scripts/preview.mjs', import.meta.url));
+  const list = (...args) => execFileSync(process.execPath, [script, ...args, '--list'], {encoding: 'utf8'});
+  const help = list();
+  assert.equal(list('--'), help);
+  const controllers = readdirSync(new URL('../previewCode/scenes/', import.meta.url))
+    .filter(file => file.endsWith('.gd') && file !== 'cover.gd')
+    .map(file => file.slice(0, -3))
+    .sort();
+  assert.equal(help.match(/^Cards: (.+)$/m)?.[1], controllers.join(', '));
+});
 
 test('each card opens its own scene', () => {
   for (const id of ['beckon', 'normality', 'slimed', 'void', 'wither']) {

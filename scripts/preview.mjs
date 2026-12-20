@@ -22,6 +22,8 @@ export function previewArgs([name, ...args]) {
 }
 
 function preview(args) {
+  // pnpm run preview -- <card> forwards the separator to the script.
+  if (args[0] === '--') args = args.slice(1);
   if (!args.length || ['--list', '--help', '-h'].includes(args[0])) {
     console.log('Usage: pnpm preview <card> [--clean]');
     console.log('Cards:', cards.join(', '));

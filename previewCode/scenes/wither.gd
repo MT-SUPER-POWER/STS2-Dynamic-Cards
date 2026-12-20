@@ -34,7 +34,7 @@ func upgrade(change: int) -> void:
 	var damage := 3 + 3 * level
 	var text: String = strings["WITHER.description"].replace("{Damage:diff()}", str(damage))
 	set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "[/gold]。\n" + text)
-	caption.text = "Wither +%d   ·   %d damage" % [level, damage]
+	caption.text = ("未强化" if level == 0 else "强化 %d 次" % level) + "   ·   %d 点伤害" % damage
 
 func update_card(delta: float) -> String:
 	age += delta
@@ -45,7 +45,7 @@ func update_card(delta: float) -> String:
 	frame.visible = effects
 	if effects:
 		frame.pose(clock, level, age)
-	return "↑ ↓  Upgrade"
+	return "↑ ↓  调整强化等级"
 
 func _input(event: InputEvent) -> void:
 	var step := step_input(event, KEY_UP, KEY_DOWN)

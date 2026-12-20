@@ -22,7 +22,7 @@ func update_card(delta: float) -> String:
 	if draw_age >= VoidFrame.DURATION:
 		draw_age = -1.0
 	frame.pose(clock, draw_age, effects)
-	return "Click the card or right click  Draw Void"
+	return "点击卡牌或按右键  抽到虚空"
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:

@@ -32,13 +32,13 @@ func start(event: Action) -> void:
 	since_action = 0
 	match action:
 		Action.HOLD:
-			caption.text = "Beckon   ·   In hand"
+			caption.text = "呼唤   ·   手牌中"
 			caption.add_theme_color_override("font_color", LABEL)
 		Action.PLAY:
-			caption.text = "Played   ·   1 energy"
+			caption.text = "打出呼唤   ·   花费 1 点能量"
 			caption.add_theme_color_override("font_color", Color("8dffde"))
 		Action.END_TURN:
-			caption.text = "End of turn   ·   Lose %d HP" % LOSS
+			caption.text = "回合结束   ·   失去 %d 点生命" % LOSS
 			caption.add_theme_color_override("font_color", Color("ffad86"))
 
 func update_card(delta: float) -> String:
@@ -54,7 +54,7 @@ func update_card(delta: float) -> String:
 	aim = aim.limit_length().lerp(idle, smoothstep(1.8, 3.0, pointer_age))
 	focus = focus.lerp(aim, 1.0 - exp(-delta * 10.5))
 	frame.pose(clock, focus, action == Action.PLAY, action == Action.END_TURN, since_action, effects)
-	return "Left click  Play     Right click  End turn"
+	return "左键  打出     右键  结束回合"
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:

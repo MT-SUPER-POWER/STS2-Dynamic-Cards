@@ -40,7 +40,7 @@ func update_card(delta: float) -> String:
 	frame.track(offset / card.scale, delta)
 	frame.pose(clock, foot, lift, release_age, snapped, effects)
 	atmosphere.set_shader_parameter("lift", lift)
-	return "Release to snap" if lift > SNAP_AT else "Drag and shake     Lift higher to snap"
+	return "松开断丝" if dragging and lift > SNAP_AT else "按住摇晃    轻拉回弹，拉高断丝"
 
 func demo(t: float) -> void:
 	# Hold and shake without playing, let it settle, then pull far enough to snap.

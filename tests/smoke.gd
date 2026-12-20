@@ -97,6 +97,7 @@ func key_event(code: Key) -> InputEventKey:
 
 func check_preview(preview, id: String) -> void:
 	assert(preview.get_script().resource_path == "res://previewCode/scenes/%s.gd" % id)
+	assert(preview.get_window().title.contains("(%s)" % id))
 	assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
 	assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
 	assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed"]))

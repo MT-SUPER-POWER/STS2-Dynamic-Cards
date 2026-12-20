@@ -31,6 +31,7 @@ func build_backdrop(tint: Color) -> void:
 
 func show_card(id: String, frame: Node2D) -> void:
 	card = make_card(self, id)
+	get_window().title = "Sts2DynamicCards · %s (%s)" % [card.get_node("%TitleLabel").text, id]
 	card.get_node("%OverlayContainer").add_child(frame)
 	if not atmosphere:
 		caption = make_label(29, LABEL)
@@ -55,9 +56,9 @@ func _process(delta: float) -> void:
 		atmosphere.set_shader_parameter("phase", clock)
 	var controls := update_card(delta)
 	hint.position = (size - hint.size) * Vector2(0.5, 1.0) - Vector2(0, 18)
-	hint.text = "%s     Space  %s     %sV  %s     R  Reset" % [
-		controls, "Manual" if automatic else "Auto",
-		"H  Card size     " if caption else "", "Original" if effects else "Effects"]
+	hint.text = "%s     空格  %s     %sV  %s     R  重置" % [
+		controls, "切换手动" if automatic else "自动演示",
+		"H  切换尺寸     " if caption else "", "原版" if effects else "动效"]
 
 func update_card(_delta: float) -> String:
 	return ""
