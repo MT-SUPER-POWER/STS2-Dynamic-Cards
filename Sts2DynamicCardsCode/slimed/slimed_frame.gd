@@ -6,12 +6,21 @@ const GelShader := preload("res://Sts2DynamicCards/slimed/slimed_gel.gdshader")
 const REST := Vector2(0, 217)
 const MAX_PULL := Vector2(132, 127) / 1.7
 const MAX_RETURN := Vector2(MAX_PULL.x, 10.0)
+const RELEASE_TIME := 0.44
+# In v0.115.0 a played Slimed enters the exhaust viewport after ~0.26 s.
+const PLAY_SNAP_TIME := 0.24
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
 var flow := ShaderMaterial.new()
 var gel := ShaderMaterial.new()
+var drag_origin := Transform2D.IDENTITY
+var hand_viewport_id := 0
+var hand_x := 0.0
+var hand_strength := 0.0
+var released_from := Vector2.ZERO
+var foot := REST
 
 # At the rim the gel follows the card quickly. A heavier tip follows that
 # layer, so reversing direction bends the stem before the bulb swings back.
@@ -24,14 +33,28 @@ var skin_lag := Vector2.ZERO
 var tip_lag := Vector2.ZERO
 
 static func return_factor(age: float, snapped: bool) -> float:
-  var t := maxf(0.0, age - (0.44 if snapped else 0.0))
+  var t := maxf(0.0, age - (RELEASE_TIME if snapped else 0.0))
   if t >= 1.25:
     return 0.0
   if t <= 0.39:
     return 1.0 - smoothstep(0.0, 0.39, t)
   return -sin((t - 0.39) * 17.0) * 0.17 * exp(-8.0 * (t - 0.39))
 
-func release_offset(played: bool) -> Vector2:
+func begin_drag() -> void:
+  # The game has already enlarged the hovered card. Pin below its original
+  # slot, in viewport coordinates, before it starts following the pointer.
+  var canvas := get_global_transform_with_canvas()
+  drag_origin = canvas.affine_inverse()
+  hand_viewport_id = get_viewport().get_instance_id()
+  hand_x = (canvas * REST).x / get_viewport_rect().size.x
+  hand_strength = 1.0
+  set_notify_transform(true)
+  track(Vector2.ZERO, 0.0)
+
+func release(played: bool, was_dragging: bool) -> void:
+  if not was_dragging:
+    # Auto-play has no pickup point, even after cancelling a manual play.
+    _unpin()
   # A long drag may span the whole screen. Return only the visible stretch,
   # keeping both springs' velocities and their offsets relative to the card.
   var pull := last_card.clamp(-MAX_PULL, MAX_RETURN)
@@ -40,7 +63,7 @@ func release_offset(played: bool) -> Vector2:
   skin += pull - last_card
   tip += pull - last_card
   last_card = pull
-  return pull
+  released_from = pull
 
 func track(card: Vector2, delta: float) -> void:
   if card == last_card and tip == card and skin == card \
@@ -75,19 +98,77 @@ func bind(portrait: TextureRect) -> void:
   artwork = load("res://images/packed/card_portraits/status/slimed.png")
   flow.shader = PortraitShader
   gel.shader = GelShader
-  var sheet := ColorRect.new()
-  sheet.position = Vector2(-256, -232)
-  sheet.size = Vector2(512, 640)
-  sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  sheet.material = gel
-  add_child(sheet)
+  material = gel
+  _place_pool(REST, 0.0, 0.0)
+
+func _draw() -> void:
+  # Cover the card and the path to the hand without shading the whole screen
+  # or clipping a long diagonal strand at the old preview rectangle.
+  var hull := Geometry2D.convex_hull(PackedVector2Array([
+    Vector2(-256, -232), Vector2(256, -232), Vector2(256, 320), Vector2(-256, 320),
+    foot + Vector2(-120, -40), foot + Vector2(120, -40),
+    foot + Vector2(-120, 72), foot + Vector2(120, 72)
+  ]))
+  hull.resize(hull.size() - 1)
+  draw_colored_polygon(hull, Color.WHITE)
+
+func _place_pool(point: Vector2, angle: float, strength: float) -> void:
+  if not point.is_equal_approx(foot):
+    foot = point
+    queue_redraw()
+  gel.set_shader_parameter("foot", foot)
+  gel.set_shader_parameter("angle", angle)
+  gel.set_shader_parameter("tether", strength)
+
+func _unpin() -> void:
+  set_notify_transform(false)
+  hand_viewport_id = 0
+  hand_strength = 0.0
+  _place_pool(REST, 0.0, 0.0)
+
+func _notification(what: int) -> void:
+  # Play-queue tweens can move and scale the card after _process. Reproject
+  # only the attachment before rendering, without advancing either spring.
+  if what == NOTIFICATION_TRANSFORM_CHANGED and hand_viewport_id and is_inside_tree():
+    _pin_to_hand(get_global_transform_with_canvas())
+
+func _pin_to_hand(canvas: Transform2D) -> void:
+  # Never mistake the bottom of a card-sized exhaust texture for the hand.
+  if get_viewport().get_instance_id() != hand_viewport_id:
+    _unpin()
+    return
+  var size := get_viewport_rect().size
+  var bottom := Vector2(hand_x * size.x, size.y - 3.0)
+  var height := bottom.y - (canvas * REST).y
+  var strength := hand_strength * smoothstep(0.0, 28.0, height)
+  if strength > 0.0 and not is_zero_approx(canvas.determinant()):
+    _place_pool(canvas.affine_inverse() * bottom, canvas.get_rotation(), strength)
+  else:
+    _place_pool(REST, 0.0, 0.0)
+
+func pose_in_hand(clock: float, delta: float, age: float, dragging: bool, snapped: bool) -> void:
+  var offset := released_from * return_factor(age, snapped)
+  var snap_age := age * (RELEASE_TIME / PLAY_SNAP_TIME) if snapped else age
+  if hand_viewport_id:
+    var canvas := get_global_transform_with_canvas()
+    if dragging:
+      offset = (drag_origin * canvas).origin
+    else:
+      hand_strength = 1.0 - smoothstep(0.23, RELEASE_TIME, snap_age)
+    if hand_strength > 0.0:
+      _pin_to_hand(canvas)
+    else:
+      _unpin()
+  _animate(clock, delta, offset, snap_age, snapped, true)
 
 func pose(clock: float, delta: float, offset: Vector2, angle: float, age: float, snapped: bool, enabled: bool) -> void:
-  # Even beyond the sheet's reach, the actual displacement still drives inertia.
+  # The standalone preview has a stationary surface beneath the centred card.
+  _place_pool((REST - offset).rotated(-angle), angle, 1.0)
+  _animate(clock, delta, offset, age, snapped, enabled)
+
+func _animate(clock: float, delta: float, offset: Vector2, age: float, snapped: bool, enabled: bool) -> void:
   track(offset, delta)
-  var pull := offset.clamp(-MAX_PULL, MAX_RETURN)
-  var foot := (REST - pull).rotated(-angle)
-  var lift := maxf(-pull.y / MAX_PULL.y, 0.0)
+  var lift := clampf(-offset.y / MAX_PULL.y, 0.0, 1.0)
   if visible != enabled or (surface.material == flow) != enabled:
     visible = enabled
     surface.texture = artwork if enabled else original
@@ -101,8 +182,6 @@ func pose(clock: float, delta: float, offset: Vector2, angle: float, age: float,
     shader.set_shader_parameter("skin_lag", skin_lag)
     shader.set_shader_parameter("tip_lag", tip_lag)
   flow.set_shader_parameter("stretch", lift + 0.38 * wobble)
-  gel.set_shader_parameter("foot", foot)
-  gel.set_shader_parameter("angle", angle)
   gel.set_shader_parameter("lift", lift)
   gel.set_shader_parameter("recoil", wobble)
   gel.set_shader_parameter("snap", elapsed if snapped else -1.0)

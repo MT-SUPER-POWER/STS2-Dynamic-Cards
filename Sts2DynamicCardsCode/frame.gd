@@ -15,8 +15,6 @@ var state := -1
 var until_sample := 0.0
 var gaze := Vector2.ZERO
 var dragging := false
-var drag_origin := Transform2D.IDENTITY
-var released_from := Vector2.ZERO
 var snapped := false
 
 func bind_card(kind: String, portrait: TextureRect, sample: Callable) -> void:
@@ -54,33 +52,17 @@ func card_drawn() -> void:
 func begin_drag() -> void:
   if not effect is Slimed or is_zero_approx(global_transform.determinant()):
     return
-  # The holder has already raised the card. Measure only the subsequent
-  # movement, in this card's coordinates, regardless of viewport scale.
-  drag_origin = global_transform.affine_inverse()
   dragging = true
   snapped = false
-  effect.track(Vector2.ZERO, 0.0)
+  effect.begin_drag()
 
 func finish_play(played: bool) -> void:
   if not effect is Slimed or is_queued_for_deletion():
     return
+  effect.release(played, dragging)
   dragging = false
   age = 0.0
   snapped = played
-  # The card can already have been reparented to the queue when Finished
-  # fires. Never use that jump as a new drag or move the original card.
-  released_from = effect.release_offset(played)
-
-func _update_slime(delta: float) -> void:
-  var offset := Vector2.ZERO
-  var tilt := 0.0
-  if dragging:
-    var relative := drag_origin * global_transform
-    offset = relative.origin
-    tilt = clampf(relative.get_rotation(), -0.1, 0.1)
-  else:
-    offset = released_from * Slimed.return_factor(age, snapped)
-  effect.pose(clock, delta, offset, tilt, age, snapped, true)
 
 func _process(delta: float) -> void:
   if not is_visible_in_tree() or not effect:
@@ -88,7 +70,7 @@ func _process(delta: float) -> void:
   clock += delta
   age += delta
   if effect is Slimed:
-    _update_slime(delta)
+    effect.pose_in_hand(clock, delta, age, dragging, snapped)
     return
   if effect is VoidFrame:
     effect.pose(clock, age if age < VoidFrame.DURATION else -1.0, true)

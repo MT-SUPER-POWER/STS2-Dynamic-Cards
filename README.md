@@ -11,7 +11,7 @@
 | 凋萎 · Wither | 未强化时手指并拢扣住卡边，+1 露出掌骨，+2 起伸出尖爪。每次强化都会掀起一波枯纹。 |
 | 凡庸 · Normality | 本回合前两次出牌分别拉紧锁链，第三次落锁，新回合解锁。 |
 | 呼唤 · Beckon | 眼睛跟随鼠标。打出时闭眼，回合结束仍在手中时，魂火汇入瞳孔。 |
-| 黏液 · Slimed | 拖动时卡图和包边随惯性摆动，取消时黏丝回弹，成功打出时断开。 |
+| 黏液 · Slimed | 提牌时，黏丝从原手牌位的屏幕底边拉起，卡图和包边随惯性摆动。取消时回弹，成功打出时断丝。 |
 | 虚空 · Void | 抽到时，卡框碎屑绕转一周后卷入涡心，红光膨胀一次。 |
 
 适用于 **public-beta** 分支，从 **v0.115.0** 开始支持。无需 RitsuLib。游戏原有素材从本机安装目录读取。女巫形态的战斗特效仍由平衡 Mod 提供。
@@ -102,10 +102,10 @@
 
 [工坊封面场景](preview/cover.tscn) 不在单卡列表中，单独运行会覆盖 `workshop/image.png`。
 
-游戏内验证要覆盖未解锁卡面、同一节点切换卡牌、凡庸抽入手牌时的本回合计数、呼唤结算和回收。黏液要分别测试取消与成功打出。虚空要区分抽牌和直接加入手牌，检查多张同名卡和重复抽取。独立预览无法验证 Harmony 是否成功加载。
+游戏内验证要覆盖未解锁卡面、同一节点切换卡牌、凡庸抽入手牌时的本回合计数、呼唤结算和回收。将黏液斜拉到屏幕中央，检查黏丝下端是否留在原手牌位的屏幕底边，再分别测试取消与成功打出。虚空要区分抽牌和直接加入手牌，检查多张同名卡和重复抽取。独立预览无法验证 Harmony 是否成功加载。
 
 [版本记录](CHANGELOG.md) · [开发约定](AGENTS.md) · [工坊发布流程](.agents/skills/sts2-workshop-release/SKILL.md)
 
 ## English
 
-A cosmetic mod for Slay the Spire 2. Wither’s grip matches its portrait, revealing bones at +1 and growing talons at +2. Normality locks after the third play, and Beckon follows the cursor. Slimed stretches as you drag it and snaps when played. Drawing Void pulls the shards into a vortex that pulses red. Runs independently on public-beta v0.115.0 and later. Build with Godot 4.5.1 Mono and .NET 9, then copy `dist/Sts2DynamicCards/` into the game's `mods/` directory.
+A cosmetic mod for Slay the Spire 2. Wither’s grip matches its portrait, revealing bones at +1 and growing talons at +2. Normality locks after the third play, and Beckon follows the cursor. Slimed stretches from the bottom of the screen at its original hand slot and snaps when played. Drawing Void pulls the shards into a vortex that pulses red. Runs independently on public-beta v0.115.0 and later. Build with Godot 4.5.1 Mono and .NET 9, then copy `dist/Sts2DynamicCards/` into the game's `mods/` directory.

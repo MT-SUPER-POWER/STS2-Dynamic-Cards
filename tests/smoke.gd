@@ -98,6 +98,9 @@ func attach_status(card: Control, scene: PackedScene, kind: String):
   assert(portrait.texture == texture and portrait.material == material)
   return frame
 
+func ground_point(frame) -> Vector2:
+  return frame.effect.get_global_transform_with_canvas() * frame.effect.gel.get_shader_parameter("foot")
+
 func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   var card := preview.make_card(preview, "slimed")
   var other := preview.make_card(preview, "slimed")
@@ -108,7 +111,8 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   var first = attach_status(card, scene, "slimed")
   var second = attach_status(other, scene, "slimed")
   card.scale = Vector2(0.8,0.8)
-  card.position = Vector2(320,720)
+  var bottom := Vector2(320, card.get_viewport_rect().end.y - 3.0)
+  card.position = bottom - SlimedPreview.SlimedFrame.REST * card.scale
   first._process(0.05)
   assert(first.effect.tip_lag.is_zero_approx())
   first.begin_drag()
@@ -121,29 +125,86 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   assert(first.effect.gel.get_shader_parameter("foot").is_equal_approx(Vector2(-45,277)))
   assert(second.effect.tip_lag.is_zero_approx() and not second.dragging)
   assert(card.get_global_transform() == dragged)
-  # A cancelled play returns intact even if the game card travelled far.
+  # The pool stays at the hand slot past the preview's small stretch limit.
   card.position += Vector2(-310,-500)
   first._process(0.05)
   assert(first.effect.gel.get_shader_parameter("lift") == 1.0)
+  var gel: ShaderMaterial = first.effect.gel
+  assert(ground_point(first).is_equal_approx(bottom))
+  assert(gel.get_shader_parameter("foot").y > 640.0)
+  assert(gel.get_shader_parameter("tether") == 1.0)
+  card.rotation = 0.18
+  card.scale = Vector2(0.65,0.65)
+  first._process(0.05)
+  assert(ground_point(first).is_equal_approx(bottom))
+  # A cancelled play returns intact even if the card travelled far.
   first.finish_play(false)
   first._process(0.18)
   assert(first.effect.gel.get_shader_parameter("snap") < 0.0)
   assert(first.effect.gel.get_shader_parameter("lift") < 0.65)
+  assert(ground_point(first).is_equal_approx(bottom))
   first._process(2.0)
   assert(first.effect.last_card.is_zero_approx())
+  assert(gel.get_shader_parameter("foot") == SlimedPreview.SlimedFrame.REST)
+  assert(gel.get_shader_parameter("tether") == 0.0)
   # The signal, not the preview's pointer-height threshold, decides success.
+  card.rotation = 0.0
+  bottom.x += 280.0
+  card.position = bottom - SlimedPreview.SlimedFrame.REST * card.scale
   first.begin_drag()
   card.position.y -= 8.0
   first._process(0.02)
+  assert(ground_point(first).is_equal_approx(bottom))
   first.finish_play(true)
+  # Play-queue animation changes the parent transform before the snap ends.
+  card.position += Vector2(295,-360)
+  card.scale = Vector2(0.9,0.9)
   first._process(0.19)
+  assert(ground_point(first).is_equal_approx(bottom))
+  # A tween can still move the card after the overlay has processed.
+  var lag: Vector2 = first.effect.tip_lag
+  card.position += Vector2(-82,-29)
+  card.scale = Vector2(0.77,0.77)
+  first.effect.force_update_transform()
+  assert(ground_point(first).is_equal_approx(bottom))
+  assert(first.effect.tip_lag == lag)
   assert(first.effect.gel.get_shader_parameter("snap") > 0.0)
   assert(first.effect.gel.get_shader_parameter("lift") == 1.0)
   assert(second.effect.gel.get_shader_parameter("snap") < 0.0)
+  first._process(0.3)
+  assert(gel.get_shader_parameter("tether") == 0.0)
+  assert(gel.get_shader_parameter("foot") == SlimedPreview.SlimedFrame.REST)
   # Auto-play can enter the play pile without any drag event.
   second.finish_play(true)
   second._process(0.1)
   assert(not second.dragging and second.effect.gel.get_shader_parameter("snap") > 0.0)
+  assert(second.effect.gel.get_shader_parameter("foot") == SlimedPreview.SlimedFrame.REST)
+  assert(second.effect.gel.get_shader_parameter("tether") == 0.0)
+  first.begin_drag()
+  card.position.y -= 190.0
+  first._process(0.05)
+  first.finish_play(false)
+  first.finish_play(true)
+  first._process(0.05)
+  assert(gel.get_shader_parameter("tether") == 0.0)
+  assert(not first.effect.is_transform_notification_enabled())
+
+  # A fast exhaust can move the card into a small render target mid-snap.
+  var exhaust := SubViewport.new()
+  exhaust.size = Vector2i(512,512)
+  preview.add_child(exhaust)
+  first.begin_drag()
+  card.position.y -= 80.0
+  first._process(0.02)
+  first.finish_play(true)
+  assert(gel.get_shader_parameter("tether") == 1.0)
+  card.reparent(exhaust, false)
+  card.position = Vector2(256,230)
+  first._process(0.04)
+  assert(gel.get_shader_parameter("tether") == 0.0)
+  assert(gel.get_shader_parameter("foot") == SlimedPreview.SlimedFrame.REST)
+  card.reparent(preview, false)
+  exhaust.queue_free()
 
   # Rebind the same node before the queued frees run, as during a model swap.
   var old_layer = first.surface

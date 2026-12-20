@@ -3,12 +3,18 @@ render_mode unshaded;
 
 uniform float phase;
 uniform vec2 foot;
+uniform float tether;
 uniform vec2 skin_lag;
 uniform vec2 tip_lag;
 uniform float angle;
 uniform float lift;
 uniform float recoil;
 uniform float snap;
+varying vec2 local_position;
+
+void vertex() {
+  local_position = VERTEX;
+}
 
 // Soft unions preserve a continuous meniscus between the drops and their film.
 float weld(float a, float b, float radius) {
@@ -109,16 +115,28 @@ float strand(vec2 p, vec2 root, vec2 anchor, float width, float delay) {
   }
   float ends = abs(2.*u - 1.);
   float tension = smoothstep(9.,70.,len);
-  float radius = width * (.19 + 1.2/max(len,7.) + .44 * ends*ends*ends);
+  // Long pulls leave a fine, supple neck between the two wet ends.
+  float stretch = smoothstep(120.,380.,len);
+  float core = smoothstep(10.,14.,width);
+  float neck = mix(.19,.106+.079*core,stretch);
+  float radius = width * (neck + 1.2/max(len,7.) + .44 * pow(ends,3.+stretch*6.));
+  // One thicker bead drains down the central filament.
+  float flow = fract(phase*.39);
+  radius += 3.9*core*stretch*sin(PI*flow)*(1.-smoothstep(0.,15.,abs(u-flow)*len));
   vec2 line = root + u*axis;
   // Bend across the strand, not along its length. Its centre stays connected
   // even on a fast diagonal drag where both endpoints are far apart.
   vec2 normal = vec2(dir.y,-dir.x);
   float swing = dot(normal,tip_lag) * .36 + 3.6*sin(phase*2.6+root.x) + 7.*recoil;
+  // Gravity bows a diagonal pull downward. The finer strands gather
+  // into the central one as the card moves away from the hand.
+  float sag = min(min(.21*len,96.),.27*max(axis.y,0.))*dir.x;
+  swing += stretch * (8.*sin(phase*1.65 + root.x*.012) - sag - .29*(root.x+11.)*dir.y);
   line += normal * sin(u*PI)*tension*swing;
   float d = length(p-line) - radius;
   if (age > 0. && age < .44) {
-    vec2 debris = mix(root,anchor,cut) + vec2(sin(root.x)*40.,344.*age-38.)*age;
+    vec2 debris = mix(root,anchor,cut) + normal * sin(cut*PI)*tension*swing;
+    debris += vec2(sin(root.x)*40.,344.*age-38.)*age;
     float bead = width * .34 * smoothstep(0.,.08,age) - 9.*smoothstep(.24,.44,age);
     d = min(d,length(p-debris) - bead);
   }
@@ -126,9 +144,10 @@ float strand(vec2 p, vec2 root, vec2 anchor, float width, float delay) {
 }
 
 void fragment() {
-  vec2 p = UV * vec2(512.,640.) - vec2(256.,232.);
+  vec2 p = local_position;
   float d = coat(p);
   float shine = 0.;
+  float opacity = 1.;
   vec3 air = vec3(0.);
   if (p.y < 140.) {
     d = overhangs(p,d,shine);
@@ -145,14 +164,19 @@ void fragment() {
     vec2 floor_pos = vec2(dot(floor_delta,tangent),dot(floor_delta,vec2(-tangent.y,tangent.x)));
     floor_pos.y -= .78*sin(floor_pos.x*.066+phase);
     vec2 held = foot-vec2(0.,217.);
+    float reach = smoothstep(120.,425.,length(held));
+    float spread = 1. - .89*reach;
     vec2 base = p-vec2(0.,210.)-.48*held;
     base.y -= 2.2*sin(base.x*.06+phase) + .8*cos(.115*base.x-1.46*phase);
     float rest = weld(d,oval(base,vec2(92.,8.7+1.6*sin(phase+.091*base.x))),11.);
-    d = weld(d,oval(floor_pos,vec2(82.+3.*sin(phase),5.2+recoil)),17.);
-    d = weld(d,strand(p,vec2(-65.,205.),foot-52.*tangent,8.,.0),8.);
-    d = weld(d,strand(p,vec2(-11.,205.),foot-22.*tangent,14.,.13),11.);
-    d = weld(d,strand(p,vec2(51.,205.),foot+58.*tangent,10.,.065),9.);
+    float card = d;
+    d = weld(d,oval(floor_pos,vec2((82.+3.*sin(phase))*(1.-.69*reach),5.2+recoil)),17.);
+    d = weld(d,strand(p,vec2(-65.,205.),foot-52.*spread*tangent,8.,.0),8.);
+    d = weld(d,strand(p,vec2(-11.,205.),foot-22.*spread*tangent,14.,.13),11.);
+    d = weld(d,strand(p,vec2(51.,205.),foot+58.*spread*tangent,10.,.065),9.);
     d = mix(rest,d,smoothstep(0.,17.,length(held)));
+    // Keep the rim and free drops opaque while the attachment lets go.
+    opacity = mix(1.,tether,smoothstep(0.,12.,card)*smoothstep(0.,17.,length(held)));
     vec2 bead = base-vec2(-38.+4.*cos(phase),.5);
     air = (pocket(bead,2.9) + pocket(bead-vec2(7.,1.6),1.3) +
       pocket(base-vec2(46.+3.*sin(phase),2.),1.9)) * (1.-smoothstep(0.,17.,length(held)));
@@ -172,5 +196,5 @@ void fragment() {
   c = mix(c,vec3(.06,.21,.04),smoothstep(-1.1,.22,d));
   float film = 1.-smoothstep(.25,1.3,d);
   float glow = .16*exp(-max(0.,d)*.137)*(1.-smoothstep(11.,26.,d));
-  COLOR *= vec4(mix(vec3(.41,.77,.058),c,film), max(glow,film));
+  COLOR *= vec4(mix(vec3(.41,.77,.058),c,film), max(glow,film)*opacity);
 }
