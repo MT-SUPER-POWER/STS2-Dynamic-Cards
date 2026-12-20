@@ -65,10 +65,16 @@
 
 ## 本地构建
 
-1. 安装 .NET 9、Godot 4.5.1 Mono 和游戏。将 `Directory.Build.props.example` 复制为 `Directory.Build.props`，填入本机路径。
+1. 安装 .NET 9 和 Godot 4.5.1 Mono。将 `Directory.Build.props.example` 复制为 `Directory.Build.props`，填入 Godot 路径。有游戏时也填入游戏路径。缺少游戏时构建自动使用 [libs/](libs/) 中的 API 引用程序集。
 2. 在仓库根目录运行 `dotnet build`。产物位于 `dist/Sts2DynamicCards/`，包括 DLL、JSON、PCK。
-3. 用 Node.js 24 和 pnpm 12 运行 `pnpm install`、`pnpm test`。测试校验导出包和预览场景的引用，模拟三种卡框的状态变化与清理，以及黏液拖拽和虚空吸能。
+3. 用 Node.js 24 和 pnpm 12 运行 `pnpm install`、`pnpm test`。完整测试需要本机游戏 PCK，覆盖导出包、预览场景和模拟动效。没有游戏时可用 `node scripts/verify.mjs --bundle-only` 校验导出包。
 4. 关闭游戏后，将整个 `Sts2DynamicCards` 产物文件夹复制到游戏的 `mods/`，重启后启用。已订阅工坊时请避免重复安装。
+
+## GitHub 构建与发布
+
+[Build and Release](.github/workflows/build.yml) 在分支推送、PR 和手动运行时构建并校验 ZIP，提供 Actions 下载。推送 `vX.Y.Z` 标签会创建 GitHub Release，带后缀的版本（如 `v0.2.0-rc.1`）发布为预发布版。工作流不会更新 Steam 工坊。
+
+从 [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) 下载 `Sts2DynamicCards-版本号.zip` 后，将其中的 DLL、JSON、PCK 解压到游戏目录下的 `mods/Sts2DynamicCards/`。无需安装 RitsuLib 或复制 `libs/`。构建与更新引用的步骤见[贡献指南](CONTRIBUTING.md#无游戏环境构建)。
 
 ## 预览与验证
 

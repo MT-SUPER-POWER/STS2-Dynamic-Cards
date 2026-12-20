@@ -13,5 +13,7 @@ node_modules/
 workshop/content/
 workshop/tmp/
 *.dll
+!/libs/sts2.dll
+!/libs/0Harmony.dll
 *.pck
 __pycache__/

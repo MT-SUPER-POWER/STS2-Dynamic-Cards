@@ -1,5 +1,5 @@
 <Project Sdk="Godot.NET.Sdk/4.5.1">
-  <Import Project="Sts2PathDiscovery.props" />
+  <Import Project="Sts2PathDiscovery.props" Condition="'$(ContinuousIntegrationBuild)' != 'true'" />
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -7,22 +7,35 @@
     <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
     <NoWarn>$(NoWarn);MSB3270</NoWarn>
     <Bundle>$(MSBuildProjectDirectory)/dist/$(AssemblyName)</Bundle>
+    <StubDir>$(MSBuildProjectDirectory)/libs</StubDir>
+    <GameReferences Condition="'$(ContinuousIntegrationBuild)' != 'true' and Exists('$(Sts2DataDir)/sts2.dll') and Exists('$(Sts2DataDir)/0Harmony.dll')">$(Sts2DataDir)</GameReferences>
+    <GameReferences Condition="'$(GameReferences)' == ''">$(StubDir)</GameReferences>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="dist/**;tests/**" />
-    <Reference Include="sts2" HintPath="$(Sts2DataDir)/sts2.dll" Private="false" />
-    <Reference Include="0Harmony" HintPath="$(Sts2DataDir)/0Harmony.dll" Private="false" />
+    <Reference Include="sts2" HintPath="$(GameReferences)/sts2.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(GameReferences)/0Harmony.dll" Private="false" />
   </ItemGroup>
-  <Target Name="CheckGame" BeforeTargets="ResolveReferences">
-    <Error Condition="!Exists('$(Sts2DataDir)/sts2.dll')" Text="Set Sts2Path in Directory.Build.props to your installed Slay the Spire 2 folder." />
+  <Target Name="CheckGame" BeforeTargets="ResolveAssemblyReferences">
+    <Message Importance="high" Text="Game references: $(GameReferences)" />
+    <Error Condition="!Exists('$(GameReferences)/sts2.dll') or !Exists('$(GameReferences)/0Harmony.dll')" Text="Missing sts2.dll or 0Harmony.dll in $(GameReferences). Restore the checked-in API stubs or configure Sts2Path." />
+  </Target>
+  <Target Name="UpdateStubDlls" BeforeTargets="BeforeBuild"
+          Condition="'$(GameReferences)' != '$(StubDir)' and '$(IsInnerGodotExport)' != 'true' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(GameReferences)/sts2.dll;$(GameReferences)/0Harmony.dll"
+          Outputs="$(StubDir)/sts2.dll;$(StubDir)/0Harmony.dll">
+    <MakeDir Directories="$(StubDir)" />
+    <Exec Command="refasmer --all -O &quot;$(StubDir)&quot; &quot;$(GameReferences)/sts2.dll&quot; &quot;$(GameReferences)/0Harmony.dll&quot;" ContinueOnError="WarnAndContinue" />
   </Target>
   <Target Name="BundleMod" AfterTargets="Build" Condition="'$(IsInnerGodotExport)' != 'true'">
     <MakeDir Directories="$(Bundle)" />
     <Copy SourceFiles="$(TargetPath);$(AssemblyName).json" DestinationFolder="$(Bundle)" />
-    <Copy SourceFiles="$(Sts2DataDir)/steam_api64.dll" DestinationFolder="dist" Condition="Exists('$(Sts2DataDir)/steam_api64.dll')" />
+    <Copy SourceFiles="$(Sts2DataDir)/steam_api64.dll" DestinationFolder="dist" Condition="'$(GameReferences)' != '$(StubDir)' and Exists('$(Sts2DataDir)/steam_api64.dll')" />
     <Error Condition="!Exists('$(GodotPath)')" Text="Set GodotPath in Directory.Build.props to the Godot 4.5.1 Mono executable." />
     <Delete Files="$(Bundle)/$(AssemblyName).pck" />
-    <Exec Command="&quot;$(GodotPath)&quot; --headless --export-pack $(AssemblyName) &quot;$(Bundle)/$(AssemblyName).pck&quot;" EnvironmentVariables="IsInnerGodotExport=true;MSBUILDDISABLENODEREUSE=1" />
+    <Exec Command="&quot;$(GodotPath)&quot; --headless --export-pack $(AssemblyName) &quot;$(Bundle)/$(AssemblyName).pck&quot;"
+          EnvironmentVariables="IsInnerGodotExport=true;MSBUILDDISABLENODEREUSE=1;ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)"
+          CustomErrorRegularExpression="^(SCRIPT |SHADER )?ERROR:" />
     <Error Condition="!Exists('$(Bundle)/$(AssemblyName).pck')" Text="Missing PCK after export." />
   </Target>
 </Project>

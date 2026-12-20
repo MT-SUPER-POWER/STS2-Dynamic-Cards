@@ -13,7 +13,32 @@
 | `GodotPath` | Godot 可执行文件的完整路径，Windows 下包含 `.exe`。 |
 | `Sts2Path` | 游戏安装目录，通常能直接看到 `SlayTheSpire2.pck`。 |
 
-如果游戏资源包在别处，可在 PowerShell 中设置 `$env:STS2_GAME_PCK = 'E:/Games/Slay the Spire 2/SlayTheSpire2.pck'`，再从同一终端运行命令或启动编辑器。预览优先使用存在的文件，找不到时回到 `Sts2Path` 下查找。构建还需要该目录下的游戏程序集。Node 脚本也支持用环境变量 `GodotPath` 临时指定可执行文件。
+如果游戏资源包在别处，可在 PowerShell 中设置 `$env:STS2_GAME_PCK = 'E:/Games/Slay the Spire 2/SlayTheSpire2.pck'`，再从同一终端运行命令或启动编辑器。预览优先使用存在的文件，找不到时回到 `Sts2Path` 下查找。Node 脚本也支持用环境变量 `GodotPath` 临时指定可执行文件。
+
+## 无游戏环境构建
+
+本地 `dotnet build` 优先引用同一游戏目录的 `sts2.dll` 和 `0Harmony.dll`。缺少其中任意一个时，两个引用都切换到 `libs/`。CI 始终使用这两份 Stub，检查程序集名称及方法体，运行 Node 测试和 Godot 脚本检查，构建 Release 并验证 PCK 与清单。动画冒烟测试仍需安装游戏后运行 `pnpm test`。
+
+在干净的工作副本中，用 PowerShell 7.4+、.NET 9、Node.js 24 和 Godot 4.5.1 Mono 复现 CI。以下命令只生成 ZIP 和 SHA-256 校验文件。
+
+```powershell
+$env:GodotPath = 'D:/Godot/Godot_v4.5.1-stable_mono_win64_console.exe'
+./.github/scripts/build-mod.ps1
+./.github/scripts/build-mod.ps1 -Tag v0.2.0-rc.1
+```
+
+带标签时脚本会临时改写清单版本，打包后恢复源文件。只有推送版本标签才会发布。正式版和预发布版都使用已经校验的构建产物。
+
+### 更新游戏 API 引用
+
+安装 `dotnet tool install --global JetBrains.Refasmer.CliTool --version 2.0.3`。本机游戏 DLL 比 Stub 新或缺少 Stub 时，`dotnet build` 会调用 `refasmer --all` 重新生成引用。切换游戏分支或降级后，可手动刷新，避免旧版文件时间戳跳过更新。
+
+```powershell
+$data = dotnet msbuild Sts2DynamicCards.csproj -getProperty:Sts2DataDir
+refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
+```
+
+只提交生成的两份引用程序集。禁止复制游戏原始 DLL、PCK 或 Steam 运行库到仓库。工坊上传仍由本机的独立流程完成。
 
 ## 按英文卡牌 ID 运行
 

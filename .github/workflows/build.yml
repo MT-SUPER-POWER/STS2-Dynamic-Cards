@@ -1,0 +1,83 @@
+name: Build and Release
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.deleted != true
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Install Godot 4.5.1 Mono
+        shell: pwsh
+        run: |
+          $name = 'Godot_v4.5.1-stable_mono_win64'
+          $zip = "$env:RUNNER_TEMP/godot.zip"
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.5.1-stable/$name.zip" -OutFile $zip -MaximumRetryCount 3
+          if ((Get-FileHash $zip).Hash -ne '8ce2346c05c8a9674ab267b4a0a7e2764a6e47da730713aa932c2a6db774a239') {
+            throw 'Unexpected Godot archive checksum'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP/godot"
+          "GodotPath=$env:RUNNER_TEMP/godot/$name/${name}_console.exe" >> $env:GITHUB_ENV
+
+      - name: Build with API stubs, verify and package
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            ./.github/scripts/build-mod.ps1 -Tag $env:GITHUB_REF_NAME
+          } else {
+            ./.github/scripts/build-mod.ps1
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sts2DynamicCards
+          if-no-files-found: error
+          path: |
+            dist/Sts2DynamicCards-*.zip
+            dist/Sts2DynamicCards-*.zip.sha256
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Sts2DynamicCards
+      - name: Publish the verified ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="Sts2DynamicCards-$GITHUB_REF_NAME.zip"
+          sha256sum --check "$archive.sha256"
+          unzip -tq "$archive"
+          diff -u <(printf '%s\n' Sts2DynamicCards.{dll,json,pck}) <(unzip -Z1 "$archive" | sort)
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "STS2 Dynamic Cards $GITHUB_REF_NAME" --generate-notes \
+            --notes '将 ZIP 解压至游戏目录下的 `mods/Sts2DynamicCards/`。已订阅工坊时请勿重复安装。' \
+            "${flags[@]}" "$archive" "$archive.sha256"

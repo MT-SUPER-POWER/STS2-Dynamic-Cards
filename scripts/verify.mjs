@@ -62,6 +62,11 @@ export function verify(folder) {
   }
   const pack = readPackDirectory(readFileSync(join(folder, name + '.pck')));
   const json = readFileSync(join(root, name + '.json'));
+  const manifest = JSON.parse(json);
+  assert.equal(manifest.id, name);
+  assert.equal(manifest.has_dll, true);
+  assert.equal(manifest.has_pck, true);
+  assert.deepEqual(manifest.dependencies, []);
   assert(json.equals(pack.get(name + '.json')), 'Wrong embedded manifest');
   assert(json.equals(readFileSync(join(folder, name + '.json'))), 'Stale manifest');
   for (const dir of [name, name + 'Code']) {
@@ -72,12 +77,16 @@ export function verify(folder) {
     }
   }
   for (const file of pack.keys())
-    assert(!/preview|Sts2BalanceMod|workshop|tests\/|\.cs$/i.test(file), 'Unexpected ' + file);
-  console.log('Verified', name, JSON.parse(json).version, 'DLL, PCK, manifest and runtime resources');
+    assert(!/preview|Sts2BalanceMod|workshop|tests\/|libs\/|\.(cs|dll|pck)$/i.test(file), 'Unexpected ' + file);
+  console.log('Verified', name, manifest.version, 'DLL, PCK, manifest and runtime resources');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   verify(bundle);
+  if (process.argv[2] === '--bundle-only') {
+    assert.equal(process.argv.length, 3, 'Bundle verification cannot stage Workshop content');
+    process.exit(0);
+  }
   const godot = godotPath();
   const log = join(root,'dist','smoke.log');
   const result = spawnSync(godot, ['--headless','--log-file',log,'--script','res://tests/smoke.gd'], {
