@@ -1,7 +1,7 @@
 extends "res://preview/card_preview.gd"
 
 # F6 only. The two outcomes are visual samples of Beckon (no run, no damage).
-const BeckonFrame := preload("res://Sts2DynamicCards/beckon_frame.gd")
+const BeckonFrame := preload("res://Sts2DynamicCardsCode/beckon/beckon_frame.gd")
 const LOSS := 6
 const HAND_IDS := ["strike_ironclad", "defend_ironclad", "beckon", "strike_ironclad", "defend_ironclad"]
 const REPLAY_AFTER := 2.4

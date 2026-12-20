@@ -1,8 +1,8 @@
 extends Node2D
 
-const Wither := preload("wither_frame.gd")
-const Normality := preload("normality_frame.gd")
-const Beckon := preload("beckon_frame.gd")
+const Wither := preload("wither/wither_frame.gd")
+const Normality := preload("normality/normality_frame.gd")
+const Beckon := preload("beckon/beckon_frame.gd")
 
 var effect: Node2D
 var eye: TextureRect

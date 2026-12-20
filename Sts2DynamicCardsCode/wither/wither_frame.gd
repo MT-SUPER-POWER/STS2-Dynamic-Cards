@@ -2,7 +2,7 @@ extends Node2D
 
 # Wither is unbounded. Material density approaches a visual limit; each upgrade
 # still sends a fresh wave up the card, regardless of the current portrait.
-const SHADER := preload("wither_tide.gdshader")
+const SHADER := preload("res://Sts2DynamicCards/wither/wither_tide.gdshader")
 const FX := "res://images/vfx/monsters/aeon_glass/"
 const Grip := preload("wither_grip.gd")
 const HOT := Color("ef247d")

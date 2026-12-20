@@ -64,13 +64,15 @@ export function verify(folder) {
   const json = readFileSync(join(root, name + '.json'));
   assert(json.equals(pack.get(name + '.json')), 'Wrong embedded manifest');
   assert(json.equals(readFileSync(join(folder, name + '.json'))), 'Stale manifest');
-  for (const file of readdirSync(join(root, name))) {
-    if (!/\.(gd|gdshader|tscn)$/.test(file)) continue;
-    const key = name + '/' + file;
-    assert(pack.has(key) || pack.has(key + '.remap'), 'Missing ' + key);
+  for (const dir of [name, name + 'Code']) {
+    for (const file of readdirSync(join(root, dir), {recursive: true})) {
+      if (!/\.(gd|gdshader|tscn)$/.test(file)) continue;
+      const key = dir + '/' + file.replaceAll('\\', '/');
+      assert(pack.has(key) || pack.has(key + '.remap'), 'Missing ' + key);
+    }
   }
   for (const file of pack.keys())
-    assert(!/preview|Sts2BalanceMod|workshop|tests\//i.test(file), 'Unexpected ' + file);
+    assert(!/preview|Sts2BalanceMod|workshop|tests\/|\.cs$/i.test(file), 'Unexpected ' + file);
   console.log('Verified', name, JSON.parse(json).version, 'DLL, PCK, manifest and runtime resources');
 }
 

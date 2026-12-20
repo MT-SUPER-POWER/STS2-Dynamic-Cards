@@ -1,7 +1,7 @@
 extends Node2D
 
-const EyeShader := preload("beckon_eye.gdshader")
-const TideShader := preload("beckon_tide.gdshader")
+const EyeShader := preload("res://Sts2DynamicCards/beckon/beckon_eye.gdshader")
+const TideShader := preload("res://Sts2DynamicCards/beckon/beckon_tide.gdshader")
 const EYE := Vector2(-5.5, -87.25)
 const SEA := Color("031c27")
 const JADE := Color("24866e")

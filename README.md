@@ -38,6 +38,16 @@
 
 
 
+## 目录结构
+
+| 目录 | 用途 |
+| --- | --- |
+| [Sts2DynamicCards/](Sts2DynamicCards/) | 运行时资产。共用场景是 `frame.tscn`，各卡的着色器按卡牌 ID 分目录存放。 |
+| [Sts2DynamicCardsCode/](Sts2DynamicCardsCode/) | 运行时代码。`DynamicCards.cs` 负责读取状态、挂载和回收，`frame.gd` 调用各卡的动效脚本。 |
+| [preview/](preview/) | Godot 独立预览场景与模拟状态，不随 Mod 发布。 |
+
+例如，呼唤的[动效脚本](Sts2DynamicCardsCode/beckon/)和[着色器](Sts2DynamicCards/beckon/)都在各自目录的 `beckon/` 下。
+
 ## 本地构建
 
 1. 安装 .NET 9、Godot 4.5.1 Mono 和游戏。将 `Directory.Build.props.example` 复制为 `Directory.Build.props`，填入本机路径。

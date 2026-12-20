@@ -1,8 +1,8 @@
 extends Node2D
 
 # Use the Queen's actual Bound scene as a visual layer only, never apply Bound.
-const LINKS := preload("bound_links.gdshader")
-const SEAL := preload("normality_seal.gdshader")
+const LINKS := preload("res://Sts2DynamicCards/normality/bound_links.gdshader")
+const SEAL := preload("res://Sts2DynamicCards/normality/normality_seal.gdshader")
 var links := ShaderMaterial.new()
 var clasp := ShaderMaterial.new()
 var border: TextureRect

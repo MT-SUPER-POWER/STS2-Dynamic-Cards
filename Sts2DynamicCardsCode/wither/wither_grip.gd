@@ -20,7 +20,7 @@ const RIM := Color("b40e53")
 const SIZES := [0.95, 1.04, 0.96, 0.77]
 const DIGIT_COUNT := 4
 const ART_SIZE := Vector2(1000, 760)
-const GRIP_SHADER := preload("wither_grip.gdshader")
+const GRIP_SHADER := preload("res://Sts2DynamicCards/wither/wither_grip.gdshader")
 
 var portraits: Array[Texture2D] = []
 var uv_sets: Array[PackedVector2Array] = []

@@ -1,8 +1,8 @@
 extends "res://preview/card_preview.gd"
 
 # F6 only. Compare the same overlays enlarged and in a five-card hand.
-const WitherFrame := preload("res://Sts2DynamicCards/wither_frame.gd")
-const NormalityFrame := preload("res://Sts2DynamicCards/normality_frame.gd")
+const WitherFrame := preload("res://Sts2DynamicCardsCode/wither/wither_frame.gd")
+const NormalityFrame := preload("res://Sts2DynamicCardsCode/normality/normality_frame.gd")
 const PLAY_INTERVAL := 2.65
 const UPGRADE_INTERVAL := 4.1
 const ORDER := [[0, 1, 2, 3, 4], [0, 1, 3, 4], [1, 3, 4], [1, 3]]
