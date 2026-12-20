@@ -6,14 +6,14 @@ render_mode unshaded;
 varying vec4 shade;
 
 void vertex() {
-	shade = COLOR;
+  shade = COLOR;
 }
 
 void fragment() {
-	vec2 dx = dFdx(UV) * 0.25;
-	vec2 dy = dFdy(UV) * 0.25;
-	vec4 ink = texture(TEXTURE, UV) * 0.28;
-	ink += 0.18 * (texture(TEXTURE, UV - dx - dy) + texture(TEXTURE, UV - dx + dy)
-		+ texture(TEXTURE, UV + dx - dy) + texture(TEXTURE, UV + dx + dy));
-	COLOR = shade * ink;
+  vec2 dx = dFdx(UV) * 0.25;
+  vec2 dy = dFdy(UV) * 0.25;
+  vec4 ink = texture(TEXTURE, UV) * 0.28;
+  ink += 0.18 * (texture(TEXTURE, UV - dx - dy) + texture(TEXTURE, UV - dx + dy)
+    + texture(TEXTURE, UV + dx - dy) + texture(TEXTURE, UV + dx + dy));
+  COLOR = shade * ink;
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 运行时、预览和测试代码统一使用两个空格缩进，新增项目级 `.editorconfig`。
 - 五张卡各有独立的 `preview/<card_id>.tscn` 场景，窗口标题显示卡名和 ID。运行 `pnpm preview --list` 查看英文 ID，使用 `pnpm preview <card_id>` 或 Godot F6 调试，详见[贡献指南](CONTRIBUTING.md)。
 - README 新增[黏液与虚空双卡预览](assets/Slimed-Void.mp4)，可观看 12 秒的拖拽和碎屑入涡演示。
 - 「凋萎」的手形和抓握动作随三张原版卡面变化。+1 时手指张开、掌骨外露，+2 及以上用尖爪勾住卡边。

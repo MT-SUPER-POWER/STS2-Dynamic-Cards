@@ -11,229 +11,229 @@ var portraits := {}
 var passed := false
 
 func _initialize() -> void:
-	create_timer(15.0).timeout.connect(func():
-		if not passed:
-			push_error("FAIL: test did not finish")
-			quit(1))
-	run.call_deferred()
+  create_timer(15.0).timeout.connect(func():
+    if not passed:
+      push_error("FAIL: test did not finish")
+      quit(1))
+  run.call_deferred()
 
 func run() -> void:
-	for id in ["wither", "normality", "beckon", "slimed", "void"]:
-		var demo = load("res://preview/%s.tscn" % id).instantiate()
-		root.add_child(demo)
-		demo.set_process(false)
-		demo._process(0.0)
-		check_preview(demo, id)
-		demo.free()
+  for id in ["wither", "normality", "beckon", "slimed", "void"]:
+    var demo = load("res://preview/%s.tscn" % id).instantiate()
+    root.add_child(demo)
+    demo.set_process(false)
+    demo._process(0.0)
+    check_preview(demo, id)
+    demo.free()
 
-	# Test the exported frame separately from the standalone previews.
-	var preview := CardPreview.new()
-	root.add_child(preview)
-	assert(preview.mount_game())
-	assert(ProjectSettings.load_resource_pack("res://dist/Sts2DynamicCards/Sts2DynamicCards.pck", true))
-	var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
-	assert(scene)
-	for id in states:
-		var card := preview.make_card(preview, id)
-		var portrait: TextureRect = card.get_node("%Portrait")
-		portraits[id] = portrait
-		var frame := scene.instantiate()
-		card.get_node("%OverlayContainer").add_child(frame)
-		frame.bind_card(id, portrait, func(): return states[id])
-		frame.set_process(false)
-		frames[id] = frame
-	for turn in [[0,0,0], [1,1,1], [2,2,0], [38,3,2], [38,0,0], [0,0,0]]:
-		states.wither = turn[0]
-		states.normality = turn[1]
-		states.beckon = turn[2]
-		for frame in frames.values():
-			frame._process(0.06)
-			frame._process(0.16)
-		await process_frame
-		assert(frames.wither.effect.level == turn[0])
-		var grip = frames.wither.effect.grip
-		var stage := mini(turn[0], 2)
-		assert(grip.stage == stage)
-		assert(grip.portraits[stage].resource_path.ends_with("wither%d.png" % (stage + 1)))
-		if stage > 0:
-			assert(grip.uv_sets[stage] != grip.uv_sets[stage - 1])
-		assert(frames.normality.effect.count == turn[1])
-		assert(frames.beckon.state == turn[2])
-		assert(frames.beckon.eye.material == frames.beckon.effect.eye)
-		if turn[2] == 1:
-			assert(frames.beckon.effect.release > 0)
-		if turn[2] == 2:
-			assert(frames.beckon.effect.draw_in > 0)
-	var eye = frames.beckon.eye
-	for frame in frames.values():
-		frame.detach()
-		assert(not frame.visible)
-		frame.queue_free()
-	await process_frame
-	await process_frame
-	assert(not is_instance_valid(eye))
-	# Resolve the other entry points without running their _ready() methods.
-	# In particular, the cover scene would overwrite workshop/image.png.
-	for file in DirAccess.get_files_at("res://preview"):
-		if file.ends_with(".tscn"):
-			var entry := load("res://preview/" + file) as PackedScene
-			assert(entry != null and entry.can_instantiate())
-	passed = true
-	print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup, preview scenes, drag/snap and draw")
-	quit()
+  # Test the exported frame separately from the standalone previews.
+  var preview := CardPreview.new()
+  root.add_child(preview)
+  assert(preview.mount_game())
+  assert(ProjectSettings.load_resource_pack("res://dist/Sts2DynamicCards/Sts2DynamicCards.pck", true))
+  var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
+  assert(scene)
+  for id in states:
+    var card := preview.make_card(preview, id)
+    var portrait: TextureRect = card.get_node("%Portrait")
+    portraits[id] = portrait
+    var frame := scene.instantiate()
+    card.get_node("%OverlayContainer").add_child(frame)
+    frame.bind_card(id, portrait, func(): return states[id])
+    frame.set_process(false)
+    frames[id] = frame
+  for turn in [[0,0,0], [1,1,1], [2,2,0], [38,3,2], [38,0,0], [0,0,0]]:
+    states.wither = turn[0]
+    states.normality = turn[1]
+    states.beckon = turn[2]
+    for frame in frames.values():
+      frame._process(0.06)
+      frame._process(0.16)
+    await process_frame
+    assert(frames.wither.effect.level == turn[0])
+    var grip = frames.wither.effect.grip
+    var stage := mini(turn[0], 2)
+    assert(grip.stage == stage)
+    assert(grip.portraits[stage].resource_path.ends_with("wither%d.png" % (stage + 1)))
+    if stage > 0:
+      assert(grip.uv_sets[stage] != grip.uv_sets[stage - 1])
+    assert(frames.normality.effect.count == turn[1])
+    assert(frames.beckon.state == turn[2])
+    assert(frames.beckon.eye.material == frames.beckon.effect.eye)
+    if turn[2] == 1:
+      assert(frames.beckon.effect.release > 0)
+    if turn[2] == 2:
+      assert(frames.beckon.effect.draw_in > 0)
+  var eye = frames.beckon.eye
+  for frame in frames.values():
+    frame.detach()
+    assert(not frame.visible)
+    frame.queue_free()
+  await process_frame
+  await process_frame
+  assert(not is_instance_valid(eye))
+  # Resolve the other entry points without running their _ready() methods.
+  # In particular, the cover scene would overwrite workshop/image.png.
+  for file in DirAccess.get_files_at("res://preview"):
+    if file.ends_with(".tscn"):
+      var entry := load("res://preview/" + file) as PackedScene
+      assert(entry != null and entry.can_instantiate())
+  passed = true
+  print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup, preview scenes, drag/snap and draw")
+  quit()
 
 func click(preview, point: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
-	var event := InputEventMouseButton.new()
-	event.button_index = button
-	event.pressed = pressed
-	event.position = preview.get_global_transform_with_canvas() * point
-	preview._input(event)
+  var event := InputEventMouseButton.new()
+  event.button_index = button
+  event.pressed = pressed
+  event.position = preview.get_global_transform_with_canvas() * point
+  preview._input(event)
 
 func key_event(code: Key) -> InputEventKey:
-	var event := InputEventKey.new()
-	event.pressed = true
-	event.keycode = code
-	return event
+  var event := InputEventKey.new()
+  event.pressed = true
+  event.keycode = code
+  return event
 
 func check_preview(preview, id: String) -> void:
-	assert(preview.get_script().resource_path == "res://previewCode/scenes/%s.gd" % id)
-	assert(preview.get_window().title.contains("(%s)" % id))
-	assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
-	assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
-	assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed"]))
-	var rarity := "curse" if id == "normality" else "status"
-	assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
-	match id:
-		"slimed":
-			check_held_slime(preview)
-			check_drag(preview)
-		"void":
-			check_void_draw(preview)
-		"wither":
-			preview._input(key_event(KEY_UP))
-			preview._process(0.1)
-			assert(preview.frame.level == 1 and preview.frame.grip.stage == 1)
-			click(preview, preview.card.position, true)
-			preview._process(0.1)
-			assert(preview.frame.level == 2 and preview.frame.grip.stage == 2)
-		"normality":
-			for count in [1, 2, 3, 0]:
-				preview._input(key_event(KEY_RIGHT))
-				preview._process(0.5)
-				assert(preview.frame.count == count)
-		"beckon":
-			click(preview, preview.card.position, true)
-			preview._process(0.22)
-			assert(preview.frame.release > 0)
-			click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
-			preview._process(0.22)
-			assert(preview.frame.draw_in > 0)
-	assert(not preview.automatic)
-	preview._unhandled_key_input(key_event(KEY_H))
-	preview._unhandled_key_input(key_event(KEY_V))
-	preview._process(0.02)
-	assert(not preview.frame.visible)
-	if id in ["slimed", "void", "beckon"]:
-		assert(preview.frame.surface.texture == preview.frame.original)
-	if id in ["slimed", "void"]:
-		assert(preview.frame.surface.material == preview.frame.original_material)
-	else:
-		assert(preview.card.scale.x < 1.0)
-	assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
-	preview._unhandled_key_input(key_event(KEY_R))
-	preview._process(0.02)
-	assert(preview.automatic and preview.frame.visible and not preview.hand_size)
-	if id == "slimed":
-		assert(not preview.dragging and not preview.snapped)
-		assert(preview.frame.tip_lag.is_zero_approx())
-	elif id == "void":
-		assert(preview.draw_age < 0.0)
-	elif id == "wither":
-		assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
+  assert(preview.get_script().resource_path == "res://previewCode/scenes/%s.gd" % id)
+  assert(preview.get_window().title.contains("(%s)" % id))
+  assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
+  assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
+  assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed"]))
+  var rarity := "curse" if id == "normality" else "status"
+  assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
+  match id:
+    "slimed":
+      check_held_slime(preview)
+      check_drag(preview)
+    "void":
+      check_void_draw(preview)
+    "wither":
+      preview._input(key_event(KEY_UP))
+      preview._process(0.1)
+      assert(preview.frame.level == 1 and preview.frame.grip.stage == 1)
+      click(preview, preview.card.position, true)
+      preview._process(0.1)
+      assert(preview.frame.level == 2 and preview.frame.grip.stage == 2)
+    "normality":
+      for count in [1, 2, 3, 0]:
+        preview._input(key_event(KEY_RIGHT))
+        preview._process(0.5)
+        assert(preview.frame.count == count)
+    "beckon":
+      click(preview, preview.card.position, true)
+      preview._process(0.22)
+      assert(preview.frame.release > 0)
+      click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
+      preview._process(0.22)
+      assert(preview.frame.draw_in > 0)
+  assert(not preview.automatic)
+  preview._unhandled_key_input(key_event(KEY_H))
+  preview._unhandled_key_input(key_event(KEY_V))
+  preview._process(0.02)
+  assert(not preview.frame.visible)
+  if id in ["slimed", "void", "beckon"]:
+    assert(preview.frame.surface.texture == preview.frame.original)
+  if id in ["slimed", "void"]:
+    assert(preview.frame.surface.material == preview.frame.original_material)
+  else:
+    assert(preview.card.scale.x < 1.0)
+  assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
+  preview._unhandled_key_input(key_event(KEY_R))
+  preview._process(0.02)
+  assert(preview.automatic and preview.frame.visible and not preview.hand_size)
+  if id == "slimed":
+    assert(not preview.dragging and not preview.snapped)
+    assert(preview.frame.tip_lag.is_zero_approx())
+  elif id == "void":
+    assert(preview.draw_age < 0.0)
+  elif id == "wither":
+    assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
 
 func check_void_draw(preview: VoidPreview) -> void:
-	var abyss := preview.frame
-	var rest := PackedVector2Array()
-	for i in VoidFrame.SHARDS:
-		rest.append(abyss.shard_position(i, 0.0))
-	click(preview, preview.card.position, true)
-	preview._process(0.0)
-	# The same chips make one revolution from their resting positions.
-	for i in VoidFrame.SHARDS:
-		var previous := rest[i]
-		assert(abyss.shard_position(i, abyss.orbit_progress(i)).is_equal_approx(previous))
-		var swept := 0.0
-		for step in range(1, 60):
-			var point := abyss.shard_position(i, step / 60.0)
-			assert(not Rect2(-108,-204,216,54).has_point(point))
-			assert(not Rect2(-122,37,244,136).has_point(point))
-			swept += (previous - VoidFrame.CORE).angle_to(point - VoidFrame.CORE)
-			previous = point
-		# Last sample just before the core, where the direction becomes undefined.
-		var approach := abyss.shard_position(i, 0.999) - VoidFrame.CORE
-		swept += (previous - VoidFrame.CORE).angle_to(approach)
-		assert(absf(swept - TAU) < 0.025)
-	preview._process(VoidFrame.IMPACT)
-	assert(abyss.pull > 0.99 and abyss.flash == 0.0)
-	for i in VoidFrame.SHARDS:
-		assert(abyss.shard_position(i, abyss.orbit_progress(i)).is_equal_approx(VoidFrame.CORE))
-	preview._process(VoidFrame.PEAK - VoidFrame.IMPACT)
-	assert(abyss.flash > 0.99)
-	preview._process(VoidFrame.DURATION - VoidFrame.PEAK)
-	assert(abyss.flash == 0.0 and abyss.pull == 0.0)
-	click(preview, Vector2.ZERO, true, MOUSE_BUTTON_RIGHT)
-	preview._process(0.5)
-	assert(abyss.pull > 0.0 and abyss.flash == 0.0)
+  var abyss := preview.frame
+  var rest := PackedVector2Array()
+  for i in VoidFrame.SHARDS:
+    rest.append(abyss.shard_position(i, 0.0))
+  click(preview, preview.card.position, true)
+  preview._process(0.0)
+  # The same chips make one revolution from their resting positions.
+  for i in VoidFrame.SHARDS:
+    var previous := rest[i]
+    assert(abyss.shard_position(i, abyss.orbit_progress(i)).is_equal_approx(previous))
+    var swept := 0.0
+    for step in range(1, 60):
+      var point := abyss.shard_position(i, step / 60.0)
+      assert(not Rect2(-108,-204,216,54).has_point(point))
+      assert(not Rect2(-122,37,244,136).has_point(point))
+      swept += (previous - VoidFrame.CORE).angle_to(point - VoidFrame.CORE)
+      previous = point
+    # Last sample just before the core, where the direction becomes undefined.
+    var approach := abyss.shard_position(i, 0.999) - VoidFrame.CORE
+    swept += (previous - VoidFrame.CORE).angle_to(approach)
+    assert(absf(swept - TAU) < 0.025)
+  preview._process(VoidFrame.IMPACT)
+  assert(abyss.pull > 0.99 and abyss.flash == 0.0)
+  for i in VoidFrame.SHARDS:
+    assert(abyss.shard_position(i, abyss.orbit_progress(i)).is_equal_approx(VoidFrame.CORE))
+  preview._process(VoidFrame.PEAK - VoidFrame.IMPACT)
+  assert(abyss.flash > 0.99)
+  preview._process(VoidFrame.DURATION - VoidFrame.PEAK)
+  assert(abyss.flash == 0.0 and abyss.pull == 0.0)
+  click(preview, Vector2.ZERO, true, MOUSE_BUTTON_RIGHT)
+  preview._process(0.5)
+  assert(abyss.pull > 0.0 and abyss.flash == 0.0)
 
 func drag(preview: SlimedPreview, point: Vector2, delta: float) -> void:
-	var motion := InputEventMouseMotion.new()
-	motion.position = preview.get_global_transform_with_canvas() * point
-	preview._input(motion)
-	preview._process(delta)
+  var motion := InputEventMouseMotion.new()
+  motion.position = preview.get_global_transform_with_canvas() * point
+  preview._input(motion)
+  preview._process(delta)
 
 func check_held_slime(preview: SlimedPreview) -> void:
-	var start := preview.card.position
-	var fx := preview.frame
-	click(preview, start, true)
-	# Lifting fast pulls the tips down and back. Hold above the snap threshold.
-	var high := start + Vector2(105,-118)
-	for i in range(1, 10):
-		drag(preview, start.lerp(high, i / 9.0), 1.0/60.0)
-	assert(fx.tip_lag.x < fx.skin_lag.x and fx.tip_lag.y > fx.skin_lag.y)
-	assert(fx.gel.get_shader_parameter("tip_lag").is_equal_approx(fx.tip_lag))
-	assert(fx.flow.get_shader_parameter("skin_lag").is_equal_approx(fx.skin_lag))
-	# A stationary card allows the material to swing past rest and settle.
-	var overshoot := false
-	for i in 90:
-		preview._process(1.0/60.0)
-		overshoot = overshoot or (fx.tip_lag.x > 1.0 and fx.tip_lag.y < -1.0)
-		assert(preview.card.position.is_equal_approx(high))
-		assert(preview.dragging and not preview.snapped and preview.release_age < 0.0)
-	assert(overshoot and fx.tip_lag.length() < 0.2)
-	var low := start + Vector2(-95,-54)
-	for i in range(1, 10):
-		drag(preview, high.lerp(low, i / 9.0), 1.0/60.0)
-	assert(fx.tip_lag.x > 0.0 and fx.tip_lag.y < 0.0)
-	# Returning from beyond the upper limit should immediately move the card.
-	drag(preview, start + Vector2(0,-220), 1.0/60.0)
-	var limit := preview.card.position
-	var down := start + Vector2(0,-168)
-	drag(preview, down, 1.0/60.0)
-	assert(is_equal_approx(preview.card.position.y, limit.y + 52.0))
-	click(preview, down, false)
-	preview._process(2.0)
-	assert(not preview.snapped and preview.card.position.is_equal_approx(start))
+  var start := preview.card.position
+  var fx := preview.frame
+  click(preview, start, true)
+  # Lifting fast pulls the tips down and back. Hold above the snap threshold.
+  var high := start + Vector2(105,-118)
+  for i in range(1, 10):
+    drag(preview, start.lerp(high, i / 9.0), 1.0/60.0)
+  assert(fx.tip_lag.x < fx.skin_lag.x and fx.tip_lag.y > fx.skin_lag.y)
+  assert(fx.gel.get_shader_parameter("tip_lag").is_equal_approx(fx.tip_lag))
+  assert(fx.flow.get_shader_parameter("skin_lag").is_equal_approx(fx.skin_lag))
+  # A stationary card allows the material to swing past rest and settle.
+  var overshoot := false
+  for i in 90:
+    preview._process(1.0/60.0)
+    overshoot = overshoot or (fx.tip_lag.x > 1.0 and fx.tip_lag.y < -1.0)
+    assert(preview.card.position.is_equal_approx(high))
+    assert(preview.dragging and not preview.snapped and preview.release_age < 0.0)
+  assert(overshoot and fx.tip_lag.length() < 0.2)
+  var low := start + Vector2(-95,-54)
+  for i in range(1, 10):
+    drag(preview, high.lerp(low, i / 9.0), 1.0/60.0)
+  assert(fx.tip_lag.x > 0.0 and fx.tip_lag.y < 0.0)
+  # Returning from beyond the upper limit should immediately move the card.
+  drag(preview, start + Vector2(0,-220), 1.0/60.0)
+  var limit := preview.card.position
+  var down := start + Vector2(0,-168)
+  drag(preview, down, 1.0/60.0)
+  assert(is_equal_approx(preview.card.position.y, limit.y + 52.0))
+  click(preview, down, false)
+  preview._process(2.0)
+  assert(not preview.snapped and preview.card.position.is_equal_approx(start))
 
 func check_drag(preview: SlimedPreview) -> void:
-	var start: Vector2 = preview.card.position
-	for height in [55, 125]:
-		click(preview, start, true)
-		var end := start + Vector2(30, -height)
-		drag(preview, end, 0.03)
-		assert(preview.card.position.is_equal_approx(end))
-		click(preview, end, false)
-		preview._process(0.18)
-		assert(preview.snapped == (height == 125))
-		assert((preview.frame.gel.get_shader_parameter("snap") > 0) == preview.snapped)
-		preview._process(2.0)
-		assert(preview.card.position.is_equal_approx(start))
+  var start: Vector2 = preview.card.position
+  for height in [55, 125]:
+    click(preview, start, true)
+    var end := start + Vector2(30, -height)
+    drag(preview, end, 0.03)
+    assert(preview.card.position.is_equal_approx(end))
+    click(preview, end, false)
+    preview._process(0.18)
+    assert(preview.snapped == (height == 125))
+    assert((preview.frame.gel.get_shader_parameter("snap") > 0) == preview.snapped)
+    preview._process(2.0)
+    assert(preview.card.position.is_equal_approx(start))

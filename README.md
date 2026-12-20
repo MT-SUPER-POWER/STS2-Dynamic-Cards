@@ -52,6 +52,8 @@
 
 ## 目录结构
 
+项目代码统一用两个空格缩进，编辑器设置见 [.editorconfig](.editorconfig)。
+
 | 目录 | 用途 |
 | --- | --- |
 | [Sts2DynamicCards/](Sts2DynamicCards/) | 运行时资产。共用场景是 `frame.tscn`，各卡的着色器按卡牌 ID 分目录存放。 |
