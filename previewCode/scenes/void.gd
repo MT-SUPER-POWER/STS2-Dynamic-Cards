@@ -19,7 +19,7 @@ func update_card(delta: float) -> String:
 		draw_age = fposmod(clock - 2.6, 5.0)
 	elif draw_age >= 0.0:
 		draw_age += delta
-	if draw_age >= 1.7:
+	if draw_age >= VoidFrame.DURATION:
 		draw_age = -1.0
 	frame.pose(clock, draw_age, effects)
 	return "Click the card or right click  Draw Void"

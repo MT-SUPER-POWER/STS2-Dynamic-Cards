@@ -13,9 +13,9 @@ void vertex() {
 vec2 flow(vec2 p) {
 	vec2 mask = 4.0 * p * (1.0 - p);
 	float centre = exp(-64.0 * (p.x - 0.55) * (p.x - 0.55));
-	float wave = sin(phase * 2.05 + 8.0 * p.x) + 0.41 * cos(phase * 3.5 - 15.0 * p.x);
-	p.y -= mask.y * (0.095 * wave + centre * (0.16 * stretch - 0.05) + 0.05 * stretch);
-	p.x += mask.x * (0.029 * sin(phase * 2.45 - 6.0 * p.y) + 0.018 * sin(9.0 * p.x + phase * 1.7));
+	float wave = sin(phase * 1.85 + 8.0 * p.x) + 0.32 * cos(phase * 2.9 - 15.0 * p.x);
+	p.y -= mask.y * (0.072 * wave + centre * (0.16 * stretch - 0.05) + 0.05 * stretch);
+	p.x += mask.x * (0.022 * sin(phase * 2.1 - 6.0 * p.y) + 0.012 * sin(9.0 * p.x + phase * 1.7));
 	return clamp(p, vec2(0.001), vec2(0.999));
 }
 
@@ -34,10 +34,10 @@ vec3 bubbles(vec2 p) {
 void fragment() {
 	vec2 uv = flow(UV);
 	vec3 c = texture(TEXTURE, uv).rgb;
-	vec2 q = UV * vec2(6.0,4.56);
+	vec2 q = UV * vec2(4.4,3.34);
 	float lit = smoothstep(0.39,0.78,c.g);
-	c += (bubbles(q + vec2(0., phase * 0.71)) + bubbles(1.9 * q + vec2(3.,phase * 1.18)) * 0.45) * lit;
+	c += bubbles(q + vec2(0.,phase * 0.43)) * lit * 0.54;
 	float glint = max(0.0,texture(TEXTURE,uv + vec2(0.018,0.032)).r - texture(TEXTURE,uv - vec2(0.009,0.014)).r);
-	c += vec3(0.84,0.69,0.44) * glint * (0.54 + 0.3 * sin(phase * 3. + uv.x * 11.));
+	c += vec3(0.84,0.69,0.44) * glint * (0.41 + 0.19 * sin(phase * 2.6 + uv.x * 11.));
 	COLOR = vec4(c,1.) * ink;
 }

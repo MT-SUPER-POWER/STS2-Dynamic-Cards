@@ -35,7 +35,7 @@ func update_card(delta: float) -> String:
 	card.position += offset
 	card.rotation = offset.x * 0.00062
 	# Keep the gel's contact points in world space while the card tilts.
-	var foot := card.get_transform().affine_inverse() * (origin + Vector2(0, 221) * card.scale)
+	var foot := card.get_transform().affine_inverse() * (origin + Vector2(0, 211) * card.scale)
 	frame.pose(clock, foot, lift, release_age, snapped, effects)
 	atmosphere.set_shader_parameter("lift", lift)
 	return "Release to snap" if lift > SNAP_AT else "Drag up  Stretch and release"
