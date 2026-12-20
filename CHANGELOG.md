@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- README 新增[黏液与虚空双卡预览](assets/Slimed-Void.mp4)，可观看 12 秒的拖拽和碎屑入涡演示。
 - 「凋萎」的手形和抓握动作随三张原版卡面变化。+1 时手指张开、掌骨外露，+2 及以上用尖爪勾住卡边。
 - README 新增[凋萎三档同步预览](assets/Wither-stages.mp4)，可对比同一时刻的手形和抓握动作。
 - 将预览脚本整理到 `previewCode/`，保留 `preview/` 下四个场景的原路径。测试会检查场景能否加载。

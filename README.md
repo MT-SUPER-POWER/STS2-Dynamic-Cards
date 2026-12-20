@@ -42,7 +42,13 @@
 
 [观看呼唤视频 / Watch Beckon](assets/Beckon.mp4)
 
+### 黏液与虚空 · Slimed & Void
 
+左侧的黏液随拖拽拉丝、回弹，右侧的虚空将卡框碎屑卷入涡心。两张牌目前仅在独立预览中展示，尚未接入游戏。
+
+[![黏液拉丝与虚空碎屑环绕的双卡预览 / Slimed & Void standalone preview](assets/Slimed-Void.png)](assets/Slimed-Void.mp4)
+
+[观看双卡预览（12 秒，1080p，60 FPS） / Watch the standalone preview](assets/Slimed-Void.mp4)
 
 ## 目录结构
 
