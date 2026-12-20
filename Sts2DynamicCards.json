@@ -1,0 +1,12 @@
+{
+  "id": "Sts2DynamicCards",
+  "name": "STS2 Dynamic Cards",
+  "author": "Momo",
+  "description": "凋萎、凡庸与呼唤的动态卡框。Animated frames for Wither, Normality and Beckon.",
+  "version": "v0.1.0",
+  "min_game_version": "0.115.0",
+  "has_dll": true,
+  "has_pck": true,
+  "affects_gameplay": false,
+  "dependencies": []
+}

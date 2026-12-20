@@ -1,0 +1,37 @@
+# 动态卡牌 · STS2 Dynamic Cards
+
+《杀戮尖塔 2》的纯视觉 Mod。三个动态卡框随战斗状态变化，卡牌费用、伤害和出牌限制都由游戏决定。可独立安装，也可与 [STS2 Balance MOD](https://github.com/MT-SUPER-POWER/STS2-Balance-MOD) 一起使用。
+
+![三张卡的动态卡框预览](workshop/image.png)
+
+| 卡牌 | 动效 |
+| --- | --- |
+| 凋萎 · Wither | 手指扣住卡边，每次强化都会掀起一波枯纹。 |
+| 凡庸 · Normality | 本回合前两次出牌分别拉紧锁链，第三次落锁，新回合解锁。 |
+| 呼唤 · Beckon | 眼睛跟随鼠标。打出时闭眼，回合结束仍在手中时，魂火汇入瞳孔。 |
+
+适用于 **public-beta** 分支，从 **v0.115.0** 开始支持。无需 RitsuLib。游戏原有素材从本机安装目录读取。女巫形态的战斗特效仍由平衡 Mod 提供。
+
+## 本地构建
+
+1. 安装 .NET 9、Godot 4.5.1 Mono 和游戏。将 `Directory.Build.props.example` 复制为 `Directory.Build.props`，填入本机路径。
+2. 在仓库根目录运行 `dotnet build`。产物位于 `dist/Sts2DynamicCards/`，包括 DLL、JSON、PCK。
+3. 用 Node.js 24 和 pnpm 12 运行 `pnpm install`、`pnpm test`。测试读取导出包并模拟三种卡框的状态变化与清理。
+4. 关闭游戏后，将整个 `Sts2DynamicCards` 产物文件夹复制到游戏的 `mods/`，重启后启用。已订阅工坊时请避免重复安装。
+
+## 预览与验证
+
+用 Godot 打开 [凋萎与凡庸](preview/card_borders.tscn) 或 [呼唤](preview/beckon.tscn)，按 F6。预览从本机游戏资源包加载素材，支持环境变量 `STS2_GAME_PCK`，不读写存档。
+
+- 左右键调整出牌数，上下键调整强化等级。启动参数 `-- --wither=38` 可直接预览高强化。
+- 呼唤预览中，左键模拟打出，右键模拟留到回合结束。
+- 空格切换自动演示，H 切换手牌，I 对照感染，V 开关动效，R 重置。
+- [工坊封面场景](preview/cover.tscn) 会覆盖 `workshop/image.png`。请在图形模式下运行。
+
+游戏内验证要覆盖未解锁卡面、同一节点切换卡牌、凡庸抽入手牌时的本回合计数、呼唤结算和回收。独立预览无法验证 Harmony 是否成功加载。
+
+[版本记录](CHANGELOG.md) · [开发约定](AGENTS.md) · [工坊发布流程](.agents/skills/sts2-workshop-release/SKILL.md)
+
+## English
+
+A cosmetic mod for Slay the Spire 2. Wither tightens its grip as it upgrades, Normality locks after the third play, and Beckon follows the cursor. Runs independently on public-beta v0.115.0 and later. Build with Godot 4.5.1 Mono and .NET 9, then copy `dist/Sts2DynamicCards/` into the game's `mods/` directory.

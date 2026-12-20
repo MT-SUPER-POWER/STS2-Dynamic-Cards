@@ -1,0 +1,17 @@
+bin/
+obj/
+dist/
+.godot/
+.codegraph/
+*.uid
+*.import
+*.user
+.vscode/
+.idea/
+Directory.Build.props
+node_modules/
+workshop/content/
+workshop/tmp/
+*.dll
+*.pck
+__pycache__/

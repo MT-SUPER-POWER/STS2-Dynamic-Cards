@@ -1,0 +1,9 @@
+{
+  "title": "动态卡牌 | STS2 Dynamic Cards",
+  "title_en": "STS2 Dynamic Cards",
+  "visibility": "public",
+  "tags": ["Cosmetics", "Cards"],
+  "minBranch": "public-beta",
+  "maxBranch": "public-beta",
+  "changeNote": "v0.1.0 · Wither / Normality / Beckon · https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards"
+}

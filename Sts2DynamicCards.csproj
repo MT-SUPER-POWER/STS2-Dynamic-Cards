@@ -1,0 +1,28 @@
+<Project Sdk="Godot.NET.Sdk/4.5.1">
+  <Import Project="Sts2PathDiscovery.props" />
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
+    <NoWarn>$(NoWarn);MSB3270</NoWarn>
+    <Bundle>$(MSBuildProjectDirectory)/dist/$(AssemblyName)</Bundle>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="dist/**;tests/**" />
+    <Reference Include="sts2" HintPath="$(Sts2DataDir)/sts2.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(Sts2DataDir)/0Harmony.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="CheckGame" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(Sts2DataDir)/sts2.dll')" Text="Set Sts2Path in Directory.Build.props to your installed Slay the Spire 2 folder." />
+  </Target>
+  <Target Name="BundleMod" AfterTargets="Build" Condition="'$(IsInnerGodotExport)' != 'true'">
+    <MakeDir Directories="$(Bundle)" />
+    <Copy SourceFiles="$(TargetPath);$(AssemblyName).json" DestinationFolder="$(Bundle)" />
+    <Copy SourceFiles="$(Sts2DataDir)/steam_api64.dll" DestinationFolder="dist" Condition="Exists('$(Sts2DataDir)/steam_api64.dll')" />
+    <Error Condition="!Exists('$(GodotPath)')" Text="Set GodotPath in Directory.Build.props to the Godot 4.5.1 Mono executable." />
+    <Delete Files="$(Bundle)/$(AssemblyName).pck" />
+    <Exec Command="&quot;$(GodotPath)&quot; --headless --export-pack $(AssemblyName) &quot;$(Bundle)/$(AssemblyName).pck&quot;" EnvironmentVariables="IsInnerGodotExport=true;MSBUILDDISABLENODEREUSE=1" />
+    <Error Condition="!Exists('$(Bundle)/$(AssemblyName).pck')" Text="Missing PCK after export." />
+  </Target>
+</Project>
