@@ -5,7 +5,8 @@
   "scripts": {
     "build": "dotnet build",
     "preview": "node scripts/preview.mjs",
-    "test": "node --test tests/preview.test.mjs && node scripts/verify.mjs",
+    "gif": "node scripts/steam-gif/index.mjs",
+    "test": "node --test tests/preview.test.mjs scripts/steam-gif/index.test.mjs && node scripts/verify.mjs",
     "workshop:stage": "dotnet build -c Release && node scripts/verify.mjs --stage",
     "workshop:publish": "node scripts/workshop-publish.mts"
   },

@@ -50,6 +50,14 @@
 
 [观看虚空视频 / Watch Void](assets/Void.mp4)
 
+### 导出 Steam 动图
+
+在浏览器中打开本地的 [workshop/preview.html](workshop/preview.html)，点击缩略图切换七段演示。预览页直接读取 [workshop/asset/](workshop/asset/) 里的 GIF。
+
+安装 Node.js 24 和 FFmpeg，确保命令行能找到 `ffmpeg` 和 `ffprobe`。在仓库根目录运行 `pnpm gif`，将 `assets/` 下的全部 MP4 转为循环 GIF。只转指定录像可用 `pnpm gif wither normality beckon`，也可直接运行 `node scripts/steam-gif/index.mjs "D:/Videos/演示.mp4" --out workshop/asset`。
+
+[脚本](scripts/steam-gif/index.mjs)保留完整时长和画幅，按实际文件大小调整帧率和分辨率。每张图严格小于 2,000,000 字节，默认写入 `workshop/asset/`。成功时替换同名 GIF，失败时保留旧文件。适合单张卡的短录屏，超限时请缩短素材。原视频保持不变，脚本不会上传到工坊。
+
 ## 目录结构
 
 项目代码统一用两个空格缩进，编辑器设置见 [.editorconfig](.editorconfig)。

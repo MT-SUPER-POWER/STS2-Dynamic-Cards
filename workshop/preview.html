@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动态卡牌 · 工坊动图预览</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; color: #e5edf4; background: linear-gradient(#1d3b53, #111e2b 75%) fixed;
+    font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 960px; padding: 0 20px; margin: 6vh auto }
+  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+  header { color: #83cfee; font-size: 14px }
+  h1 { font-size: 24px; font-weight: 500; margin: 0; color: white }
+  article { margin: 18px 0; background: #0b141e; display: grid; grid-template-columns: minmax(0, 640px) 1fr }
+  #stage { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #020508; align-self: center }
+  nav { display: grid; gap: 4px; padding: 8px; min-width: 205px }
+  button { display: flex; gap: 12px; align-items: center; border: 0; background: #192f42;
+    padding: 4px 10px; color: #c1d4e4; font: inherit; cursor: pointer }
+  button img { width: 68px; aspect-ratio: 16/9; object-fit: contain; background: #080d12 }
+  button:hover { background: #305268 }
+  button[aria-pressed=true] { box-shadow: inset 3px 0 #8ad9ff; background: #366588; color: white }
+  footer { color: #b0c6d6 }
+  a { color: #86d6ff }
+  @media (max-width: 760px) {
+    article { grid-template-columns: 1fr }
+    nav { grid-template-columns: repeat(2, 1fr) }
+    button { padding: 5px; gap: 6px; font-size: 13px }
+    button img { width: 40px }
+  }
+</style>
+<main>
+  <header><h1>动态卡牌 · STS2 Dynamic Cards</h1>工坊预览　/　本地查看</header>
+  <article>
+    <img id="stage" alt="凋萎" src="asset/Wither.gif">
+    <nav aria-label="选择动图"></nav>
+  </article>
+  <footer><span aria-live="polite"></span><a href="asset/Wither.gif" target="_blank">查看原图 ↗</a></footer>
+</main>
+<script>
+  const clips = [
+    ['Wither', '凋萎'], ['Beckon', '呼唤'], ['Normality', '凡庸'],
+    ['Wither-stages', '凋萎三档对比'], ['Slimed', '黏液'], ['Void', '虚空'], ['Slimed-Void', '黏液与虚空'],
+  ];
+  const stage = document.querySelector('#stage');
+  const nav = document.querySelector('nav');
+  function show(index) {
+    const [name, title] = clips[index];
+    stage.alt = title;
+    stage.src = document.querySelector('a').href = `asset/${name}.gif`;
+    document.querySelector('footer span').textContent = `${index + 1} / ${clips.length}　${title}　·　${name}.gif`;
+    Array.from(nav.children).forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  }
+  clips.forEach(([name, title], index) => {
+    const button = document.createElement('button');
+    const thumbnail = new Image();
+    thumbnail.src = `asset/${name}.gif`;
+    thumbnail.alt = '';
+    button.append(thumbnail, title);
+    button.onclick = () => show(index);
+    nav.append(button);
+  });
+  show(0);
+</script>
+</html>
