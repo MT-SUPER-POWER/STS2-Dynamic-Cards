@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 重录三张卡的单卡演示。[凋萎](assets/Wither.mp4)展示三档抓握，[凡庸](assets/Normality.mp4)逐次收链、落锁并在新回合解锁。[呼唤](assets/Beckon.mp4)留到回合结束时，魂火汇入瞳孔，眼睛亮起。打出时眼睛闭合。
 - README 改为每张卡一个视频，新增[黏液](assets/Slimed.mp4)和[虚空](assets/Void.mp4)的单卡录屏。
 - 新增 GitHub Actions 构建与发布。CI 使用 Refasmer 生成的 API 引用，无需安装游戏即可打包并校验 ZIP。版本标签区分正式版和预发布版，Steam 工坊保持独立。
 - 运行时、预览和测试代码统一使用两个空格缩进，新增项目级 `.editorconfig`。

@@ -16,7 +16,7 @@
 
 ## 高清演示 / HD previews
 
-凋萎、凡庸和呼唤为游戏内录制。黏液和虚空为独立预览，尚未接入游戏。
+以下视频均录自独立预览场景。凋萎、凡庸和呼唤已接入游戏，黏液和虚空目前仅供预览。
 
 若阅读器不支持内嵌播放，请点击对应视频链接。 / If inline playback is unavailable, use the video links.
 
