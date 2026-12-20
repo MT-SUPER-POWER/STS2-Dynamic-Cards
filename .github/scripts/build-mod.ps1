@@ -33,8 +33,9 @@ node --test tests/preview.test.mjs
 $path = (Resolve-Path "$mod.json").Path
 $original = [IO.File]::ReadAllBytes($path)
 $manifest = Get-Content -Raw $path | ConvertFrom-Json
+$overrideVersion = $Tag -and $manifest.version -cne $Tag
 try {
-  if ($Tag) {
+  if ($overrideVersion) {
     $manifest.version = $Tag
     $manifest | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $path -Encoding utf8NoBOM
   }
@@ -45,7 +46,7 @@ try {
     throw 'Incorrect version in the exported manifest'
   }
 } finally {
-  if ($Tag) { [IO.File]::WriteAllBytes($path, $original) }
+  if ($overrideVersion) { [IO.File]::WriteAllBytes($path, $original) }
 }
 
 $suffix = $Tag ? $Tag : 'ci'
