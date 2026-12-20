@@ -75,6 +75,12 @@ func click(preview: StatusPreview, point: Vector2, pressed: bool) -> void:
 	event.position = preview.get_global_transform_with_canvas() * point
 	preview._input(event)
 
+func drag(preview: StatusPreview, point: Vector2, delta: float) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = preview.get_global_transform_with_canvas() * point
+	preview._input(motion)
+	preview._process(delta)
+
 func check_void_draw(preview: StatusPreview) -> void:
 	var abyss := preview.abyss
 	var rest := PackedVector2Array()
@@ -106,18 +112,49 @@ func check_void_draw(preview: StatusPreview) -> void:
 	preview._process(VoidFrame.DURATION - VoidFrame.PEAK)
 	assert(abyss.flash == 0.0 and abyss.pull == 0.0)
 
+func check_held_slime(preview: StatusPreview) -> void:
+	var start := preview.slime.position
+	var fx := preview.slime_fx
+	click(preview, start, true)
+	# Lifting fast pulls the tips down and back. Hold above the snap threshold.
+	var high := start + Vector2(105,-118)
+	for i in range(1, 10):
+		drag(preview, start.lerp(high, i / 9.0), 1.0/60.0)
+	assert(fx.tip_lag.x < fx.skin_lag.x and fx.tip_lag.y > fx.skin_lag.y)
+	assert(fx.gel.get_shader_parameter("tip_lag").is_equal_approx(fx.tip_lag))
+	assert(fx.flow.get_shader_parameter("skin_lag").is_equal_approx(fx.skin_lag))
+	# A stationary card allows the material to swing past rest and settle.
+	var overshoot := false
+	for i in 90:
+		preview._process(1.0/60.0)
+		overshoot = overshoot or (fx.tip_lag.x > 1.0 and fx.tip_lag.y < -1.0)
+		assert(preview.slime.position.is_equal_approx(high))
+		assert(preview.dragging and not preview.snapped and preview.release_age < 0.0)
+	assert(overshoot and fx.tip_lag.length() < 0.2)
+	var low := start + Vector2(-95,-54)
+	for i in range(1, 10):
+		drag(preview, high.lerp(low, i / 9.0), 1.0/60.0)
+	assert(fx.tip_lag.x > 0.0 and fx.tip_lag.y < 0.0)
+	# Returning from beyond the upper limit should immediately move the card.
+	drag(preview, start + Vector2(0,-220), 1.0/60.0)
+	var limit := preview.slime.position
+	var down := start + Vector2(0,-168)
+	drag(preview, down, 1.0/60.0)
+	assert(is_equal_approx(preview.slime.position.y, limit.y + 52.0))
+	click(preview, down, false)
+	preview._process(2.0)
+	assert(not preview.snapped and preview.slime.position.is_equal_approx(start))
+
 func check_status_preview(preview: StatusPreview) -> void:
 	assert(preview.slime.get_node("%EnergyIcon").visible)
 	assert(not preview.vortex.get_node("%EnergyIcon").visible)
 	check_void_draw(preview)
+	check_held_slime(preview)
 	var start := preview.slime.position
 	for height in [55, 125]:
 		click(preview, start, true)
-		var motion := InputEventMouseMotion.new()
 		var end := start + Vector2(30, -height)
-		motion.position = preview.get_global_transform_with_canvas() * end
-		preview._input(motion)
-		preview._process(0.03)
+		drag(preview, end, 0.03)
 		assert(preview.slime.position.is_equal_approx(end))
 		click(preview, end, false)
 		preview._process(0.18)

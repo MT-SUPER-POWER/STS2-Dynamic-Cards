@@ -3,6 +3,8 @@ render_mode unshaded;
 
 uniform float phase;
 uniform vec2 foot;
+uniform vec2 skin_lag;
+uniform vec2 tip_lag;
 uniform float angle;
 uniform float lift;
 uniform float recoil;
@@ -22,45 +24,72 @@ float oval(vec2 p, vec2 r) {
 	return mix(capsule,(length(p/r)-1.) * radius,.63);
 }
 
-float drop(vec2 q, float h, float r) {
-	float bulb = length(q - vec2(0.,h)) - r;
-	float y = clamp(q.y / h,0.,1.);
-	float neck = length(q - vec2(0.,y*h)) - r*(.47 + 1.5*(y-.65)*(y-.65));
-	return weld(bulb,neck,r*.8);
+// The stem is pinned to the frame. Its shoulder follows the skin while the
+// round, heavier end carries on moving. Stretching also narrows the neck.
+float drop(vec2 p, float height, float r, float drift, float weight, inout float shine) {
+	vec2 tip = vec2(drift, height) + tip_lag * weight;
+	tip.y = max(tip.y, height*.43);
+	float u = clamp(dot(p,tip)/dot(tip,tip),0.,1.);
+	vec2 bend = (skin_lag - .38*tip_lag) * weight * vec2(.92,.32);
+	bend -= tip * dot(tip,bend) / dot(tip,tip);
+	vec2 spine = tip*u + 4.*u*(1.-u)*bend;
+	float radius = r*clamp(sqrt(height / length(tip)),.78,1.18);
+	vec2 bulb = (p-tip)/radius;
+	float spot = length((bulb + vec2(.39,.30))*vec2(1.38,.9));
+	shine = max(shine,1.-smoothstep(.09,.29,spot));
+	float neck = length(p-spine) - radius*(.45 + 1.16*pow(1.-u,3.));
+	return weld(neck,length(p-tip)-radius,radius*.72);
 }
 
-float edge(vec2 p) {
+// A continuous coat follows the four rounded corners. Slow swells carry
+// the film down the rails, with more of it collecting on the low side.
+float coat(vec2 p) {
 	float side = sign(p.x);
-	float t = phase * 1.95 + side * 2.1;
-	float flow = sin(t - .055*p.y);
+	float rail = smoothstep(104.,144.,abs(p.x));
+	float t = phase*1.7 + side*1.85;
+	float descent = fract(.17*phase + .32*side);
+	float front = p.y + 160. - 360.*descent;
+	float swell = (1.-smoothstep(0.,38.,abs(front))) * sin(PI*descent);
+	float wave = sin(.047*p.y-t) + .43*sin(.088*p.y+t*.57);
+	float weight = (1.+side*skin_lag.x*.047);
+	float width = mix(5.3+1.2*sin(.052*p.x-phase), (5.1+1.65*wave+3.7*swell)*weight, rail);
+	float shift = mix(1.2*sin(.06*p.x+phase)+.22*skin_lag.y, 1.4*wave+2.*swell+.18*side*skin_lag.x, rail);
+	float crown = 1.-smoothstep(-195.,-130.,p.y);
+	width = max(3.45,mix(width, 4.8+1.35*cos(.044*p.x+phase), crown));
+	shift = clamp(shift, -.46*width, .46*width) + 2.*(1.-rail);
+	vec2 corner = max(abs(p)-vec2(124.,184.),vec2(0.));
+	float center = length(corner)-21.-shift;
+	// Round the ridge as well as the outline so the moving highlight
+	// does not switch normals abruptly across the middle of a thin rail.
+	return sqrt(center*center+3.) - sqrt(width*width+3.);
+}
+
+// Tiny air pockets stay below the skin, clipped to the thick part of the film.
+vec3 pocket(vec2 p, float r) {
+	float d = length(p)-r;
+	float edge = 1.-smoothstep(.12,.85,abs(d));
+	float light = 1.-smoothstep(.2,1.,length(p+vec2(.37,.42)*r));
+	return vec3(.29,.33,.05)*edge + vec3(.56,.5,.39)*light
+		- vec3(.13,.11,.0)*(1.-smoothstep(-1.,0.,d));
+}
+
+float overhangs(vec2 p, float d, inout float shine) {
+	float side = sign(p.x);
 	float x = abs(p.x);
-	// Overhangs on the two sides of the portrait, clear of the type plaque.
-	vec2 q = vec2(x-89., p.y-14.);
-	float d = oval(q,vec2(35.,7.3 + 1.3*flow));
-	float h = 30. + side*10. + 11.*sin(t) + 12.*lift + 11.*recoil;
-	d = weld(d,drop(q - vec2(4.+side*9.+flow*2.,0.),h,8.4),11.);
-	d = weld(d,drop(q - vec2(-17.+side*6.,0.),13.+5.*cos(t),4.3),7.);
-	// Offset the two side streams so their drips do not fall in sync.
-	float column = x - 142. - 2.1*flow;
-	float start = -143.;
-	float trail = length(vec2(column,p.y - clamp(p.y,start,159.))) - 4.3 - 2.7*flow;
-	d = weld(d,trail,11.);
-	d = weld(d,oval(vec2(x-140.,p.y+23.-28.*sin(t*.62)), vec2(10.,34.)),13.);
-	d = weld(d,oval(vec2(x-129.,p.y-12.),vec2(18.,10.)),13.);
-	d = weld(d,drop(vec2(x-158.-flow*1.7,p.y+44.-side*34.),39.+17.*sin(t) + 8.*lift,6.),12.);
-	float bead = fract(phase*.39 + .28*side);
-	float y = -126.+bead*302.;
-	d = weld(d,length(vec2(x-145.,p.y-y))-9.*sin(bead*3.14159),6.);
-	// A bead peels off the outer lip and falls clear of the text panel.
-	float fall = fract(phase*.51 + side*.38);
-	vec2 bead_pos = vec2(157.+12.*sin(fall*2.2),-13.+side*34.+180.*fall*fall);
-	float size = 7.*smoothstep(0.,.31,fall)-15.*smoothstep(.78,1.,fall);
-	d = weld(d,length(vec2(x,p.y)-bead_pos)-size+4.*(1.-smoothstep(.1,.19,fall)),9.);
-	// Arc around the bottom corners, with a thin irregular strip between them.
-	float arc = length(max(vec2(x-112.,p.y-171.),vec2(0.))) - 31.;
-	float strip = abs(arc + 2.*sin(p.x*.083 + phase*1.95)*cos(x*.053-phase)) -
-		(5.+2.2*cos(x*.117 + phase*2.)+3.*recoil);
-	return weld(d,max(strip,154.-p.y),8.);
+	float cycle = 1.58*phase+side*1.7;
+	// The two shelves wrap around the portrait corners into the side rails.
+	vec2 ledge = vec2(x-96.,p.y-13.-1.4*sin(.058*x+cycle)-.18*skin_lag.y);
+	d = weld(d,oval(ledge,vec2(45.,6.4+.95*cos(cycle))),10.);
+	d = weld(d,oval(vec2(x-139.,p.y-10.),vec2(10.,21.)),9.);
+	float bounce = 8.*lift+7.*recoil;
+	if (p.x < 0.) {
+		d = weld(d,drop(p-vec2(-66.,13.),24.+6.*sin(cycle)+bounce,7.1,1.7*sin(phase),.60,shine),10.);
+		d = weld(d,drop(p-vec2(-149.,-77.),39.+7.*sin(cycle)+bounce,7.6,-16.+2.*cos(cycle),.98,shine),11.);
+	} else {
+		d = weld(d,drop(p-vec2(87.,13.),39.+8.*sin(cycle)+bounce,8.8,2.5*sin(phase*1.4),.84,shine),11.);
+		d = weld(d,drop(p-vec2(147.,10.),54.+6.*cos(cycle)+bounce,8.1,18.+3.*sin(cycle),1.02,shine),11.);
+	}
+	return d;
 }
 
 // A strand has two fixed endpoints. As it stretches, the middle narrows
@@ -79,47 +108,69 @@ float strand(vec2 p, vec2 root, vec2 anchor, float width, float delay) {
 		u = max(u,mix(cut,1.,gap));
 	}
 	float ends = abs(2.*u - 1.);
-	float volume = clamp(25./len,.1,1.);
-	float radius = width * (.1 + .56 * volume + .64 * ends*ends*ends);
+	float tension = smoothstep(9.,70.,len);
+	float radius = width * (.19 + 1.2/max(len,7.) + .44 * ends*ends*ends);
 	vec2 line = root + u*axis;
-	line.x += sin(u*3.14159)*(6.*sin(phase*3.+root.x) + 10.*recoil);
+	// Bend across the strand, not along its length. Its centre stays connected
+	// even on a fast diagonal drag where both endpoints are far apart.
+	vec2 normal = vec2(dir.y,-dir.x);
+	float swing = dot(normal,tip_lag) * .36 + 3.6*sin(phase*2.6+root.x) + 7.*recoil;
+	line += normal * sin(u*PI)*tension*swing;
 	float d = length(p-line) - radius;
-	d = weld(d,oval(p - root,vec2(width*1.5,width*.58)),width*.64);
-	d = weld(d,oval(p - anchor,vec2(width*2.1,width*.48)),width*.68);
-	if (age > 0. && age < .51) {
-		vec2 debris = mix(root,anchor,cut) + vec2(sin(root.x)*88.,386.*age-68.)*age;
-		d = min(d,length(p-debris) - width*.32*(1.-smoothstep(.25,.51,age)));
-		d = min(d,length(p-debris-vec2(34.,-83.)*age) - 2.7*(1.-smoothstep(.15,.42,age)));
+	if (age > 0. && age < .44) {
+		vec2 debris = mix(root,anchor,cut) + vec2(sin(root.x)*40.,344.*age-38.)*age;
+		float bead = width * .34 * smoothstep(0.,.08,age) - 9.*smoothstep(.24,.44,age);
+		d = min(d,length(p-debris) - bead);
 	}
 	return d;
 }
 
 void fragment() {
 	vec2 p = UV * vec2(512.,640.) - vec2(256.,232.);
-	float d = edge(p);
-	if (p.y > 140.) {
+	float d = coat(p);
+	float shine = 0.;
+	vec3 air = vec3(0.);
+	if (p.y < 140.) {
+		d = overhangs(p,d,shine);
+		float t = fract(.17*phase + .32*sign(p.x));
+		vec2 bead = vec2(abs(p.x)-146.,p.y + 160. - 360.*t);
+		air = (pocket(bead,2.6) + pocket(bead+vec2(1.6,6.5),1.35))*sin(t*PI);
+	} else {
+		d = weld(d,drop(p-vec2(-108.,204.),24.+6.*cos(phase*1.83)+9.*lift,8.,-3.,1.06,shine),10.);
+		d = weld(d,drop(p-vec2(111.,204.),14.+4.*sin(phase*2.1)+7.*lift,6.4,1.5,.65,shine),9.);
+		// The pool stays planted as the card tilts. The hanging ends and
+		// the middles of the strands are free to swing between the anchors.
 		vec2 tangent = vec2(cos(angle),-sin(angle));
 		vec2 floor_delta = p-foot;
 		vec2 floor_pos = vec2(dot(floor_delta,tangent),dot(floor_delta,vec2(-tangent.y,tangent.x)));
-		float pool = oval(floor_pos, vec2(117.+7.*sin(phase*2.),6.5+recoil*3.));
-		d = weld(d,pool,7.);
-		d = weld(d,strand(p,vec2(-96.,199.),foot-95.*tangent,11.,.08),9.);
-		d = weld(d,strand(p,vec2(-25.,199.),foot-46.*tangent,19.,.14),10.);
-		d = weld(d,strand(p,vec2(14.,200.),foot+4.*tangent,8.,.0),7.);
-		d = weld(d,strand(p,vec2(91.,199.),foot+73.*tangent,14.,.04),9.);
+		floor_pos.y -= .78*sin(floor_pos.x*.066+phase);
+		vec2 held = foot-vec2(0.,217.);
+		vec2 base = p-vec2(0.,210.)-.48*held;
+		base.y -= 2.2*sin(base.x*.06+phase) + .8*cos(.115*base.x-1.46*phase);
+		float rest = weld(d,oval(base,vec2(92.,8.7+1.6*sin(phase+.091*base.x))),11.);
+		d = weld(d,oval(floor_pos,vec2(82.+3.*sin(phase),5.2+recoil)),17.);
+		d = weld(d,strand(p,vec2(-65.,205.),foot-52.*tangent,8.,.0),8.);
+		d = weld(d,strand(p,vec2(-11.,205.),foot-22.*tangent,14.,.13),11.);
+		d = weld(d,strand(p,vec2(51.,205.),foot+58.*tangent,10.,.065),9.);
+		d = mix(rest,d,smoothstep(0.,17.,length(held)));
+		vec2 bead = base-vec2(-38.+4.*cos(phase),.5);
+		air = (pocket(bead,2.9) + pocket(bead-vec2(7.,1.6),1.3) +
+			pocket(base-vec2(46.+3.*sin(phase),2.),1.9)) * (1.-smoothstep(0.,17.,length(held)));
 	}
 	// Toon shading across the thickness, with a moving reflection on wet edges.
-	vec2 gradient = vec2(dFdx(d),dFdy(d));
-	float light = dot(normalize(gradient + vec2(.0001)),vec2(-.56,-.83));
-	float deep = smoothstep(-13.,-2.,d);
-	float ripple = sin(.087*p.x-.047*p.y+phase*2.) * cos(.042*p.x+.08*p.y-phase*1.3);
-	vec3 c = mix(vec3(.14,.39,.045),vec3(.59,.85,.026),.51 + .28*ripple + .19*deep);
-	c = mix(c,vec3(.8,1.,.13),smoothstep(.32,.42,light)*deep*.86);
-	c = mix(c,vec3(.83,1.,.25),smoothstep(.35,.5,-light)*(1.-smoothstep(1.,3.3,abs(d+2.8)))*.88);
-	float glint = smoothstep(.69,.85,light) * (1.-smoothstep(.3,1.5,abs(d+2.6)));
-	c += vec3(.55,.55,.73)*glint;
-	c = mix(c,vec3(.05,.19,.046),smoothstep(-1.35,.16,d));
+	vec2 gradient = vec2(dFdx(d),dFdy(d)) / max(.001,length(dFdx(p)));
+	float light = dot(gradient,vec2(-.56,-.83)) / max(length(gradient),1.03);
+	float deep = smoothstep(-9.,-1.,d);
+	float ripple = sin(.048*p.x-.038*p.y+phase*1.8);
+	vec3 c = mix(vec3(.16,.45,.044),vec3(.61,.84,.026),.48 + .19*ripple + .2*deep);
+	c = mix(c,vec3(.74,.94,.11),smoothstep(.2,.65,light)*deep*.76);
+	c = mix(c,vec3(.74,.95,.18),smoothstep(.38,.78,-light)*(1.-smoothstep(.5,2.1,abs(d+2.2)))*.85);
+	float glint = smoothstep(.48,.86,light) * (1.-smoothstep(.14,1.45,abs(d+2.1)));
+	float streak = smoothstep(.42,.93,sin(.076*p.y-.047*p.x+phase)*cos(.055*p.x+phase*.83));
+	c += vec3(.48,.45,.54)*glint*(.4+.75*streak) + vec3(.51,.53,.49)*shine;
+	c += air*(1.-smoothstep(-3.,-.9,d));
+	c = mix(c,vec3(.06,.21,.04),smoothstep(-1.1,.22,d));
 	float film = 1.-smoothstep(.25,1.3,d);
-	float glow = .26*exp(-max(0.,d)*.105)*(1.-smoothstep(21.,39.,d));
+	float glow = .16*exp(-max(0.,d)*.137)*(1.-smoothstep(11.,26.,d));
 	COLOR *= vec4(mix(vec3(.41,.77,.058),c,film), max(glow,film));
 }
