@@ -34,7 +34,7 @@ Requires **public-beta** · **v0.115.0** or later.
 | [Slimed](assets/Slimed.mp4) | Slime stretches from the bottom of the screen at the card’s original hand slot. It springs back if you cancel and snaps when you play it. |
 | [Void](assets/Void.mp4) | Draw Void and shards spiral into the vortex as its center flashes red. |
 | **Burn** | Sparks drift up the frame. At turn end, each Burn in hand flares in sequence. |
-| **Dazed** | Blue butterflies circle the swaying helmet, darting around its horns when the card enters your hand. |
+| **Dazed** | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 
 Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 

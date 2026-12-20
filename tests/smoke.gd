@@ -269,6 +269,11 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       assert(shader.get_shader_parameter("surge") > 0.99)
     if kind == "dazed":
       assert(is_equal_approx(active.effect.turn, PI))
+      # The helmet and the arcs crossing the bevel share motion even at peak tilt.
+      for key in ["tilt", "bob", "flow"]:
+        var motion: float = active.effect.portrait_fx.get_shader_parameter(key)
+        assert(not is_zero_approx(motion))
+        assert(is_equal_approx(active.effect.rim.get_shader_parameter(key), motion))
     active._process(2.0)
     assert(active.effect.surge == 0.0)
     active.status_triggered()

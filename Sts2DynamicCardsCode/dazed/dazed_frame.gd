@@ -16,6 +16,7 @@ const TAIL := [
 ]
 
 var turn := 0.0
+var flow := 0.0
 
 func bind(target: TextureRect) -> void:
   setup(target, "dazed", Helmet, Silk)
@@ -24,8 +25,17 @@ func pose(clock: float, age: float, enabled: bool) -> void:
   var progress := smoothstep(0.0, DURATION, age)
   turn = TAU * progress
   update_layers(clock, 4.0 * progress * (1.0 - progress), enabled)
-  portrait_fx.set_shader_parameter("turn", turn)
-  rim.set_shader_parameter("turn", turn)
+  if not enabled:
+    return
+  # Both ends of the painted streamers travel with the helmet. Pass their
+  # motion to the outer arcs in card coordinates (four portrait pixels per unit).
+  flow = clock * 1.12 + turn
+  var tilt := .061 * sin(clock * 2.65) + .027 * sin(clock * 4.1) + .13 * surge * sin(turn * 1.5)
+  var bob := 1.75 * sin(clock * 3.7) + 3.25 * surge
+  for layer in [portrait_fx, rim]:
+    layer.set_shader_parameter("flow", flow)
+    layer.set_shader_parameter("tilt", tilt)
+    layer.set_shader_parameter("bob", bob)
 
 # Tilt the orbits in opposite directions. At the back the butterflies pass
 # behind the horns, at the front they skim the lower edge of the visor.
@@ -37,7 +47,7 @@ func orbit(i: int, angle: float) -> Vector2:
 
 func _draw() -> void:
   for i in FLOCK:
-    var angle := TAU * i / FLOCK + time * 1.12 + turn
+    var angle := TAU * i / FLOCK + flow
     var color := AQUA if i % 2 == 0 else LILAC
     var pos := orbit(i, angle)
     var depth := sin(angle)
@@ -47,9 +57,13 @@ func _draw() -> void:
       var roll := cos(angle) * .52 + sin(time * 3.6 + i) * .23
       _butterfly(pos, i, .85 + depth * .23, roll, Color(color,alpha))
   for side: int in [-1, 1]:
+    # The two lower butterflies ride the same folds as the silk.
     var beat := time * 1.66 + side
-    var pos := Vector2(side * (156.0 + 9.0 * sin(beat)), 144.0 + 36.0 * cos(beat) - surge * 74.0)
-    _butterfly(pos, side + 7, .83, -side * .63, LILAC if side < 0 else AQUA)
+    var y := 144.0 + 36.0 * cos(beat) - surge * 74.0
+    var arc := atan2(y * .71, side * 152.0)
+    var x := 152.0 + sin(arc * 4.0 - flow) * (7.0 + 4.0 * surge) + 3.0 * cos(arc * 7.0 + time)
+    var pos := Vector2(side * (x + 5.0 * sin(beat)), y)
+    _butterfly(pos, side + 7, .83, -side * (.54 + .21 * sin(beat)), LILAC if side < 0 else AQUA)
 
 func _visibility(pos: Vector2, depth: float) -> float:
   var behind := smoothstep(-.65,.05,depth)
