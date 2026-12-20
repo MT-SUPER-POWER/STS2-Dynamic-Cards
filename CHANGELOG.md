@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 新增灼伤的动态卡图与卡框。熔泡交替鼓起，回合末逐张爆燃。用 `pnpm preview burn` 单独预览。
+- 新增晕眩的动态卡图与卡框。蓝蝶绕着头盔飞舞，进入手牌时加速绕飞。用 `pnpm preview dazed` 单独预览。
 - 新增 `pnpm gif`，可批量或按卡名将录屏转为单张小于 2 MB 的循环 GIF，输出到 `workshop/asset/`。
 - 重录三张卡的单卡演示。[凋萎](assets/Wither.mp4)展示三档抓握，[凡庸](assets/Normality.mp4)逐次收链、落锁并在新回合解锁。[呼唤](assets/Beckon.mp4)留到回合结束时，魂火汇入瞳孔，眼睛亮起。打出时眼睛闭合。
 - README 改为每张卡一个视频，新增[黏液](assets/Slimed.mp4)和[虚空](assets/Void.mp4)的单卡录屏。

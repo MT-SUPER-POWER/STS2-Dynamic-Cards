@@ -7,6 +7,7 @@ const Slimed := preload("slimed/slimed_frame.gd")
 const VoidFrame := preload("void/void_frame.gd")
 const StatusFrame := preload("status_frame.gd")
 const Burn := preload("burn/burn_frame.gd")
+const Dazed := preload("dazed/dazed_frame.gd")
 
 var effect: Node2D
 var surface: TextureRect
@@ -28,6 +29,7 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable) -> void:
     "slimed": effect = Slimed.new()
     "void": effect = VoidFrame.new()
     "burn": effect = Burn.new()
+    "dazed": effect = Dazed.new()
   if effect is Beckon or effect is Slimed or effect is VoidFrame or effect is StatusFrame:
     # Keep the game's texture, blur material and pooled node untouched.
     surface = TextureRect.new()

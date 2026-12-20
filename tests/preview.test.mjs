@@ -18,7 +18,7 @@ test('list the same card scenes with and without the package runner separator', 
 });
 
 test('each card opens its own scene', () => {
-  for (const id of ['beckon', 'burn', 'normality', 'slimed', 'void', 'wither']) {
+  for (const id of ['beckon', 'burn', 'dazed', 'normality', 'slimed', 'void', 'wither']) {
     assert.equal(previewArgs([id.toUpperCase()])[0], `res://preview/${id}.tscn`);
   }
 });

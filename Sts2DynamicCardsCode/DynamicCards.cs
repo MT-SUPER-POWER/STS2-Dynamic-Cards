@@ -31,7 +31,7 @@ public static class DynamicCards
       return;
     }
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -70,6 +70,7 @@ public static class DynamicCards
         Slimed => "slimed",
         VoidCard => "void",
         Burn => "burn",
+        Dazed => "dazed",
         _ => null
       };
       if (kind is null)
@@ -133,6 +134,18 @@ public static class DynamicCards
     {
       if (ReferenceEquals(card, __instance) && LocalContext.IsMine(card))
         AttachedFrame(NPlayerHand.Instance?.GetCard(card))?.Call("card_drawn");
+    }
+  }
+
+  // v0.115.0: Dazed has no draw hook. NPlayerHand.Add receives the actual
+  // view for both draws and direct additions. Recheck holder timing on updates.
+  [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand.Add))]
+  private static class DazedHandPatch
+  {
+    private static void Postfix(NCard card)
+    {
+      if (card.Model is Dazed dazed && LocalContext.IsMine(dazed) && !card.IsQueuedForDeletion())
+        AttachedFrame(card)?.Call("status_triggered");
     }
   }
 

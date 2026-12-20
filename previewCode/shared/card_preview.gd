@@ -81,6 +81,8 @@ func make_card(parent: Control, id: String) -> Control:
   elif id == "burn":
     var damage: String = strings["BURN.description"].replace("{Damage:diff()}", "2")
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + damage)
+  elif id == "dazed":
+    set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。\n" + keywords["ETHEREAL.title"] + "。[/gold]")
   elif id == "void":
     var text: String = strings["VOID.description"].replace("{Energy:energyIcons()}", "1点能量").replace("，", "，\n")
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + text + "\n[gold]" + keywords["ETHEREAL.title"] + "。[/gold]")

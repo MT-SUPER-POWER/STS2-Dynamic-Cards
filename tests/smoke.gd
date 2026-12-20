@@ -5,6 +5,7 @@ const SlimedPreview := preload("res://previewCode/scenes/slimed.gd")
 const VoidPreview := preload("res://previewCode/scenes/void.gd")
 const VoidFrame := VoidPreview.VoidFrame
 const Burn := preload("res://Sts2DynamicCardsCode/burn/burn_frame.gd")
+const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
@@ -19,7 +20,7 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  for id in ["wither", "normality", "beckon", "slimed", "void", "burn"]:
+  for id in ["wither", "normality", "beckon", "slimed", "void", "burn", "dazed"]:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -82,7 +83,7 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: six packaged frames, play/cancel, repeated draws, burn, independent copies, pool cleanup and single-card previews")
+  print("PASS: seven packaged frames, play/cancel, repeated draws, burn, dazed, independent copies, pool cleanup and single-card previews")
   quit()
 
 func attach_status(card: Control, scene: PackedScene, kind: String):
@@ -249,10 +250,11 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
   var other := preview.make_card(preview, "burn")
   var portrait: TextureRect = card.get_node("%Portrait")
   var texture := portrait.texture
-  for kind in ["burn"]:
+  # Replace the model on both cards before the old surfaces have been freed.
+  for kind in ["burn", "dazed"]:
     var active = attach_status(card, scene, kind)
     var idle = attach_status(other, scene, kind)
-    var peak := Burn.PEAK
+    var peak := Burn.PEAK if kind == "burn" else Dazed.DURATION * 0.5
     assert(active.effect.artwork.resource_path.ends_with("/%s.png" % kind))
     assert(active.effect.surge == 0.0 and active.effect.rim != idle.effect.rim)
     assert(active.effect.get_child(0).mouse_filter == Control.MOUSE_FILTER_IGNORE)
@@ -265,6 +267,8 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
     assert(active.effect.surge > 0.99 and idle.effect.surge == 0.0)
     for shader in [active.effect.portrait_fx, active.effect.rim]:
       assert(shader.get_shader_parameter("surge") > 0.99)
+    if kind == "dazed":
+      assert(is_equal_approx(active.effect.turn, PI))
     active._process(2.0)
     assert(active.effect.surge == 0.0)
     active.status_triggered()
@@ -307,11 +311,11 @@ func check_preview(preview, id: String) -> void:
       check_drag(preview)
     "void":
       check_void_draw(preview)
-    "burn":
+    "burn", "dazed":
       var text: String = preview.card.get_node("%DescriptionLabel").text
       assert(text.contains(preview.keywords["UNPLAYABLE.title"]) and not text.contains("{"))
-      assert(text.contains("2"))
-      var peak := Burn.PEAK
+      assert(text.contains("2") if id == "burn" else text.contains(preview.keywords["ETHEREAL.title"]))
+      var peak := Burn.PEAK if id == "burn" else Dazed.DURATION * 0.5
       assert(preview.frame.surge == 0.0)
       preview._process(2.0 + peak)
       assert(preview.frame.surge > 0.99)
@@ -349,9 +353,9 @@ func check_preview(preview, id: String) -> void:
   preview._unhandled_key_input(key_event(KEY_V))
   preview._process(0.02)
   assert(not preview.frame.visible)
-  if id in ["slimed", "void", "beckon", "burn"]:
+  if id in ["slimed", "void", "beckon", "burn", "dazed"]:
     assert(preview.frame.surface.texture == preview.frame.original)
-  if id in ["slimed", "void", "burn"]:
+  if id in ["slimed", "void", "burn", "dazed"]:
     assert(preview.frame.surface.material == preview.frame.original_material)
   else:
     assert(preview.card.scale.x < 1.0)
@@ -364,7 +368,7 @@ func check_preview(preview, id: String) -> void:
     assert(preview.frame.tip_lag.is_zero_approx())
   elif id == "void":
     assert(preview.draw_age < 0.0)
-  elif id in ["burn"]:
+  elif id in ["burn", "dazed"]:
     assert(preview.frame.surge == 0.0)
   elif id == "wither":
     assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
