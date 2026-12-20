@@ -46,7 +46,7 @@ func make_card(parent: Control, id: String) -> Control:
 	parent.add_child(card)
 	var is_wither := id == "wither"
 	var is_curse := id == "normality"
-	var status := id in ["wither", "infection", "beckon"]
+	var status := id in ["wither", "infection", "beckon", "slimed", "void"]
 	var pool := "status" if status else ("curse" if is_curse else "ironclad")
 	var rarity := pool if pool != "ironclad" else "common"
 	var frame_color := "colorless" if status else ("curse" if is_curse else "red")
@@ -72,7 +72,7 @@ func make_card(parent: Control, id: String) -> Control:
 	type.add_theme_font_override("font", assets.regular)
 	type.text = "状态" if status else ("诅咒" if is_curse else ("攻击" if shape == "attack" else "技能"))
 	var cost: TextureRect = card.get_node("%EnergyIcon")
-	cost.visible = not is_curse and id != "infection"
+	cost.visible = not is_curse and id not in ["infection", "void"]
 	cost.texture = load("res://images/atlases/ui_atlas.sprites/card/energy_%s.tres" % ("ironclad" if pool == "ironclad" else "colorless"))
 	card.get_node("%EnergyLabel").add_theme_color_override("font_color", Color("fff6e2"))
 	card.get_node("%EnergyLabel").add_theme_color_override("font_outline_color", Color("5c5440"))
@@ -82,7 +82,12 @@ func make_card(parent: Control, id: String) -> Control:
 	description.add_theme_font_override("bold_font", assets.bold)
 	if not is_wither:
 		card.get_node("%Portrait").texture = load("res://images/atlases/card_atlas.sprites/%s/%s.tres" % [pool, id])
-	if id == "infection":
+	if id == "slimed":
+		set_text(card, strings["SLIMED.description"] + "\n[gold]" + keywords["EXHAUST.title"] + "[/gold]。")
+	elif id == "void":
+		var text: String = strings["VOID.description"].replace("{Energy:energyIcons()}", "1点能量").replace("，", "，\n")
+		set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + text + "\n[gold]" + keywords["ETHEREAL.title"] + "。[/gold]")
+	elif id == "infection":
 		var text: String = strings["INFECTION.description"].replace("{Damage:diff()}", "3")
 		set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "[/gold]。\n" + text)
 		# The optional comparison only loads the player's own scene on demand.

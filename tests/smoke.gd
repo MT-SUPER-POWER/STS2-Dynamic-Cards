@@ -1,5 +1,7 @@
 extends SceneTree
 
+const StatusPreview := preload("res://preview/slimed_void.gd")
+
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
 var portraits := {}
@@ -13,9 +15,12 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	var preview := preload("res://preview/card_preview.gd").new()
+	# The standalone scene mounts the local game once for both sets of checks.
+	var preview: StatusPreview = preload("res://preview/slimed_void.tscn").instantiate()
 	root.add_child(preview)
-	assert(preview.mount_game())
+	preview.set_process(false)
+	assert(preview.deck != null)
+	check_status_preview(preview)
 	assert(ProjectSettings.load_resource_pack("res://dist/Sts2DynamicCards/Sts2DynamicCards.pck", true))
 	var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
 	assert(scene)
@@ -53,5 +58,50 @@ func run() -> void:
 	await process_frame
 	assert(not is_instance_valid(eye))
 	passed = true
-	print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup")
+	print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup, preview drag/snap and draw")
 	quit()
+
+func click(preview: StatusPreview, point: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = preview.get_global_transform_with_canvas() * point
+	preview._input(event)
+
+func check_status_preview(preview: StatusPreview) -> void:
+	assert(preview.slime.get_node("%EnergyIcon").visible)
+	assert(not preview.vortex.get_node("%EnergyIcon").visible)
+	click(preview, preview.vortex.position, true)
+	preview._process(0.82)
+	assert(preview.abyss.pull > 0.95 and preview.release_age < 0.0)
+	preview._process(0.14)
+	assert(preview.abyss.flash > 0.95)
+	preview._process(1.0)
+	assert(preview.abyss.flash == 0.0 and preview.abyss.pull == 0.0)
+	var start := preview.slime.position
+	for height in [55, 125]:
+		click(preview, start, true)
+		var motion := InputEventMouseMotion.new()
+		var end := start + Vector2(30, -height)
+		motion.position = preview.get_global_transform_with_canvas() * end
+		preview._input(motion)
+		preview._process(0.03)
+		assert(preview.slime.position.is_equal_approx(end))
+		click(preview, end, false)
+		preview._process(0.18)
+		assert(preview.snapped == (height == 125))
+		assert((preview.slime_fx.gel.get_shader_parameter("snap") > 0) == preview.snapped)
+		preview._process(2.0)
+		assert(preview.slime.position.is_equal_approx(start))
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_V
+	preview._unhandled_key_input(key)
+	preview._process(0.02)
+	for effect in [preview.slime_fx, preview.abyss]:
+		assert(not effect.visible and effect.surface.texture == effect.original)
+		assert(effect.surface.material == effect.original_material)
+	key.keycode = KEY_R
+	preview._unhandled_key_input(key)
+	preview._process(0.02)
+	assert(preview.automatic and preview.slime_fx.visible and preview.abyss.visible)
