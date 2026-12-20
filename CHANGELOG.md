@@ -2,10 +2,11 @@
 
 ## Unreleased
 
+- 五张卡各有独立的 `preview/<card_id>.tscn` 场景。运行 `pnpm preview --list` 查看英文 ID，使用 `pnpm preview <card_id>` 或 Godot F6 调试，详见[贡献指南](CONTRIBUTING.md)。
 - README 新增[黏液与虚空双卡预览](assets/Slimed-Void.mp4)，可观看 12 秒的拖拽和碎屑入涡演示。
 - 「凋萎」的手形和抓握动作随三张原版卡面变化。+1 时手指张开、掌骨外露，+2 及以上用尖爪勾住卡边。
 - README 新增[凋萎三档同步预览](assets/Wither-stages.mp4)，可对比同一时刻的手形和抓握动作。
-- 将预览脚本整理到 `previewCode/`，保留 `preview/` 下四个场景的原路径。测试会检查场景能否加载。
+- 将预览脚本整理到 `previewCode/`，移除双卡场景和感染对照。凋萎、凡庸和呼唤可按 H 切换单卡尺寸。测试逐张检查交互和重置。
 - 将运行时资产和代码分别整理到 `Sts2DynamicCards/` 和 `Sts2DynamicCardsCode/`，按卡牌分组。打包校验会递归检查两个目录。
 - 新增独立预览场景。按住「黏液」晃动时，卡图和包边的胶滴会随惯性摆动，松手时按提起高度回弹或断丝。抽到「虚空」时，卡框碎屑绕转一周后被吸入，涡心泛起红光。两张牌的动效仅在预览中可见。
 

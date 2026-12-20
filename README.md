@@ -56,7 +56,7 @@
 | --- | --- |
 | [Sts2DynamicCards/](Sts2DynamicCards/) | 运行时资产。共用场景是 `frame.tscn`，各卡的着色器按卡牌 ID 分目录存放。 |
 | [Sts2DynamicCardsCode/](Sts2DynamicCardsCode/) | 运行时代码。`DynamicCards.cs` 负责读取状态、挂载和回收，`frame.gd` 调用各卡的动效脚本。 |
-| [preview/](preview/) | 独立预览资产。根目录的 `.tscn` 是 F6 入口，着色器按卡牌或双卡场景分组。 |
+| [preview/](preview/) | 独立预览资产。`preview/<card_id>.tscn` 是单卡 F6 入口，共用背景在 `shared/`。 |
 | [previewCode/](previewCode/) | 预览脚本。[scenes/](previewCode/scenes/) 控制同名场景，[shared/](previewCode/shared/) 负责加载游戏素材和构建卡牌，单卡动效按卡牌 ID 分组。 |
 
 例如，呼唤的[动效脚本](Sts2DynamicCardsCode/beckon/)和[着色器](Sts2DynamicCards/beckon/)都在各自目录的 `beckon/` 下。仅供预览的黏液同样分为[脚本](previewCode/slimed/)和[着色器](preview/slimed/)。`preview/` 和 `previewCode/` 都不随 Mod 发布。
@@ -70,14 +70,19 @@
 
 ## 预览与验证
 
-用 Godot 打开下列场景，按 F6。预览从本机游戏资源包加载素材，支持环境变量 `STS2_GAME_PCK`，不读写存档。空格切换自动演示，V 对照原版，R 重置。
+按[贡献指南](CONTRIBUTING.md)配置本机路径后，运行 `pnpm preview --list` 查看英文卡牌 ID。每次只预览一张卡，也可以在 Godot 打开对应的场景并按 F6。空格切换自动演示，V 对照原版，R 重置，`--clean` 隐藏操作提示。
 
-- [黏液与虚空](preview/slimed_void.tscn) 仅供预览，尚未接入游戏。使用 `-- --clean` 隐藏操作提示。
-  - 按住黏液左右晃动或上下颠动，画面和包边会跟着晃，停手时胶滴还会摆动几下。轻拉松手会回弹，拉高松手会断丝。
-  - 点击虚空或按右键模拟抽牌，卡框碎屑会绕一圈卷入涡心，随后红光膨胀一次。
-- [凋萎与凡庸](preview/card_borders.tscn) 用左右键调整出牌数，上下键调整强化等级。启动参数 `-- --wither=38` 可直接预览高强化。
-- [呼唤](preview/beckon.tscn) 用左键模拟打出，右键模拟留到回合结束。呼唤、凋萎与凡庸支持 H 切换手牌，I 对照感染。
-- [工坊封面场景](preview/cover.tscn) 会覆盖 `workshop/image.png`。请在图形模式下运行。
+| 单卡场景 | 启动命令 | 操作 |
+| --- | --- | --- |
+| [凋萎](preview/wither.tscn) | `pnpm preview wither` | ↑ ↓ 调整强化等级。加 `--wither=38` 从强化 38 次开始。 |
+| [凡庸](preview/normality.tscn) | `pnpm preview normality` | ← → 调整本回合出牌数，第三张落锁。 |
+| [呼唤](preview/beckon.tscn) | `pnpm preview beckon` | 移动鼠标看眼睛追视。左键模拟打出，右键模拟留到回合结束。 |
+| [黏液](preview/slimed.tscn) | `pnpm preview slimed` | 按住左右晃动或上下颠动，停手后胶滴继续摆动。轻拉松手回弹，拉高松手断丝。 |
+| [虚空](preview/void.tscn) | `pnpm preview void` | 点击卡牌或按右键，碎屑绕一圈卷入涡心，随后红光膨胀一次。 |
+
+凋萎、凡庸和呼唤支持 H 切换放大和手牌尺寸。黏液与虚空仍仅供预览，可看[双卡演示录像](assets/Slimed-Void.mp4)对比两张卡的效果。
+
+[工坊封面场景](preview/cover.tscn) 不在单卡列表中，单独运行会覆盖 `workshop/image.png`。
 
 游戏内验证要覆盖未解锁卡面、同一节点切换卡牌、凡庸抽入手牌时的本回合计数、呼唤结算和回收。独立预览无法验证 Harmony 是否成功加载。
 
