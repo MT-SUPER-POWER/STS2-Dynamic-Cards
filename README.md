@@ -2,6 +2,8 @@
 
 《杀戮尖塔 2》的纯视觉 Mod。三个动态卡框随战斗状态变化，卡牌费用、伤害和出牌限制都由游戏决定。可独立安装，也可与 [STS2 Balance MOD](https://github.com/MT-SUPER-POWER/STS2-Balance-MOD) 一起使用。
 
+[在 Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404) · [Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&l=english)
+
 ![三张卡的动态卡框预览](workshop/image.png)
 
 | 卡牌 | 动效 |
