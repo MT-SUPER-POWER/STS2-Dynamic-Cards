@@ -1,12 +1,14 @@
-[h1]Dynamic Cards[/h1]
-Three cards react to combat. The effects leave costs, damage and play rules unchanged.
+[h1]Slay the Spire 2 · Dynamic Cards[/h1]
 
-[list]
-[*][b]Wither[/b] grips the frame and sends a ripple across it with each upgrade.
-[*][b]Normality[/b] pulls a chain tight on each of the first two plays, locks on the third and releases next turn.
-[*][b]Beckon[/b] watches your cursor. Its eye closes on play or draws in the wisps if held at turn end.
-[/list]
+Animated artwork and frames for the original cards. Gameplay stays the same.
 
-For the public-beta branch, v0.115.0 or later. Runs independently without Balance MOD or RitsuLib.
+[b]Game version[/b]  public-beta · v0.115.0 or later
 
-[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]Source and feedback[/url]
+[hr][/hr]
+[h2]Card animations[/h2]
+
+• [b]Wither[/b]  Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2.
+• [b]Normality[/b]  Your first two plays each tighten a chain. The third locks the frame until next turn.
+• [b]Beckon[/b]  The eye follows your cursor. It closes when played or draws in wisps if held at turn end.
+
+[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]HD previews[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]Report an issue[/url]

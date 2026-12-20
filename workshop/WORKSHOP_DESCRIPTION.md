@@ -1,12 +1,14 @@
-[h1]动态卡牌[/h1]
-三张卡会随战斗变化。只改变画面，保留原有费用、伤害和出牌规则。
+[h1]《杀戮尖塔 2》动态卡牌 (STS2 Dynamic Cards)[/h1]
 
-[list]
-[*][b]凋萎[/b]　手指从两侧扣住卡框，每次强化都会掀起一波枯纹。
-[*][b]凡庸[/b]　前两次出牌各拉紧一条锁链，第三次落锁，新回合松开。
-[*][b]呼唤[/b]　眼睛追随鼠标，魂火沿卡框游动。打出时闭眼，留到回合结束时魂火汇入瞳孔。
-[/list]
+让原版卡牌的卡图和卡框随战斗变化。仅改变外观。
 
-适用于 public-beta 分支，游戏版本 v0.115.0 起。可独立使用，无需平衡 Mod 或 RitsuLib。
+[b]适用版本[/b]　public-beta · v0.115.0 及以上
 
-[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]源码与反馈[/url]
+[hr][/hr]
+[h2]卡牌动效[/h2]
+
+• [b]凋萎[/b]　每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。
+• [b]凡庸[/b]　前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。
+• [b]呼唤[/b]　目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。
+
+[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]高清演示[/url]　·　[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]问题反馈[/url]

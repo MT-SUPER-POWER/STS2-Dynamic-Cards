@@ -58,16 +58,30 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在预览里用拖动高度模拟出牌，在游戏里以原版出牌结果为准。虚空预览可手动重播，游戏里只有实际抽到的那张虚空触发。直接加入手牌时保持待机。
 
+## 导出工坊动图
+
+安装 FFmpeg，确保能在命令行运行 `ffmpeg` 和 `ffprobe`。在仓库根目录执行 `pnpm gif` 转换 `assets/` 下的所有 MP4，或用 `pnpm gif wither normality beckon` 指定录像。其他目录的文件可用 `node scripts/steam-gif/index.mjs "D:/Videos/演示.mp4" --out workshop/asset`。
+
+[转换脚本](scripts/steam-gif/index.mjs)按文件大小调整帧率和分辨率，保留完整时长和画幅。单张 GIF 小于 2,000,000 字节才会替换 [workshop/asset/](workshop/asset/) 中的同名文件。超限时可缩短原片再试。用浏览器打开本地 [workshop/preview.html](workshop/preview.html) 查看动图。脚本不会自动上传。
+
 ## 在 Godot 里调试
 
 1. 启动 Godot Mono，在项目管理器中导入仓库根目录的 [project.godot](project.godot)，打开项目并等首次扫描完成。
-2. 在「文件系统」中展开 `res://preview/`，双击表中的场景。按 **F6** 运行当前场景。项目没有设置 F5 主场景。**不要用 `cover.tscn` 调试卡牌**，它会覆盖 `workshop/image.png`。
+2. 在「文件系统」中展开 `res://preview/`，双击表中的场景。按 **F6** 运行当前场景。项目没有设置 F5 主场景。**不要用 `cover.tscn` 调试卡牌**，它会同时覆盖工坊封面和 README 横幅。
 3. 以凡庸为例，在 [normality.gd](previewCode/scenes/normality.gd) 的 `play(change)` 内，给 `plays = posmod(...)` 那一行打断点。按 F6 后在预览窗口按 →，在「调试器」里查看 `change`，用「单步跳过」检查 `plays`，再点「继续」。按 F8 停止，改完脚本再按 F6。
 4. 场景在运行时创建卡牌。要检查节点和材质，运行时切到场景树的「远程」，展开卡牌的 `OverlayContainer`。若窗口没有卡牌，先查看「输出」和「调试器」里的首条错误，确认编辑器能找到游戏 PCK。
+
+## 生成封面
+
+用 **F6** 运行 [cover.tscn](preview/cover.tscn)，生成 [Steam 封面](workshop/image.png)（960 × 540，须小于 1 MiB）和 [README 横幅](assets/banner.png)（1920 × 400）。两套构图在 [cover.gd](previewCode/scenes/cover.gd) 中分别配置，新增卡牌不会自动加入封面。
 
 ## 修改与验证
 
 - 模拟逻辑在 [previewCode/scenes/](previewCode/scenes/)，共用的素材加载和卡牌构建在 [previewCode/shared/](previewCode/shared/)。新增单卡预览时，用小写英文 ID 命名 `preview/<card_id>.tscn` 和 `previewCode/scenes/<card_id>.gd`。场景挂载同名脚本，脚本继承 [single_card.gd](previewCode/shared/single_card.gd)。[启动脚本](scripts/preview.mjs) 自动列出 `preview/` 根目录下除 `cover.tscn` 外的场景。
 - 运行时代码和资产分别在 [Sts2DynamicCardsCode/](Sts2DynamicCardsCode/) 和 [Sts2DynamicCards/](Sts2DynamicCards/)。只改视觉表现，保持玩法、随机数、存档和网络状态不变。游戏 PCK 挂载和替身脚本仅供独立预览，`preview/` 与 `previewCode/` 不参与 Mod 导出。
 - 先运行 `dotnet build` 编译并导出到 `dist/Sts2DynamicCards/`，再运行 `pnpm test` 检查命令参数、导出包、场景和模拟状态。Godot 冒烟测试日志在 `dist/smoke.log`。
-- 改动运行时还要按 [README](README.md#本地构建) 安装并重启游戏，实测 Harmony 加载、未解锁卡面、节点复用和回合重置。提交时写清做过哪些验证，勿加入本机配置、游戏文件、产物或用户数据。
+- 关闭游戏，把 `dist/Sts2DynamicCards/` 整个目录复制到游戏的 `mods/` 下，重启后启用。v0.115.0 对同 ID、同版本的包优先加载本地包。测试后将本地包移出 `mods/` 即可恢复订阅版。
+- 实机检查 Harmony 加载、未解锁卡面、节点复用、回合重置和呼唤结算。将黏液斜拉到屏幕中央，检查黏丝下端是否留在原手牌位的屏幕底边，再分别测试取消与成功打出。抽牌和直接加入手牌都应触发晕眩，虚空只在抽到时触发。多张灼伤应随各自的结算逐张爆燃。
+- 提交时写清做过哪些验证，勿加入本机配置、游戏文件、产物或用户数据。代码统一用两个空格缩进，见 [.editorconfig](.editorconfig)。
+
+[构建与发布](.github/workflows/build.yml) 在推送和 PR 时构建 ZIP，也可手动运行。推送 `vX.Y.Z` 标签会创建 GitHub Release，带后缀的版本发布为预发布版。Steam 工坊单独更新，见[发布流程](.agents/skills/sts2-workshop-release/SKILL.md)。

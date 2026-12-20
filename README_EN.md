@@ -1,0 +1,43 @@
+<div align="center">
+  <img src="assets/banner.png" width="100%" alt="Card art and frames for Slimed, Wither, Beckon, Normality and Void" />
+  <h2>STS2 Dynamic Cards</h2>
+  <p>Animated artwork and frames for the original cards in Slay the Spire 2. Gameplay stays the same.</p>
+  <p><a href="README.md">简体中文</a> · <b>English</b></p>
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&amp;l=english"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
+  <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
+</div>
+
+## Installation
+
+Requires **public-beta** · **v0.115.0** or later.
+
+- **Steam**　[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&l=english) and enable Dynamic Cards in the in-game Mod menu.
+- **Manual**　Download the ZIP from [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) and extract the DLL, JSON, and PCK into `mods/Sts2DynamicCards/`.
+
+## Card animations
+
+<p align="center">
+  <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="32%" alt="Wither" /></a>
+  <a href="assets/Normality.mp4"><img src="workshop/asset/Normality.gif" width="32%" alt="Normality" /></a>
+  <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="32%" alt="Beckon" /></a>
+</p>
+
+| Workshop · [v0.1.0](CHANGELOG.md#v010) | Animation |
+| --- | --- |
+| [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
+| [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
+| [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
+
+| In development | Animation |
+| --- | --- |
+| [Slimed](assets/Slimed.mp4) | Slime stretches from the bottom of the screen at the card’s original hand slot. It springs back if you cancel and snaps when you play it. |
+| [Void](assets/Void.mp4) | Draw Void and shards spiral into the vortex as its center flashes red. |
+| **Burn** | Sparks drift up the frame. At turn end, each Burn in hand flares in sequence. |
+| **Dazed** | Blue butterflies circle the swaying helmet, darting around its horns when the card enters your hand. |
+
+Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
+
+---
+
+[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md)
