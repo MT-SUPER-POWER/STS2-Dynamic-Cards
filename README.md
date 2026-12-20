@@ -16,19 +16,15 @@
 
 ## 高清演示 / HD previews
 
+凋萎、凡庸和呼唤为游戏内录制。黏液和虚空为独立预览，尚未接入游戏。
+
 若阅读器不支持内嵌播放，请点击对应视频链接。 / If inline playback is unavailable, use the video links.
 
 ### 凋萎 · Wither
 
-从左到右依次是未强化、+1、+2 及以上。点击图片，同步对比三种手形如何扣住卡边。
-
-[![凋萎三档抓握对比，从左到右为未强化、+1 和 +2 / Wither at base, +1 and +2](assets/Wither-stages.png)](assets/Wither-stages.mp4)
-
-[三档同步预览（8 秒） / Compare all three stages](assets/Wither-stages.mp4)
-
 <video controls width="720" src="assets/Wither.mp4"></video>
 
-[凋萎实机演示 / Watch Wither in game](assets/Wither.mp4)
+[观看凋萎视频 / Watch Wither](assets/Wither.mp4)
 
 ### 凡庸 · Normality
 
@@ -42,13 +38,17 @@
 
 [观看呼唤视频 / Watch Beckon](assets/Beckon.mp4)
 
-### 黏液与虚空 · Slimed & Void
+### 黏液 · Slimed
 
-左侧的黏液随拖拽拉丝、回弹，右侧的虚空将卡框碎屑卷入涡心。两张牌目前仅在独立预览中展示，尚未接入游戏。
+<video controls width="720" src="assets/Slimed.mp4"></video>
 
-[![黏液拉丝与虚空碎屑环绕的双卡预览 / Slimed & Void standalone preview](assets/Slimed-Void.png)](assets/Slimed-Void.mp4)
+[观看黏液视频 / Watch Slimed](assets/Slimed.mp4)
 
-[观看双卡预览（12 秒，1080p，60 FPS） / Watch the standalone preview](assets/Slimed-Void.mp4)
+### 虚空 · Void
+
+<video controls width="720" src="assets/Void.mp4"></video>
+
+[观看虚空视频 / Watch Void](assets/Void.mp4)
 
 ## 目录结构
 
@@ -88,7 +88,7 @@
 | [黏液](preview/slimed.tscn) | `pnpm preview slimed` | 按住左右晃动或上下颠动，停手后胶滴继续摆动。轻拉松手回弹，拉高松手断丝。 |
 | [虚空](preview/void.tscn) | `pnpm preview void` | 点击卡牌或按右键，碎屑绕一圈卷入涡心，随后红光膨胀一次。 |
 
-凋萎、凡庸和呼唤支持 H 切换放大和手牌尺寸。黏液与虚空仍仅供预览，可看[双卡演示录像](assets/Slimed-Void.mp4)对比两张卡的效果。
+凋萎、凡庸和呼唤支持 H 切换放大和手牌尺寸。需要同屏对比时，可看[凋萎三档抓握对比](assets/Wither-stages.mp4)或[黏液与虚空双卡录像](assets/Slimed-Void.mp4)。
 
 [工坊封面场景](preview/cover.tscn) 不在单卡列表中，单独运行会覆盖 `workshop/image.png`。
 
