@@ -4,7 +4,8 @@
   "packageManager": "pnpm@12.6.0",
   "scripts": {
     "build": "dotnet build",
-    "test": "node scripts/verify.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test tests/preview.test.mjs && node scripts/verify.mjs",
     "workshop:stage": "dotnet build -c Release && node scripts/verify.mjs --stage",
     "workshop:publish": "node scripts/workshop-publish.mts"
   },

@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import {godotPath, root} from './godot.mjs';
 
 // Godot 4.5's standalone, unencrypted PCK v3 uses relative file offsets.
 function readPackDirectory(pack) {
@@ -48,7 +49,6 @@ function readPackDirectory(pack) {
 }
 
 
-const root = fileURLToPath(new URL('../', import.meta.url));
 const name = 'Sts2DynamicCards';
 const files = ['dll', 'json', 'pck'].map(ext => name + '.' + ext);
 const bundle = join(root, 'dist', name);
@@ -78,9 +78,7 @@ export function verify(folder) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   verify(bundle);
-  const godot = process.env.GodotPath || readFileSync(join(root,'Directory.Build.props'),'utf8')
-    .replace(/<!--[\s\S]*?-->/g,'').match(/<GodotPath>(.*?)<\/GodotPath>/)?.[1];
-  assert(godot, 'Set GodotPath');
+  const godot = godotPath();
   const log = join(root,'dist','smoke.log');
   const result = spawnSync(godot, ['--headless','--log-file',log,'--script','res://tests/smoke.gd'], {
     cwd: root, timeout: 45000, windowsHide: true, stdio:'ignore'

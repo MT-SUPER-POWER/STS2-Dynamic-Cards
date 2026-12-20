@@ -1,6 +1,6 @@
 extends SceneTree
 
-const StatusPreview := preload("res://previewCode/scenes/slimed_void.gd")
+const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
@@ -15,12 +15,18 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	# The standalone scene mounts the local game once for both sets of checks.
-	var preview: StatusPreview = preload("res://preview/slimed_void.tscn").instantiate()
+	for id in ["wither", "normality", "beckon", "slimed", "void"]:
+		var demo = load("res://preview/%s.tscn" % id).instantiate()
+		root.add_child(demo)
+		demo.set_process(false)
+		demo._process(0.0)
+		check_preview(demo, id)
+		demo.free()
+
+	# Test the exported frame separately from the standalone previews.
+	var preview := CardPreview.new()
 	root.add_child(preview)
-	preview.set_process(false)
-	assert(preview.deck != null)
-	check_status_preview(preview)
+	assert(preview.mount_game())
 	assert(ProjectSettings.load_resource_pack("res://dist/Sts2DynamicCards/Sts2DynamicCards.pck", true))
 	var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
 	assert(scene)
@@ -67,24 +73,74 @@ func run() -> void:
 	print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup, preview scenes, drag/snap and draw")
 	quit()
 
-func click(preview: StatusPreview, point: Vector2, pressed: bool) -> void:
+func click(preview, point: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
 	event.pressed = pressed
 	event.position = preview.get_global_transform_with_canvas() * point
 	preview._input(event)
 
-func check_status_preview(preview: StatusPreview) -> void:
-	assert(preview.slime.get_node("%EnergyIcon").visible)
-	assert(not preview.vortex.get_node("%EnergyIcon").visible)
-	click(preview, preview.vortex.position, true)
-	preview._process(0.82)
-	assert(preview.abyss.pull > 0.95 and preview.release_age < 0.0)
-	preview._process(0.14)
-	assert(preview.abyss.flash > 0.95)
-	preview._process(1.0)
-	assert(preview.abyss.flash == 0.0 and preview.abyss.pull == 0.0)
-	var start := preview.slime.position
+func key_event(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = code
+	return event
+
+func check_preview(preview, id: String) -> void:
+	assert(preview.get_script().resource_path == "res://previewCode/scenes/%s.gd" % id)
+	assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
+	assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed"]))
+	match id:
+		"slimed":
+			check_drag(preview)
+		"void":
+			click(preview, preview.card.position, true)
+			# Verify the sequence without pinning the animation to specific frames.
+			var pulled := false
+			var flashed := false
+			for tick in 150:
+				preview._process(1.0 / 60.0)
+				if preview.frame.pull > 0.95:
+					pulled = true
+				if preview.frame.flash > 0.95:
+					assert(pulled)
+					flashed = true
+			assert(flashed)
+			assert(preview.frame.flash == 0.0 and preview.frame.pull == 0.0)
+		"wither":
+			preview._input(key_event(KEY_UP))
+			preview._process(0.1)
+			assert(preview.frame.level == 1)
+		"normality":
+			for count in [1, 2, 3, 0]:
+				preview._input(key_event(KEY_RIGHT))
+				preview._process(0.5)
+				assert(preview.frame.count == count)
+		"beckon":
+			click(preview, preview.card.position, true)
+			preview._process(0.22)
+			assert(preview.frame.release > 0)
+			click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
+			preview._process(0.22)
+			assert(preview.frame.draw_in > 0)
+	assert(not preview.automatic)
+	preview._unhandled_key_input(key_event(KEY_H))
+	preview._unhandled_key_input(key_event(KEY_V))
+	preview._process(0.02)
+	assert(not preview.frame.visible)
+	if id in ["slimed", "void", "beckon"]:
+		assert(preview.frame.surface.texture == preview.frame.original)
+	if id in ["slimed", "void"]:
+		assert(preview.frame.surface.material == preview.frame.original_material)
+	else:
+		assert(preview.card.scale.x < 1.0)
+	assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
+	preview._unhandled_key_input(key_event(KEY_R))
+	preview._process(0.02)
+	assert(preview.automatic and preview.frame.visible and not preview.hand_size)
+
+func check_drag(preview) -> void:
+	var start: Vector2 = preview.card.position
 	for height in [55, 125]:
 		click(preview, start, true)
 		var motion := InputEventMouseMotion.new()
@@ -92,22 +148,10 @@ func check_status_preview(preview: StatusPreview) -> void:
 		motion.position = preview.get_global_transform_with_canvas() * end
 		preview._input(motion)
 		preview._process(0.03)
-		assert(preview.slime.position.is_equal_approx(end))
+		assert(preview.card.position.is_equal_approx(end))
 		click(preview, end, false)
 		preview._process(0.18)
 		assert(preview.snapped == (height == 125))
-		assert((preview.slime_fx.gel.get_shader_parameter("snap") > 0) == preview.snapped)
+		assert((preview.frame.gel.get_shader_parameter("snap") > 0) == preview.snapped)
 		preview._process(2.0)
-		assert(preview.slime.position.is_equal_approx(start))
-	var key := InputEventKey.new()
-	key.pressed = true
-	key.keycode = KEY_V
-	preview._unhandled_key_input(key)
-	preview._process(0.02)
-	for effect in [preview.slime_fx, preview.abyss]:
-		assert(not effect.visible and effect.surface.texture == effect.original)
-		assert(effect.surface.material == effect.original_material)
-	key.keycode = KEY_R
-	preview._unhandled_key_input(key)
-	preview._process(0.02)
-	assert(preview.automatic and preview.slime_fx.visible and preview.abyss.visible)
+		assert(preview.card.position.is_equal_approx(start))
