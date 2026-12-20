@@ -34,7 +34,7 @@ func run() -> void:
 		frame.bind_card(id, portrait, func(): return states[id])
 		frame.set_process(false)
 		frames[id] = frame
-	for turn in [[0,0,0], [1,1,1], [2,2,0], [38,3,2], [38,0,0]]:
+	for turn in [[0,0,0], [1,1,1], [2,2,0], [38,3,2], [38,0,0], [0,0,0]]:
 		states.wither = turn[0]
 		states.normality = turn[1]
 		states.beckon = turn[2]
@@ -43,6 +43,12 @@ func run() -> void:
 			frame._process(0.16)
 		await process_frame
 		assert(frames.wither.effect.level == turn[0])
+		var grip = frames.wither.effect.grip
+		var stage := mini(turn[0], 2)
+		assert(grip.stage == stage)
+		assert(grip.portraits[stage].resource_path.ends_with("wither%d.png" % (stage + 1)))
+		if stage > 0:
+			assert(grip.uv_sets[stage] != grip.uv_sets[stage - 1])
 		assert(frames.normality.effect.count == turn[1])
 		assert(frames.beckon.state == turn[2])
 		assert(frames.beckon.eye.material == frames.beckon.effect.eye)

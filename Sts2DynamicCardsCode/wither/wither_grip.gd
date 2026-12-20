@@ -8,12 +8,20 @@ const JOINTS := [
 	[Vector2(444, 449), Vector2(327, 338), Vector2(277, 294), Vector2(215, 233)],
 	[Vector2(435, 467), Vector2(308, 391), Vector2(242, 367), Vector2(199, 348)],
 ]
-const NAILS := [Vector2(342, 68), Vector2(197, 120), Vector2(182, 197), Vector2(166, 311)]
-const TALONS := [Vector2(329, 55), Vector2(175, 112), Vector2(171, 193), Vector2(160, 320)]
+const NAILS := [Vector2(344, 69), Vector2(201, 120), Vector2(183, 198), Vector2(169, 313)]
+const TALONS := [Vector2(332, 60), Vector2(179, 116), Vector2(175, 197), Vector2(165, 322)]
 const PROFILE := [0.0, 0.53, 0.86, 1.0, 1.29, 1.74, 2.0, 2.30, 2.78, 3.0, 3.27, 3.70, 4.0]
 const DARK_SIDE := [20, 17, 19, 26, 21, 20, 25, 18, 20, 26, 17, 10, 1]
 const LIT_SIDE := [22, 19, 21, 30, 26, 25, 30, 24, 25, 28, 22, 13, 1]
-const WIDTH := [5.2, 5.3, 6.9, 9.0, 6.2, 5.5, 7.6, 5.1, 5.0, 6.4, 5.1, 3.1, 0.4]
+# Half-widths along the same bones as the portrait loses skin. Keep the
+# knuckles broad even where the shafts narrow and the palm opens up.
+const RADII := [
+	[6.5, 7.2, 8.1, 9.0, 7.6, 7.1, 8.1, 6.8, 6.6, 7.4, 6.8, 5.9, 3.1],
+	[5.1, 4.1, 5.3, 8.8, 5.2, 4.7, 7.8, 4.5, 4.4, 6.9, 5.8, 5.0, 2.3],
+	[4.9, 3.5, 4.4, 8.1, 4.2, 3.9, 7.3, 3.9, 3.7, 6.6, 4.5, 2.0, 0.15],
+]
+const SPACING := [17.5, 20.5, 22.0]
+const TIP_LENGTH := [14.5, 16.0, 25.0]
 const ROWS := 13
 const SHADE := Color("100c1b")
 const RIM := Color("b40e53")
@@ -30,38 +38,48 @@ var stage := 0
 var surge := 0.0
 
 func _ready() -> void:
-	for n in 3:
+	for n in RADII.size():
 		portraits.append(load("res://images/packed/card_portraits/status/wither%d.png" % (n + 1)))
+		uv_sets.append(_uvs(n))
 	# Ribbon rows meet exactly at each joint, including when the finger is foreshortened.
 	for finger in DIGIT_COUNT:
 		for row in ROWS - 1:
 			var k := (finger * ROWS + row) * 2
 			triangles.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
-	uv_sets = [_uvs(false), _uvs(true)]
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var ink := ShaderMaterial.new()
 	ink.shader = GRIP_SHADER
 	material = ink
 
-func _uvs(pointed: bool) -> PackedVector2Array:
+func _uvs(variant: int) -> PackedVector2Array:
 	var result := PackedVector2Array()
 	for i in DIGIT_COUNT:
 		var joints: Array = JOINTS[i].duplicate()
-		joints.append(TALONS[i] if pointed else NAILS[i])
+		if variant == 2 and i == 3:
+			# The last claw points across the knuckle instead of up at the nail.
+			joints[3] = Vector2(204, 341)
+		joints.append(TALONS[i] if variant == 2 else NAILS[i])
 		for row in ROWS:
 			var j := mini(3, floori(PROFILE[row]))
 			var p: Vector2 = joints[j].lerp(joints[j + 1], PROFILE[row] - j)
 			var tangent: Vector2 = (joints[j + 1] - joints[j]).normalized()
 			var normal := Vector2(-tangent.y, tangent.x)
 			var scale_uv := 0.88 if i >= 2 else 1.0
-			var extra := 6.0 if not pointed and row >= 10 else 0.0
+			# Stay inside the painted edges, especially beside the exposed bones.
+			var extra := 0.0
+			if PROFILE[row] <= 3.0:
+				scale_uv *= RADII[variant][row] / RADII[0][row]
+			elif variant == 2:
+				scale_uv *= 0.66 if i < 2 else 0.48
+			else:
+				extra = 6.0
 			result.append((p - normal * (DARK_SIDE[row] + extra) * scale_uv) / ART_SIZE)
 			result.append((p + normal * (LIT_SIDE[row] + extra) * scale_uv) / ART_SIZE)
 	return result
 
 func pose(time: float, level: int, age: float) -> void:
 	clock = time
-	stage = mini(2, level)
+	stage = clampi(level, 0, RADII.size() - 1)
 	surge = age
 	queue_redraw()
 
@@ -84,20 +102,20 @@ func _hand(y: float, cycle: float, hold: float, pulse: float) -> void:
 	var colors := PackedColorArray()
 	var contact := PackedVector2Array()
 	var shadows := PackedColorArray()
-	var roots := PackedVector2Array()
-	var knuckles := PackedVector2Array()
+	var wrist := Vector2(-29 + 4 * (1 - hold), 1.5)
+	var back := PackedVector2Array([wrist])
 	for i in DIGIT_COUNT:
 		# The fingertips contact the lip in sequence. Knuckles lift before the nails
 		# slip off, changing the outline and the width of the shadow independently.
-		var t := cycle - 0.031 * i
-		var press := smoothstep(0.02, 0.26, t) * (1.0 - smoothstep(0.60, 0.88, t))
+		var t := cycle - (0.023 + 0.008 * stage) * i
+		var press := smoothstep(0.02, 0.30 - 0.05 * stage, t) * (1.0 - smoothstep(0.60, 0.88, t))
 		var flex := 0.5 + 0.5 * sin(clock * 4.1 - 1.23 * i + y * 0.014)
-		var contact_y := (i - 1.5) * 19.5
+		var contact_y: float = (i - 1.5) * SPACING[stage]
 		var room := 1.0 - smoothstep(-46.0, 21.0, y + contact_y)
 		var grip := press * (0.78 + 0.22 * flex)
 		var size_ratio: float = SIZES[i]
-		var fan := (i - 1.4) * (0.22 - grip * 0.11) - 0.28 - 0.06 * flex
-		var root := Vector2(-29 + 4 * (1 - hold) + 0.9 * i, (i - 1.5) * 7 + 12)
+		var fan := (i - 1.4) * (0.17 + 0.05 * stage - grip * 0.11) - 0.28 - 0.06 * flex
+		var root := wrist + Vector2(0.9, 7) * i
 		var joint := Vector2(-14.5 + 6.3 * room - 1.9 * absf(i - 1.0) - 3 * (1 - grip), contact_y + 4 * flex)
 		var pose_points := PackedVector2Array([root, joint])
 		var turn := 0.74 + 0.38 * (1 - grip) - 0.46 * room
@@ -107,15 +125,19 @@ func _hand(y: float, cycle: float, hold: float, pulse: float) -> void:
 		pose_points.append(joint)
 		joint += Vector2.from_angle(fan + 0.32 + 0.14 * flex) * 15 * size_ratio * cos(dip)
 		pose_points.append(joint)
-		var nail := 21.0 if stage == 2 else 15.5
-		joint += Vector2.from_angle(fan + 0.73 - 0.22 * grip) * nail * size_ratio * cos(curl)
+		var hook := 0.73 - 0.22 * grip
+		if stage == 2:
+			hook += 0.38 * grip
+		joint += Vector2.from_angle(fan + hook) * TIP_LENGTH[stage] * size_ratio * cos(curl)
 		pose_points.append(joint)
 		# Roll the wrist further around the edge next to the description.
 		var overlap := maxf(0.0, joint.x - (17 + 30 * room))
 		for j in range(1, pose_points.size()):
 			pose_points[j].x -= overlap * (0.48 + 0.13 * j)
-		roots.append(root)
-		knuckles.append(pose_points[1])
+		if stage == 0:
+			back.append(pose_points[1])
+			if i == DIGIT_COUNT - 1:
+				back.append(root)
 		_strip(pose_points, size_ratio, grip, pulse, points, colors, contact, shadows)
 	var alpha := Color(1, 1, 1, hold)
 	for j in colors.size():
@@ -123,9 +145,9 @@ func _hand(y: float, cycle: float, hold: float, pulse: float) -> void:
 		shadows[j] *= alpha
 	# A single continuous cast shadow ties all four fingers to the card surface.
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, contact, shadows)
-	var back := PackedVector2Array([roots[0], knuckles[0], knuckles[1], knuckles[2], knuckles[3], roots[3], roots[2], roots[1]])
-	draw_colored_polygon(back, Color(SHADE, 0.94 * hold))
-	_wrist(hold, pulse, roots[0])
+	if stage == 0:
+		draw_colored_polygon(back, Color("254958", hold))
+	_wrist(hold, pulse, wrist)
 	for digit in DIGIT_COUNT:
 		var underside := PackedVector2Array()
 		var top := PackedVector2Array()
@@ -136,7 +158,7 @@ func _hand(y: float, cycle: float, hold: float, pulse: float) -> void:
 		draw_polyline(underside, Color(SHADE, hold), 2.4, true)
 		draw_polyline(top, Color(RIM, hold), 2.55, true)
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, points, colors,
-		uv_sets[int(stage == 2)], PackedInt32Array(), PackedFloat32Array(), portraits[stage].get_rid())
+		uv_sets[stage], PackedInt32Array(), PackedFloat32Array(), portraits[stage].get_rid())
 
 func _wrist(hold: float, pulse: float, root: Vector2) -> void:
 	# The carpal bones fold back behind the rim. Fade into the same smoke as
@@ -172,9 +194,7 @@ func _strip(bones: PackedVector2Array, size_ratio: float, grip: float, pulse: fl
 	for row in ROWS:
 		var p := centers[row]
 		var tangent := (centers[mini(ROWS - 1, row + 1)] - centers[maxi(0, row - 1)]).normalized()
-		var radius: float = WIDTH[row] * size_ratio * 1.09
-		if stage < 2 and row > 9:
-			radius += 1.65
+		var radius: float = RADII[stage][row] * size_ratio
 		var v := Vector2(tangent.y, -tangent.x) * radius
 		var lift := 1.0 - smoothstep(1.0, 4.0, PROFILE[row]) * grip
 		var cast := Vector2(2.1 + lift * 3.2, 2.4 + lift * 3.1)

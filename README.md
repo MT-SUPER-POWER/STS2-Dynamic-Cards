@@ -8,21 +8,27 @@
 
 | 卡牌 | 动效 |
 | --- | --- |
-| 凋萎 · Wither | 手指扣住卡边，每次强化都会掀起一波枯纹。 |
+| 凋萎 · Wither | 未强化时手指并拢扣住卡边，+1 露出掌骨，+2 起伸出尖爪。每次强化都会掀起一波枯纹。 |
 | 凡庸 · Normality | 本回合前两次出牌分别拉紧锁链，第三次落锁，新回合解锁。 |
 | 呼唤 · Beckon | 眼睛跟随鼠标。打出时闭眼，回合结束仍在手中时，魂火汇入瞳孔。 |
 
 适用于 **public-beta** 分支，从 **v0.115.0** 开始支持。无需 RitsuLib。游戏原有素材从本机安装目录读取。女巫形态的战斗特效仍由平衡 Mod 提供。
 
-## 游戏内高清演示 / HD previews
+## 高清演示 / HD previews
 
 若阅读器不支持内嵌播放，请点击对应视频链接。 / If inline playback is unavailable, use the video links.
 
-### 凋零 · Wither
+### 凋萎 · Wither
+
+从左到右依次是未强化、+1、+2 及以上。点击图片，同步对比三种手形如何扣住卡边。
+
+[![凋萎三档抓握对比，从左到右为未强化、+1 和 +2 / Wither at base, +1 and +2](assets/Wither-stages.png)](assets/Wither-stages.mp4)
+
+[三档同步预览（8 秒） / Compare all three stages](assets/Wither-stages.mp4)
 
 <video controls width="720" src="assets/Wither.mp4"></video>
 
-[观看凋零视频 / Watch Wither](assets/Wither.mp4)
+[凋萎实机演示 / Watch Wither in game](assets/Wither.mp4)
 
 ### 凡庸 · Normality
 
@@ -73,4 +79,4 @@
 
 ## English
 
-A cosmetic mod for Slay the Spire 2. Wither tightens its grip as it upgrades, Normality locks after the third play, and Beckon follows the cursor. Runs independently on public-beta v0.115.0 and later. Build with Godot 4.5.1 Mono and .NET 9, then copy `dist/Sts2DynamicCards/` into the game's `mods/` directory.
+A cosmetic mod for Slay the Spire 2. Wither’s grip matches its portrait, revealing bones at +1 and growing talons at +2. Normality locks after the third play, and Beckon follows the cursor. Runs independently on public-beta v0.115.0 and later. Build with Godot 4.5.1 Mono and .NET 9, then copy `dist/Sts2DynamicCards/` into the game's `mods/` directory.
