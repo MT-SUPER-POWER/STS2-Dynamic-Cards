@@ -1,6 +1,7 @@
 extends SceneTree
 
 const StatusPreview := preload("res://previewCode/scenes/slimed_void.gd")
+const VoidFrame := StatusPreview.VoidFrame
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
@@ -74,16 +75,41 @@ func click(preview: StatusPreview, point: Vector2, pressed: bool) -> void:
 	event.position = preview.get_global_transform_with_canvas() * point
 	preview._input(event)
 
+func check_void_draw(preview: StatusPreview) -> void:
+	var abyss := preview.abyss
+	var rest := PackedVector2Array()
+	for i in VoidFrame.SHARDS:
+		rest.append(abyss.shard_position(i, 0.0))
+	click(preview, preview.vortex.position, true)
+	preview._process(0.0)
+	# The same chips make one revolution from their resting positions.
+	for i in VoidFrame.SHARDS:
+		var previous := rest[i]
+		assert(abyss.shard_position(i, abyss.orbit_progress(i)).is_equal_approx(previous))
+		var swept := 0.0
+		for step in range(1, 60):
+			var point := abyss.shard_position(i, step / 60.0)
+			assert(not Rect2(-108,-204,216,54).has_point(point))
+			assert(not Rect2(-122,37,244,136).has_point(point))
+			swept += (previous - VoidFrame.CORE).angle_to(point - VoidFrame.CORE)
+			previous = point
+		# Last sample just before the core, where the direction becomes undefined.
+		var approach := abyss.shard_position(i, 0.999) - VoidFrame.CORE
+		swept += (previous - VoidFrame.CORE).angle_to(approach)
+		assert(absf(swept - TAU) < 0.025)
+	preview._process(VoidFrame.IMPACT)
+	assert(abyss.pull > 0.99 and abyss.flash == 0.0 and preview.release_age < 0.0)
+	for i in VoidFrame.SHARDS:
+		assert(abyss.shard_position(i, abyss.orbit_progress(i)).is_equal_approx(VoidFrame.CORE))
+	preview._process(VoidFrame.PEAK - VoidFrame.IMPACT)
+	assert(abyss.flash > 0.99)
+	preview._process(VoidFrame.DURATION - VoidFrame.PEAK)
+	assert(abyss.flash == 0.0 and abyss.pull == 0.0)
+
 func check_status_preview(preview: StatusPreview) -> void:
 	assert(preview.slime.get_node("%EnergyIcon").visible)
 	assert(not preview.vortex.get_node("%EnergyIcon").visible)
-	click(preview, preview.vortex.position, true)
-	preview._process(0.82)
-	assert(preview.abyss.pull > 0.95 and preview.release_age < 0.0)
-	preview._process(0.14)
-	assert(preview.abyss.flash > 0.95)
-	preview._process(1.0)
-	assert(preview.abyss.flash == 0.0 and preview.abyss.pull == 0.0)
+	check_void_draw(preview)
 	var start := preview.slime.position
 	for height in [55, 125]:
 		click(preview, start, true)

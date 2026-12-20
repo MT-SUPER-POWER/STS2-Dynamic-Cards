@@ -29,12 +29,13 @@ void fragment() {
 	float facet = (1. - smoothstep(3.,4.5,ridge)) * (1. - shard);
 	float streak = (1. - smoothstep(0.,1.5,ridge)) * (1. - shard);
 	vec3 cold = vec3(0.42,0.36,1.);
-	vec3 hot = vec3(1.,0.07,0.23);
-	vec3 light = mix(cold,hot,0.31 * pull + 0.69 * flash);
+	vec3 hot = vec3(1.,0.045,0.13);
+	vec3 light = mix(cold,hot,flash);
 	float shimmer = 0.6 + 0.4 * sin(orbit*5. + folds*0.21);
 	vec3 color = vec3(0.035,0.018,0.115) + light * (0.08 * glow + facet * 0.80 + streak * 1.16) * shimmer;
 	color += light * (0.51 + 0.56 * flash) * exp(-abs(d+4.) * 0.34) * shimmer;
 	float alpha = max(band * 0.87, glow * (0.47 + shimmer * 0.5) + facet * 0.29);
+	alpha *= 1.0 - 0.64 * pull;
 	alpha *= smoothstep(-21.,-9.,edge) * (1. - smoothstep(22.,34.,edge));
 	COLOR = vec4(color,clamp(alpha,0.,1.)) * tint;
 }

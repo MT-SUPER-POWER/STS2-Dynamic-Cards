@@ -73,7 +73,7 @@ func demo(t: float) -> void:
 		released_from = pull
 		settle()
 	draw_age = fposmod(t - 2.6, 5.0)
-	if draw_age >= 1.7:
+	if draw_age >= VoidFrame.DURATION:
 		draw_age = -1.0
 
 func settle() -> void:
