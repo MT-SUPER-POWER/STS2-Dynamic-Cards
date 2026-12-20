@@ -4,6 +4,7 @@ render_mode unshaded;
 uniform float phase;
 uniform float surge;
 uniform float wave;
+uniform vec2 beats;
 varying vec4 tint;
 
 void vertex() {
@@ -25,8 +26,8 @@ void fragment() {
   vec2 p = UV * size;
   vec2 d = p - vec2(93., 93.);
   float radius = length(d);
-  vec2 shift = blister(p,vec2(86.,76.),vec2(30.,26.),phase * .51);
-  shift += blister(p,vec2(108.,114.),vec2(25.,22.),phase * .56 + .49);
+  vec2 shift = blister(p,vec2(86.,76.),vec2(30.,26.),beats.x);
+  shift += blister(p,vec2(108.,114.),vec2(25.,22.),beats.y);
   shift += blister(p,vec2(73.,120.),vec2(17.,14.),phase * .72 + .19);
   shift += blister(p,vec2(145.,94.),vec2(16.,16.),phase * .64 + .32);
   shift += blister(p,vec2(125.,76.),vec2(14.,14.),phase * .79 + .60);
@@ -40,9 +41,15 @@ void fragment() {
   vec3 ink = texture(TEXTURE, (p - shift) / size).rgb;
   float hot = smoothstep(.04,.42,ink.r - ink.b);
   float pulse = .5 + .5 * sin(radius * .13 - phase * 4. + flow * .42);
-  ink += vec3(.21,.105,.008) * hot * (pulse + surge * 1.48);
-  ink += vec3(.23,.045,.004) * exp(-radius * .015) * (1. + surge);
-  ink += vec3(.88,.38,.07) * shock;
-  ink += vec3(.22,.14,.01) * smoothstep(.54,.89,ink.g) * surge;
+  // Preserve the dark seams between blisters even when they flare.
+  float skin = smoothstep(.04,.63,ink.r);
+  ink += vec3(.21,.105,.008) * hot * (pulse + surge * .88);
+  ink += vec3(.23,.045,.004) * exp(-radius * .015) * (.8 + .56 * surge);
+  ink += vec3(.79,.31,.045) * shock * (.38 + .62 * skin);
+  // Only the green ground catches the light from the fire below.
+  float ground = 1. - smoothstep(-.16,.23,ink.r - ink.g);
+  float foot = smoothstep(112.,185.,p.y + flow * 5.);
+  float glow = ground * (.095 + .13 * surge) * (.5 + .4 * pulse + 1.55 * foot);
+  ink += vec3(1.,.19,.006) * glow;
   COLOR = vec4(ink,1.) * tint;
 }

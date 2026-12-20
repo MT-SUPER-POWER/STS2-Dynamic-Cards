@@ -18,7 +18,13 @@ float outline(vec2 p) {
 void fragment() {
   vec2 p = (UV - .5) * vec2(416.,544.);
   float d = outline(p);
-  if (d < -22. || d > 64.) {
+  float x = abs(p.x);
+  // Firelight reaches the bevel and the two lower portrait corners.
+  // Leave the title, type plaque and rules outside its reach.
+  float side = smoothstep(85.,136.,x) * smoothstep(-147.,-96.,p.y);
+  float foot = smoothstep(31.,108.,x) * smoothstep(-53.,10.,p.y);
+  float bevel = max(side,foot) * (1. - smoothstep(15.,32.,p.y)) * (1. - smoothstep(140.,157.,x));
+  if ((d < -22. && bevel <= 0.) || d > 64.) {
     discard;
   }
   // Pull vertical filaments through two different rising layers of smoke.
@@ -31,20 +37,30 @@ void fragment() {
   float noise = broad * .73 + fine * .27;
   float rise = 1. - smoothstep(-217.,-171.,p.y);
   float base = smoothstep(185.,215.,p.y);
-  float extent = 17. + 17. * rise + 13. * surge - 7. * base;
+  float extent = 16. + 17. * rise + 12. * surge - 7. * base;
   float outside = max(0.,d - 1.) / extent;
   float inside = max(0.,-d - 1.) / (14. + 5. * surge);
-  float ridge = noise * 1.15 + .18 + .09 * surge - outside * .68 - inside * .86 - .09 * base;
+  float ridge = noise * 1.12 + .17 + .075 * surge - outside * .68 - inside * .86 - .11 * base;
+  // The inner tongues share the updraft with the outer flame. Their roots
+  // follow the bottom of the artwork, curling up the sides near the bevel.
+  float lip = max(x - 139., p.y - 14. + 3. * surge);
+  float pool = noise * 1.26 - .26 + .13 * surge - abs(lip + 11. * sway) / (30. + 17. * surge);
+  float embers = pool - (1. - bevel) * .73;
+  ridge = max(ridge, embers);
   float line = exp(-abs(d + 2. + 5. * sway) * .38);
   float body = smoothstep(.17,.29,ridge);
   float gold = smoothstep(.52,.59,ridge);
   float core = smoothstep(.81,.89,ridge + .08 * line);
   vec3 fire = mix(vec3(.76,.043,.012),vec3(1.,.29,.015),smoothstep(.27,.47,ridge));
   fire = mix(fire,vec3(1.,.56,.047),gold);
-  fire = mix(fire,vec3(1.,.94,.46),core);
-  fire += vec3(.2,.21,.24) * line + vec3(.12,.22,.17) * surge;
+  fire = mix(fire,vec3(1.,.88,.39),core);
+  fire += vec3(.2,.21,.24) * line + vec3(.1,.17,.10) * surge;
   float aura = exp(-.069 * abs(d)) * (.61 + .31 * surge);
   float opacity = max(aura, body * (.86 + .14 * gold));
-  opacity *= smoothstep(-22.,-15.,d) * (1. - smoothstep(41.,63.,d));
+  float light = bevel * (.12 + .43 * noise + .16 * surge);
+  fire += vec3(.23,.29,.06) * bevel * (1. - body);
+  float inner = smoothstep(.12,.51,embers) * bevel;
+  opacity = max(opacity * smoothstep(-22.,-15.,d),max(inner,light));
+  opacity *= 1. - smoothstep(41.,63.,d);
   COLOR = vec4(fire,opacity) * tint;
 }
