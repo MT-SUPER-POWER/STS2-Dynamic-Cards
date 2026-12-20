@@ -88,6 +88,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   assert(result.status === 0 && report.includes('PASS:') && !report.includes('ERROR:'), 'See ' + log);
   console.log(report.split('\n').find(line => line.startsWith('PASS:')));
   if (process.argv.includes('--stage')) {
+    const release = join(root, '.godot', 'mono', 'temp', 'bin', 'Release', name + '.dll');
+    assert(readFileSync(release).equals(readFileSync(join(bundle, name + '.dll'))),
+      'Refusing to stage a DLL that differs from the Release build');
     const stage = join(root, 'workshop', 'content');
     mkdirSync(stage, { recursive: true });
     for (const file of files) copyFileSync(join(bundle, file),join(stage,file));
