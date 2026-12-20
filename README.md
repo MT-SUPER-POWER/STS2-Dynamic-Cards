@@ -18,14 +18,25 @@
 ## 卡牌动效
 
 <p align="center">
-  <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="32%" alt="凋萎" /></a>
-  <a href="assets/Normality.mp4"><img src="workshop/asset/Normality.gif" width="32%" alt="凡庸" /></a>
-  <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="32%" alt="呼唤" /></a>
+  <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎" /></a>
 </p>
 <p align="center">
-  <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="32%" alt="黏液" /></a>
-  <a href="assets/Void.mp4"><img src="workshop/asset/Void.gif" width="32%" alt="虚空" /></a>
-  <a href="assets/Burn.mp4"><img src="workshop/asset/Burn.gif" width="32%" alt="灼伤" /></a>
+  <a href="assets/Normality.mp4"><img src="workshop/asset/Normality.gif" width="640" alt="凡庸" /></a>
+</p>
+<p align="center">
+  <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="640" alt="呼唤" /></a>
+</p>
+<p align="center">
+  <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="640" alt="黏液" /></a>
+</p>
+<p align="center">
+  <a href="assets/Void.mp4"><img src="workshop/asset/Void.gif" width="640" alt="虚空" /></a>
+</p>
+<p align="center">
+  <a href="assets/Burn.mp4"><img src="workshop/asset/Burn.gif" width="640" alt="灼伤" /></a>
+</p>
+<p align="center">
+  <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="晕眩" /></a>
 </p>
 
 | 工坊版 · [v0.1.0](CHANGELOG.md#v010) | 动效 |
@@ -39,11 +50,11 @@
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |
 | [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗沿卡框和立绘下缘升起。回合结束时，手中的灼伤逐张爆燃。 |
-| **晕眩** | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
+| [晕眩](assets/Dazed.mp4) | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
 
 同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 
-[离线战斗录像](demo/)　[黏液提牌断丝](demo/slimed/short-pull.mp4) · [连续抽到两张虚空](demo/void/double-draw.mp4) · [两张灼伤依次爆燃](demo/burn/turn-end.mp4)
+[离线战斗录像](demo/)　[黏液提牌断丝](demo/slimed/short-pull.mp4) · [连续抽到两张虚空](demo/void/double-draw.mp4) · [两张灼伤依次爆燃](demo/burn/turn-end.mp4) · [晕眩入手时蓝蝶加速](demo/dazed/hand-entry.mp4)
 
 ---
 
