@@ -33,12 +33,12 @@ Requires **public-beta** · **v0.115.0** or later.
 | --- | --- |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |
-| **Burn** | Sparks drift up the frame. At turn end, each Burn in hand flares in sequence. |
+| [Burn](assets/Burn.mp4) | Blisters shed sparks as flames curl up the sides and embers glow along the bottom. At turn end, each Burn in hand flares in sequence. |
 | **Dazed** | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 
 Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 
-[Offline combat footage](demo/)　[Pulling Slimed](demo/slimed/short-pull.mp4) · [Drawing two Voids](demo/void/double-draw.mp4)
+[Offline combat footage](demo/)　[Pulling Slimed](demo/slimed/short-pull.mp4) · [Drawing two Voids](demo/void/double-draw.mp4) · [Two Burns at turn end](demo/burn/turn-end.mp4)
 
 ---
 

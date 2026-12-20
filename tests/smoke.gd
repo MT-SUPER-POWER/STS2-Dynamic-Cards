@@ -323,7 +323,19 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
     assert(active.effect.surge > 0.99 and idle.effect.surge == 0.0)
     for shader in [active.effect.portrait_fx, active.effect.rim]:
       assert(shader.get_shader_parameter("surge") > 0.99)
-    if kind == "dazed":
+    if kind == "burn":
+      var burn = active.effect
+      assert(burn.rim.get_shader_parameter("smoke") is Texture2D)
+      assert(burn.portrait_fx.get_shader_parameter("beats") == burn.beats)
+      assert(is_equal_approx(burn.rim.get_shader_parameter("phase"), burn.time))
+      # The edge settles while the blisters and rising sparks keep moving.
+      var beats: Vector2 = burn.beats
+      active._process(Burn.DURATION)
+      assert(burn.rim.get_shader_parameter("surge") == 0.0)
+      assert(burn.beats.x > beats.x and burn.beats.y > beats.y)
+      assert(burn.portrait_fx.get_shader_parameter("beats") == burn.beats)
+      assert(idle.effect.rim.get_shader_parameter("surge") == 0.0)
+    elif kind == "dazed":
       assert(is_equal_approx(active.effect.turn, PI))
       # The helmet and the arcs crossing the bevel share motion even at peak tilt.
       for key in ["tilt", "bob", "flow"]:

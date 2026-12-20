@@ -33,12 +33,12 @@
 | --- | --- |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |
-| **灼伤** | 火星沿卡边升起。回合结束时，手中的灼伤逐张爆燃。 |
+| [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗从卡角沿两侧向上卷，底边留着余烬。回合结束时，手中的灼伤逐张爆燃。 |
 | **晕眩** | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
 
 同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 
-[离线战斗录像](demo/)　[黏液提牌断丝](demo/slimed/short-pull.mp4) · [连续抽到两张虚空](demo/void/double-draw.mp4)
+[离线战斗录像](demo/)　[黏液提牌断丝](demo/slimed/short-pull.mp4) · [连续抽到两张虚空](demo/void/double-draw.mp4) · [两张灼伤依次爆燃](demo/burn/turn-end.mp4)
 
 ---
 
