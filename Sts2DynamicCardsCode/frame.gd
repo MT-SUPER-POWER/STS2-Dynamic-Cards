@@ -5,6 +5,8 @@ const Normality := preload("normality/normality_frame.gd")
 const Beckon := preload("beckon/beckon_frame.gd")
 const Slimed := preload("slimed/slimed_frame.gd")
 const VoidFrame := preload("void/void_frame.gd")
+const StatusFrame := preload("status_frame.gd")
+const Burn := preload("burn/burn_frame.gd")
 
 var effect: Node2D
 var surface: TextureRect
@@ -25,7 +27,8 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable) -> void:
     "beckon": effect = Beckon.new()
     "slimed": effect = Slimed.new()
     "void": effect = VoidFrame.new()
-  if effect is Beckon or effect is Slimed or effect is VoidFrame:
+    "burn": effect = Burn.new()
+  if effect is Beckon or effect is Slimed or effect is VoidFrame or effect is StatusFrame:
     # Keep the game's texture, blur material and pooled node untouched.
     surface = TextureRect.new()
     surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -47,6 +50,10 @@ func detach() -> void:
 
 func card_drawn() -> void:
   if effect is VoidFrame:
+    age = 0.0
+
+func status_triggered() -> void:
+  if effect is StatusFrame:
     age = 0.0
 
 func begin_drag() -> void:
@@ -74,6 +81,9 @@ func _process(delta: float) -> void:
     return
   if effect is VoidFrame:
     effect.pose(clock, age if age < VoidFrame.DURATION else -1.0, true)
+    return
+  if effect is StatusFrame:
+    effect.pose(clock, age, true)
     return
   until_sample -= delta
   if until_sample <= 0.0:

@@ -31,7 +31,7 @@ public static class DynamicCards
       return;
     }
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -69,6 +69,7 @@ public static class DynamicCards
         Beckon => "beckon",
         Slimed => "slimed",
         VoidCard => "void",
+        Burn => "burn",
         _ => null
       };
       if (kind is null)
@@ -77,7 +78,7 @@ public static class DynamicCards
       var frame = scene!.Instantiate<Node2D>();
       Frames.Add(__instance, frame);
       __instance.OverlayContainer.AddChild(frame);
-      var sample = model is Slimed or VoidCard ? default : Callable.From(() => ReadState(model));
+      var sample = model is Wither or Normality or Beckon ? Callable.From(() => ReadState(model)) : default;
       frame.Call("bind_card", kind, __instance.GetNode<TextureRect>("%Portrait"), sample);
     }
   }
@@ -149,13 +150,16 @@ public static class DynamicCards
   }
 
   // WARNING: v0.115.0 CardModel.OnTurnEndInHandWrapper delegates to the damage
-  // effect. Capture the visual cue before that effect can move the card.
+  // effect. ResolveTurnEndCardEffects has already moved Burn to Play here.
+  // Capture its view before damage can move it again. Recheck pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnTurnEndInHandWrapper))]
   private static class HeldPatch
   {
     private static void Prefix(CardModel __instance)
     {
       if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(2, Time.GetTicksMsec()));
+      if (__instance is Burn burn && LocalContext.IsMine(burn))
+        AttachedFrame(NCard.FindOnTable(burn))?.Call("status_triggered");
     }
   }
 }

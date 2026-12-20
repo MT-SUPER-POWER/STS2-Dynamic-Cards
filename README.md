@@ -1,6 +1,6 @@
 # 动态卡牌 · STS2 Dynamic Cards
 
-《杀戮尖塔 2》的纯视觉 Mod。当前源码支持五张卡的动态卡框，卡牌费用、伤害和出牌限制都由游戏决定。可独立安装，也可与 [STS2 Balance MOD](https://github.com/MT-SUPER-POWER/STS2-Balance-MOD) 一起使用。
+《杀戮尖塔 2》的纯视觉 Mod。当前源码支持六张卡的动态卡框，卡牌费用、伤害和出牌限制都由游戏决定。可独立安装，也可与 [STS2 Balance MOD](https://github.com/MT-SUPER-POWER/STS2-Balance-MOD) 一起使用。
 
 [在 Steam 创意工坊订阅](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404) · [Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&l=english)
 
@@ -13,6 +13,7 @@
 | 呼唤 · Beckon | 眼睛跟随鼠标。打出时闭眼，回合结束仍在手中时，魂火汇入瞳孔。 |
 | 黏液 · Slimed | 提牌时，黏丝从原手牌位的屏幕底边拉起，卡图和包边随惯性摆动。取消时回弹，成功打出时断丝。 |
 | 虚空 · Void | 抽到时，卡框碎屑绕转一周后卷入涡心，红光膨胀一次。 |
+| 灼伤 · Burn | 火星沿卡边升起。回合结束时，手中的灼伤逐张爆燃。 |
 
 适用于 **public-beta** 分支，从 **v0.115.0** 开始支持。无需 RitsuLib。游戏原有素材从本机安装目录读取。女巫形态的战斗特效仍由平衡 Mod 提供。
 
@@ -97,6 +98,7 @@
 | [呼唤](preview/beckon.tscn) | `pnpm preview beckon` | 移动鼠标看眼睛追视。左键模拟打出，右键模拟留到回合结束。 |
 | [黏液](preview/slimed.tscn) | `pnpm preview slimed` | 按住左右晃动或上下颠动，停手后胶滴继续摆动。轻拉松手回弹，拉高松手断丝。 |
 | [虚空](preview/void.tscn) | `pnpm preview void` | 点击卡牌或按右键，碎屑绕一圈卷入涡心，随后红光膨胀一次。 |
+| [灼伤](preview/burn.tscn) | `pnpm preview burn` | 点击卡牌或按右键，模拟回合末灼伤结算。 |
 
 凋萎、凡庸和呼唤支持 H 切换放大和手牌尺寸。需要同屏对比时，可看[凋萎三档抓握对比](assets/Wither-stages.mp4)或[黏液与虚空双卡录像](assets/Slimed-Void.mp4)。
 
@@ -108,4 +110,4 @@
 
 ## English
 
-A cosmetic mod for Slay the Spire 2. Wither’s grip matches its portrait, revealing bones at +1 and growing talons at +2. Normality locks after the third play, and Beckon follows the cursor. Slimed stretches from the bottom of the screen at its original hand slot and snaps when played. Drawing Void pulls the shards into a vortex that pulses red. Runs independently on public-beta v0.115.0 and later. Build with Godot 4.5.1 Mono and .NET 9, then copy `dist/Sts2DynamicCards/` into the game's `mods/` directory.
+A cosmetic mod for Slay the Spire 2. Wither’s grip matches its portrait, revealing bones at +1 and growing talons at +2. Normality locks after the third play, and Beckon follows the cursor. Slimed stretches from the bottom of the screen at its original hand slot and snaps when played. Drawing Void pulls the shards into a vortex that pulses red. Burn flares as it resolves at the end of your turn. Runs independently on public-beta v0.115.0 and later. Build with Godot 4.5.1 Mono and .NET 9, then copy `dist/Sts2DynamicCards/` into the game's `mods/` directory.

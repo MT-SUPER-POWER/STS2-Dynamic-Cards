@@ -4,6 +4,7 @@ const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 const SlimedPreview := preload("res://previewCode/scenes/slimed.gd")
 const VoidPreview := preload("res://previewCode/scenes/void.gd")
 const VoidFrame := VoidPreview.VoidFrame
+const Burn := preload("res://Sts2DynamicCardsCode/burn/burn_frame.gd")
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
@@ -18,7 +19,7 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  for id in ["wither", "normality", "beckon", "slimed", "void"]:
+  for id in ["wither", "normality", "beckon", "slimed", "void", "burn"]:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -66,6 +67,7 @@ func run() -> void:
       assert(frames.beckon.effect.draw_in > 0)
   var eye = frames.beckon.surface
   await check_runtime_status(preview, scene)
+  await check_status_events(preview, scene)
   for frame in frames.values():
     frame.detach()
     assert(not frame.visible)
@@ -80,7 +82,7 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: five packaged frames, play/cancel, repeated draws, independent copies, pool cleanup and single-card previews")
+  print("PASS: six packaged frames, play/cancel, repeated draws, burn, independent copies, pool cleanup and single-card previews")
   quit()
 
 func attach_status(card: Control, scene: PackedScene, kind: String):
@@ -242,6 +244,42 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   card.queue_free()
   other.queue_free()
 
+func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
+  var card := preview.make_card(preview, "burn")
+  var other := preview.make_card(preview, "burn")
+  var portrait: TextureRect = card.get_node("%Portrait")
+  var texture := portrait.texture
+  for kind in ["burn"]:
+    var active = attach_status(card, scene, kind)
+    var idle = attach_status(other, scene, kind)
+    var peak := Burn.PEAK
+    assert(active.effect.artwork.resource_path.ends_with("/%s.png" % kind))
+    assert(active.effect.surge == 0.0 and active.effect.rim != idle.effect.rim)
+    assert(active.effect.get_child(0).mouse_filter == Control.MOUSE_FILTER_IGNORE)
+    active.card_drawn()
+    active._process(peak)
+    assert(active.effect.surge == 0.0)
+    active.status_triggered()
+    active._process(peak)
+    idle._process(peak)
+    assert(active.effect.surge > 0.99 and idle.effect.surge == 0.0)
+    for shader in [active.effect.portrait_fx, active.effect.rim]:
+      assert(shader.get_shader_parameter("surge") > 0.99)
+    active._process(2.0)
+    assert(active.effect.surge == 0.0)
+    active.status_triggered()
+    active._process(peak)
+    assert(active.effect.surge > 0.99)
+    for frame in [active, idle]:
+      frame.detach()
+      assert(not frame.surface.visible and not frame.visible)
+      frame.queue_free()
+  await process_frame
+  await process_frame
+  assert(portrait.get_child_count() == 0 and portrait.texture == texture)
+  card.queue_free()
+  other.queue_free()
+
 func click(preview, point: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
   var event := InputEventMouseButton.new()
   event.button_index = button
@@ -269,6 +307,24 @@ func check_preview(preview, id: String) -> void:
       check_drag(preview)
     "void":
       check_void_draw(preview)
+    "burn":
+      var text: String = preview.card.get_node("%DescriptionLabel").text
+      assert(text.contains(preview.keywords["UNPLAYABLE.title"]) and not text.contains("{"))
+      assert(text.contains("2"))
+      var peak := Burn.PEAK
+      assert(preview.frame.surge == 0.0)
+      preview._process(2.0 + peak)
+      assert(preview.frame.surge > 0.99)
+      preview._process(2.0)
+      assert(preview.frame.surge == 0.0)
+      click(preview, Vector2.ZERO, true)
+      assert(preview.automatic)
+      click(preview, preview.card.position, true)
+      preview._process(peak)
+      assert(preview.frame.surge > 0.99)
+      click(preview, Vector2.ZERO, true, MOUSE_BUTTON_RIGHT)
+      preview._process(0.0)
+      assert(preview.frame.surge == 0.0)
     "wither":
       preview._input(key_event(KEY_UP))
       preview._process(0.1)
@@ -293,9 +349,9 @@ func check_preview(preview, id: String) -> void:
   preview._unhandled_key_input(key_event(KEY_V))
   preview._process(0.02)
   assert(not preview.frame.visible)
-  if id in ["slimed", "void", "beckon"]:
+  if id in ["slimed", "void", "beckon", "burn"]:
     assert(preview.frame.surface.texture == preview.frame.original)
-  if id in ["slimed", "void"]:
+  if id in ["slimed", "void", "burn"]:
     assert(preview.frame.surface.material == preview.frame.original_material)
   else:
     assert(preview.card.scale.x < 1.0)
@@ -308,6 +364,8 @@ func check_preview(preview, id: String) -> void:
     assert(preview.frame.tip_lag.is_zero_approx())
   elif id == "void":
     assert(preview.draw_age < 0.0)
+  elif id in ["burn"]:
+    assert(preview.frame.surge == 0.0)
   elif id == "wither":
     assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
 

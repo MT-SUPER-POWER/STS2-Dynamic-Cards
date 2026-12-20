@@ -78,6 +78,9 @@ func make_card(parent: Control, id: String) -> Control:
     card.get_node("%Portrait").texture = load("res://images/atlases/card_atlas.sprites/%s/%s.tres" % [pool, id])
   if id == "slimed":
     set_text(card, strings["SLIMED.description"] + "\n[gold]" + keywords["EXHAUST.title"] + "[/gold]。")
+  elif id == "burn":
+    var damage: String = strings["BURN.description"].replace("{Damage:diff()}", "2")
+    set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + damage)
   elif id == "void":
     var text: String = strings["VOID.description"].replace("{Energy:energyIcons()}", "1点能量").replace("，", "，\n")
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + text + "\n[gold]" + keywords["ETHEREAL.title"] + "。[/gold]")

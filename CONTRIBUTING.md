@@ -51,6 +51,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview beckon` | [beckon.tscn](preview/beckon.tscn) | 移动鼠标看眼睛追视。左键模拟打出，右键模拟留到回合结束。 |
 | `pnpm preview slimed` | [slimed.tscn](preview/slimed.tscn) | 按住并左右晃动或上下颠动，观察胶滴的惯性和余摆。轻拉松手回弹，拉高松手断丝。 |
 | `pnpm preview void` | [void.tscn](preview/void.tscn) | 左键点击卡牌或按右键，观察碎屑绕转入涡后涡心泛起红光。 |
+| `pnpm preview burn` | [burn.tscn](preview/burn.tscn) | 左键点击卡牌或按右键，模拟回合末灼伤结算，看熔泡升温、火星迸出。 |
 
 - 空格切换自动和手动演示，V 切换原版和动效，R 重置演示。Wither、Normality 和 Beckon 支持 H 在放大尺寸和手牌尺寸之间切换，始终只显示一张卡。
 - `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
