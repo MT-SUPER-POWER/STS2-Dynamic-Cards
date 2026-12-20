@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://preview/slimed_void.gd" id="1_preview"]
+[ext_resource type="Script" path="res://previewCode/scenes/slimed_void.gd" id="1_preview"]
 
 [node name="SlimedVoidPreview" type="Control"]
 layout_mode = 3

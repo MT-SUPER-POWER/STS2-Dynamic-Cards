@@ -1,8 +1,8 @@
 extends Node2D
 
 # Standalone visual study. No timers or random draws, so scrubbing is reversible.
-const Vortex := preload("void_vortex.gdshader")
-const Rim := preload("void_rim.gdshader")
+const Vortex := preload("res://preview/void/void_vortex.gdshader")
+const Rim := preload("res://preview/void/void_rim.gdshader")
 const CORE := Vector2(8,-61)
 const VIOLET := Color("958aff")
 const CRIMSON := Color("ff3157")

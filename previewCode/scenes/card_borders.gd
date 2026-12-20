@@ -1,4 +1,4 @@
-extends "res://preview/card_preview.gd"
+extends "res://previewCode/shared/card_preview.gd"
 
 # F6 only. Compare the same overlays enlarged and in a five-card hand.
 const WitherFrame := preload("res://Sts2DynamicCardsCode/wither/wither_frame.gd")

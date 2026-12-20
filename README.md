@@ -44,15 +44,16 @@
 | --- | --- |
 | [Sts2DynamicCards/](Sts2DynamicCards/) | 运行时资产。共用场景是 `frame.tscn`，各卡的着色器按卡牌 ID 分目录存放。 |
 | [Sts2DynamicCardsCode/](Sts2DynamicCardsCode/) | 运行时代码。`DynamicCards.cs` 负责读取状态、挂载和回收，`frame.gd` 调用各卡的动效脚本。 |
-| [preview/](preview/) | Godot 独立预览场景与模拟状态，不随 Mod 发布。 |
+| [preview/](preview/) | 独立预览资产。根目录的 `.tscn` 是 F6 入口，着色器按卡牌或双卡场景分组。 |
+| [previewCode/](previewCode/) | 预览脚本。[scenes/](previewCode/scenes/) 控制同名场景，[shared/](previewCode/shared/) 负责加载游戏素材和构建卡牌，单卡动效按卡牌 ID 分组。 |
 
-例如，呼唤的[动效脚本](Sts2DynamicCardsCode/beckon/)和[着色器](Sts2DynamicCards/beckon/)都在各自目录的 `beckon/` 下。
+例如，呼唤的[动效脚本](Sts2DynamicCardsCode/beckon/)和[着色器](Sts2DynamicCards/beckon/)都在各自目录的 `beckon/` 下。仅供预览的黏液同样分为[脚本](previewCode/slimed/)和[着色器](preview/slimed/)。`preview/` 和 `previewCode/` 都不随 Mod 发布。
 
 ## 本地构建
 
 1. 安装 .NET 9、Godot 4.5.1 Mono 和游戏。将 `Directory.Build.props.example` 复制为 `Directory.Build.props`，填入本机路径。
 2. 在仓库根目录运行 `dotnet build`。产物位于 `dist/Sts2DynamicCards/`，包括 DLL、JSON、PCK。
-3. 用 Node.js 24 和 pnpm 12 运行 `pnpm install`、`pnpm test`。测试读取导出包并模拟三种卡框的状态变化与清理。
+3. 用 Node.js 24 和 pnpm 12 运行 `pnpm install`、`pnpm test`。测试校验导出包和预览场景的引用，模拟三种卡框的状态变化与清理，以及黏液拖拽和虚空吸能。
 4. 关闭游戏后，将整个 `Sts2DynamicCards` 产物文件夹复制到游戏的 `mods/`，重启后启用。已订阅工坊时请避免重复安装。
 
 ## 预览与验证

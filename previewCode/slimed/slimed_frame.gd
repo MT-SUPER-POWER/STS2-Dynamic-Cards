@@ -1,7 +1,7 @@
 extends Node2D
 
-const PortraitShader := preload("slimed_portrait.gdshader")
-const GelShader := preload("slimed_gel.gdshader")
+const PortraitShader := preload("res://preview/slimed/slimed_portrait.gdshader")
+const GelShader := preload("res://preview/slimed/slimed_gel.gdshader")
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material

@@ -1,4 +1,4 @@
-extends "res://preview/card_preview.gd"
+extends "res://previewCode/shared/card_preview.gd"
 
 # F6 only. The two outcomes are visual samples of Beckon (no run, no damage).
 const BeckonFrame := preload("res://Sts2DynamicCardsCode/beckon/beckon_frame.gd")

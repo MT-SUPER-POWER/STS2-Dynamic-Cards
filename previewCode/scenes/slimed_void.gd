@@ -1,9 +1,9 @@
-extends "res://preview/card_preview.gd"
+extends "res://previewCode/shared/card_preview.gd"
 
 # Standalone preview. Everything here, including the draw event, is simulated.
-const SlimedFrame := preload("res://preview/slimed_frame.gd")
-const VoidFrame := preload("res://preview/void_frame.gd")
-const Backdrop := preload("res://preview/status_backdrop.gdshader")
+const SlimedFrame := preload("res://previewCode/slimed/slimed_frame.gd")
+const VoidFrame := preload("res://previewCode/void/void_frame.gd")
+const Backdrop := preload("res://preview/slimed_void/status_backdrop.gdshader")
 const REST_OFFSET := Vector2(-360, 12)
 const SCALE := 1.7
 const LIFT := 127.0

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const StatusPreview := preload("res://preview/slimed_void.gd")
+const StatusPreview := preload("res://previewCode/scenes/slimed_void.gd")
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
@@ -57,8 +57,14 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	assert(not is_instance_valid(eye))
+	# Resolve the other entry points without running their _ready() methods.
+	# In particular, the cover scene would overwrite workshop/image.png.
+	for file in DirAccess.get_files_at("res://preview"):
+		if file.ends_with(".tscn"):
+			var entry := load("res://preview/" + file) as PackedScene
+			assert(entry != null and entry.can_instantiate())
 	passed = true
-	print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup, preview drag/snap and draw")
+	print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup, preview scenes, drag/snap and draw")
 	quit()
 
 func click(preview: StatusPreview, point: Vector2, pressed: bool) -> void:

@@ -1,4 +1,4 @@
-extends "res://preview/card_preview.gd"
+extends "res://previewCode/shared/card_preview.gd"
 
 func _ready() -> void:
 	if not mount_game():
