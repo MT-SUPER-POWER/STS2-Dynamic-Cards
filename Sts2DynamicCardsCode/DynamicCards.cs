@@ -1,12 +1,15 @@
 using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using VoidCard = MegaCrit.Sts2.Core.Models.Cards.Void;
 
 namespace Sts2DynamicCards;
 
@@ -28,7 +31,7 @@ public static class DynamicCards
       return;
     }
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -56,17 +59,26 @@ public static class DynamicCards
     private static void Postfix(NCard __instance)
     {
       Detach(__instance);
-      var model = __instance.Model;
-      if (model is not (Wither or Normality or Beckon) ||
-        __instance.Visibility != ModelVisibility.Visible || !__instance.IsNodeReady())
+      if (__instance.Model is not { } model || __instance.Visibility != ModelVisibility.Visible ||
+        !__instance.IsNodeReady())
+        return;
+      var kind = model switch
+      {
+        Wither => "wither",
+        Normality => "normality",
+        Beckon => "beckon",
+        Slimed => "slimed",
+        VoidCard => "void",
+        _ => null
+      };
+      if (kind is null)
         return;
 
       var frame = scene!.Instantiate<Node2D>();
-      var kind = model is Wither ? "wither" : model is Normality ? "normality" : "beckon";
       Frames.Add(__instance, frame);
       __instance.OverlayContainer.AddChild(frame);
-      frame.Call("bind_card", kind, __instance.GetNode<TextureRect>("%Portrait"),
-        Callable.From(() => ReadState(model)));
+      var sample = model is Slimed or VoidCard ? default : Callable.From(() => ReadState(model));
+      frame.Call("bind_card", kind, __instance.GetNode<TextureRect>("%Portrait"), sample);
     }
   }
 
@@ -87,14 +99,52 @@ public static class DynamicCards
     frame.QueueFree();
   }
 
-  // WARNING: v0.115.0 CardModel.OnPlayWrapper starts before the card leaves play.
-  // Record a short visual cue without changing the task or waiting for the animation.
+  private static Node2D? AttachedFrame(NCard? card) =>
+    card != null && Frames.TryGetValue(card, out var frame) &&
+    GodotObject.IsInstanceValid(frame) && !frame.IsQueuedForDeletion() ? frame : null;
+
+  // v0.115.0: both mouse and controller plays enter NCardPlay._Ready after
+  // BeginDrag. Finished(bool) reports acceptance even if the holder has lost
+  // its card to the play queue. Recheck this order and signal on updates.
+  [HarmonyPatch(typeof(NCardPlay), nameof(NCardPlay._Ready))]
+  private static class SlimedDragPatch
+  {
+    private static void Postfix(NCardPlay __instance)
+    {
+      if (__instance.Holder?.CardNode is not { Model: Slimed slime } card ||
+        !LocalContext.IsMine(slime) || AttachedFrame(card) is not { } frame)
+        return;
+
+      // A one-shot connection belongs to this overlay and expires with it.
+      if (__instance.Connect(NCardPlay.SignalName.Finished, new Callable(frame, "finish_play"),
+        (uint)GodotObject.ConnectFlags.OneShot) == Error.Ok)
+        frame.Call("begin_drag");
+    }
+  }
+
+  // v0.115.0: Void.AfterCardDrawn runs for every draw after insertion into
+  // the hand. Mirror its identity check and start during its first await.
+  // Recheck hand timing if the draw pipeline changes. Never replace the Task.
+  [HarmonyPatch(typeof(VoidCard), nameof(VoidCard.AfterCardDrawn))]
+  private static class VoidDrawPatch
+  {
+    private static void Postfix(VoidCard __instance, CardModel card)
+    {
+      if (ReferenceEquals(card, __instance) && LocalContext.IsMine(card))
+        AttachedFrame(NPlayerHand.Instance?.GetCard(card))?.Call("card_drawn");
+    }
+  }
+
+  // v0.115.0: CardModel.OnPlayWrapper returns a Task before the card leaves
+  // play. AutoPlay bypasses NCardPlay. Recheck the pile and flags on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
   private static class PlayedPatch
   {
-    private static void Postfix(CardModel __instance)
+    private static void Postfix(CardModel __instance, bool isAutoPlay, bool skipCardPileVisuals)
     {
       if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(1, Time.GetTicksMsec()));
+      if (__instance is Slimed && isAutoPlay && !skipCardPileVisuals && LocalContext.IsMine(__instance))
+        AttachedFrame(NCard.FindOnTable(__instance))?.Call("finish_play", true);
     }
   }
 

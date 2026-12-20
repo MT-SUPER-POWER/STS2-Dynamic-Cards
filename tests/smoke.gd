@@ -59,12 +59,13 @@ func run() -> void:
       assert(grip.uv_sets[stage] != grip.uv_sets[stage - 1])
     assert(frames.normality.effect.count == turn[1])
     assert(frames.beckon.state == turn[2])
-    assert(frames.beckon.eye.material == frames.beckon.effect.eye)
+    assert(frames.beckon.surface.material == frames.beckon.effect.eye)
     if turn[2] == 1:
       assert(frames.beckon.effect.release > 0)
     if turn[2] == 2:
       assert(frames.beckon.effect.draw_in > 0)
-  var eye = frames.beckon.eye
+  var eye = frames.beckon.surface
+  await check_runtime_status(preview, scene)
   for frame in frames.values():
     frame.detach()
     assert(not frame.visible)
@@ -79,8 +80,106 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: packaged frames, upgrades, lock/reset, play/hold, pool cleanup, preview scenes, drag/snap and draw")
+  print("PASS: five packaged frames, play/cancel, repeated draws, independent copies, pool cleanup and single-card previews")
   quit()
+
+func attach_status(card: Control, scene: PackedScene, kind: String):
+  var portrait: TextureRect = card.get_node("%Portrait")
+  var texture := portrait.texture
+  var material := portrait.material
+  var frame = scene.instantiate()
+  card.get_node("%OverlayContainer").add_child(frame)
+  frame.bind_card(kind, portrait, Callable())
+  frame.set_process(false)
+  frame._process(0.016)
+  assert(frame.surface.get_parent() == portrait)
+  assert(frame.surface.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+  assert(frame.surface.material != null and frame.surface.texture == frame.effect.artwork)
+  assert(portrait.texture == texture and portrait.material == material)
+  return frame
+
+func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
+  var card := preview.make_card(preview, "slimed")
+  var other := preview.make_card(preview, "slimed")
+  var portrait: TextureRect = card.get_node("%Portrait")
+  portrait.material = CanvasItemMaterial.new()
+  var texture := portrait.texture
+  var material := portrait.material
+  var first = attach_status(card, scene, "slimed")
+  var second = attach_status(other, scene, "slimed")
+  card.scale = Vector2(0.8,0.8)
+  card.position = Vector2(320,720)
+  first._process(0.05)
+  assert(first.effect.tip_lag.is_zero_approx())
+  first.begin_drag()
+  card.position += Vector2(36,-48)
+  var dragged := card.get_global_transform()
+  first._process(0.03)
+  second._process(0.03)
+  assert(first.effect.last_card.is_equal_approx(Vector2(45,-60)))
+  assert(first.effect.tip_lag.x < 0.0 and first.effect.tip_lag.y > 0.0)
+  assert(first.effect.gel.get_shader_parameter("foot").is_equal_approx(Vector2(-45,277)))
+  assert(second.effect.tip_lag.is_zero_approx() and not second.dragging)
+  assert(card.get_global_transform() == dragged)
+  # A cancelled play returns intact even if the game card travelled far.
+  card.position += Vector2(-310,-500)
+  first._process(0.05)
+  assert(first.effect.gel.get_shader_parameter("lift") == 1.0)
+  first.finish_play(false)
+  first._process(0.18)
+  assert(first.effect.gel.get_shader_parameter("snap") < 0.0)
+  assert(first.effect.gel.get_shader_parameter("lift") < 0.65)
+  first._process(2.0)
+  assert(first.effect.last_card.is_zero_approx())
+  # The signal, not the preview's pointer-height threshold, decides success.
+  first.begin_drag()
+  card.position.y -= 8.0
+  first._process(0.02)
+  first.finish_play(true)
+  first._process(0.19)
+  assert(first.effect.gel.get_shader_parameter("snap") > 0.0)
+  assert(first.effect.gel.get_shader_parameter("lift") == 1.0)
+  assert(second.effect.gel.get_shader_parameter("snap") < 0.0)
+  # Auto-play can enter the play pile without any drag event.
+  second.finish_play(true)
+  second._process(0.1)
+  assert(not second.dragging and second.effect.gel.get_shader_parameter("snap") > 0.0)
+
+  # Rebind the same node before the queued frees run, as during a model swap.
+  var old_layer = first.surface
+  first.detach()
+  assert(not old_layer.visible and not first.visible)
+  first.queue_free()
+  second.detach()
+  second.queue_free()
+  var drawn = attach_status(card, scene, "void")
+  var untouched = attach_status(other, scene, "void")
+  assert(drawn.effect.elapsed < 0.0 and untouched.effect.elapsed < 0.0)
+  drawn.card_drawn()
+  drawn._process(VoidFrame.IMPACT)
+  assert(drawn.effect.pull > 0.99)
+  drawn._process(VoidFrame.PEAK - VoidFrame.IMPACT)
+  assert(drawn.effect.flash > 0.99)
+  untouched._process(VoidFrame.PEAK)
+  assert(untouched.effect.flash == 0.0 and untouched.effect.elapsed < 0.0)
+  drawn.card_drawn()
+  drawn._process(0.1)
+  assert(is_equal_approx(drawn.effect.elapsed, 0.1) and drawn.effect.flash == 0.0)
+  drawn._process(VoidFrame.DURATION)
+  assert(drawn.effect.elapsed < 0.0)
+  await process_frame
+  await process_frame
+  assert(not is_instance_valid(old_layer))
+  assert(portrait.get_child_count() == 1)
+  for frame in [drawn, untouched]:
+    frame.detach()
+    frame.queue_free()
+  await process_frame
+  await process_frame
+  assert(portrait.get_child_count() == 0)
+  assert(portrait.texture == texture and portrait.material == material)
+  card.queue_free()
+  other.queue_free()
 
 func click(preview, point: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
   var event := InputEventMouseButton.new()

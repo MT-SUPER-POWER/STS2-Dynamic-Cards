@@ -1,6 +1,6 @@
 extends "res://previewCode/shared/single_card.gd"
 
-const SlimedFrame := preload("res://previewCode/slimed/slimed_frame.gd")
+const SlimedFrame := preload("res://Sts2DynamicCardsCode/slimed/slimed_frame.gd")
 const LIFT := 127.0
 const SNAP_AT := 0.78
 const CYCLE := 8.5
@@ -31,14 +31,10 @@ func update_card(delta: float) -> String:
   elif release_age >= 0.0 and not dragging:
     release_age += delta
     settle()
-  var origin := card.position
   var lift := clampf(-offset.y / LIFT, 0.0, 1.0)
   card.position += offset
   card.rotation = offset.x * 0.00062
-  # Keep the gel's contact points in world space while the card tilts.
-  var foot := card.get_transform().affine_inverse() * (origin + Vector2(0, 217) * card.scale)
-  frame.track(offset / card.scale, delta)
-  frame.pose(clock, foot, lift, release_age, snapped, effects)
+  frame.pose(clock, delta, offset / card.scale, card.rotation, release_age, snapped, effects)
   atmosphere.set_shader_parameter("lift", lift)
   return "松开断丝" if dragging and lift > SNAP_AT else "按住摇晃    轻拉回弹，拉高断丝"
 
@@ -62,14 +58,7 @@ func demo(t: float) -> void:
     settle()
 
 func settle() -> void:
-  var t := maxf(0.0, release_age - (0.44 if snapped else 0.0))
-  if t >= 1.25:
-    offset = Vector2.ZERO
-    return
-  # A short follow-through, then a smaller reverse swing.
-  offset = released_from * (1.0 - smoothstep(0.0, 0.39, t))
-  if t > 0.39:
-    offset -= released_from * sin((t - 0.39) * 17.0) * 0.17 * exp(-8.0 * (t - 0.39))
+  offset = released_from * SlimedFrame.return_factor(release_age, snapped)
 
 func _input(event: InputEvent) -> void:
   if event is InputEventMouseMotion and dragging:

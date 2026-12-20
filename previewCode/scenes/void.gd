@@ -1,6 +1,6 @@
 extends "res://previewCode/shared/single_card.gd"
 
-const VoidFrame := preload("res://previewCode/void/void_frame.gd")
+const VoidFrame := preload("res://Sts2DynamicCardsCode/void/void_frame.gd")
 var frame := VoidFrame.new()
 var draw_age := -1.0
 

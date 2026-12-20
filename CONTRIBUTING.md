@@ -54,7 +54,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 - 空格切换自动和手动演示，V 切换原版和动效，R 重置演示。Wither、Normality 和 Beckon 支持 H 在放大尺寸和手牌尺寸之间切换，始终只显示一张卡。
 - `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
-- Slimed 和 Void 目前仅供预览，尚未接入游戏。
+- 黏液在预览里用拖动高度模拟出牌，在游戏里以原版出牌结果为准。虚空预览可手动重播，游戏里只有实际抽到的那张虚空触发。直接加入手牌时保持待机。
 
 ## 在 Godot 里调试
 

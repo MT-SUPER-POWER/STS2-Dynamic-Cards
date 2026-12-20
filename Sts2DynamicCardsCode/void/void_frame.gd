@@ -1,8 +1,8 @@
 extends Node2D
 
-# Standalone visual study. No timers or random draws, so scrubbing is reversible.
-const Vortex := preload("res://preview/void/void_vortex.gdshader")
-const Rim := preload("res://preview/void/void_rim.gdshader")
+# Both the game and the standalone preview supply the age of the latest draw.
+const Vortex := preload("res://Sts2DynamicCards/void/void_vortex.gdshader")
+const Rim := preload("res://Sts2DynamicCards/void/void_rim.gdshader")
 const CORE := Vector2(8, -61)
 const ORBIT_RADII := Vector2(111, 53)
 const SLOPE := 0.11
