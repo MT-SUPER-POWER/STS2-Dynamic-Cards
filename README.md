@@ -14,6 +14,30 @@
 
 适用于 **public-beta** 分支，从 **v0.115.0** 开始支持。无需 RitsuLib。游戏原有素材从本机安装目录读取。女巫形态的战斗特效仍由平衡 Mod 提供。
 
+## 游戏内高清演示 / HD previews
+
+若阅读器不支持内嵌播放，请点击对应视频链接。 / If inline playback is unavailable, use the video links.
+
+### 凋零 · Wither
+
+<video controls width="720" src="assets/Wither.mp4"></video>
+
+[观看凋零视频 / Watch Wither](assets/Wither.mp4)
+
+### 凡庸 · Normality
+
+<video controls width="720" src="assets/Normality.mp4"></video>
+
+[观看凡庸视频 / Watch Normality](assets/Normality.mp4)
+
+### 呼唤 · Beckon
+
+<video controls width="720" src="assets/Beckon.mp4"></video>
+
+[观看呼唤视频 / Watch Beckon](assets/Beckon.mp4)
+
+
+
 ## 本地构建
 
 1. 安装 .NET 9、Godot 4.5.1 Mono 和游戏。将 `Directory.Build.props.example` 复制为 `Directory.Build.props`，填入本机路径。
