@@ -77,7 +77,7 @@ export function verify(folder) {
     }
   }
   for (const file of pack.keys())
-    assert(!/preview|Sts2BalanceMod|workshop|tests\/|libs\/|\.(cs|dll|pck)$/i.test(file), 'Unexpected ' + file);
+    assert(!/preview|Sts2BalanceMod|workshop|^demo\/|tests\/|libs\/|\.(cs|dll|pck)$/i.test(file), 'Unexpected ' + file);
   console.log('Verified', name, manifest.version, 'DLL, PCK, manifest and runtime resources');
 }
 

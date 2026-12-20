@@ -9,6 +9,9 @@ const MAX_RETURN := Vector2(MAX_PULL.x, 10.0)
 const RELEASE_TIME := 0.44
 # In v0.115.0 a played Slimed enters the exhaust viewport after ~0.26 s.
 const PLAY_SNAP_TIME := 0.24
+# Measure from the bottom of the card to the hand, in unscaled card units.
+const TEAR_LENGTH := 180.0
+const TEAR_RANGE := 80.0
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
@@ -18,7 +21,8 @@ var gel := ShaderMaterial.new()
 var drag_origin := Transform2D.IDENTITY
 var hand_viewport_id := 0
 var hand_x := 0.0
-var hand_strength := 0.0
+var hand_release_age := -1.0
+var tear_age := -1.0
 var released_from := Vector2.ZERO
 var foot := REST
 
@@ -47,14 +51,19 @@ func begin_drag() -> void:
   drag_origin = canvas.affine_inverse()
   hand_viewport_id = get_viewport().get_instance_id()
   hand_x = (canvas * REST).x / get_viewport_rect().size.x
-  hand_strength = 1.0
+  hand_release_age = -1.0
+  tear_age = -1.0
   set_notify_transform(true)
   track(Vector2.ZERO, 0.0)
 
 func release(played: bool, was_dragging: bool) -> void:
+  hand_release_age = 0.0
   if not was_dragging:
     # Auto-play has no pickup point, even after cancelling a manual play.
     _unpin()
+    tear_age = -1.0
+  if played and tear_age < 0.0:
+    tear_age = 0.0
   # A long drag may span the whole screen. Return only the visible stretch,
   # keeping both springs' velocities and their offsets relative to the card.
   var pull := last_card.clamp(-MAX_PULL, MAX_RETURN)
@@ -123,7 +132,6 @@ func _place_pool(point: Vector2, angle: float, strength: float) -> void:
 func _unpin() -> void:
   set_notify_transform(false)
   hand_viewport_id = 0
-  hand_strength = 0.0
   _place_pool(REST, 0.0, 0.0)
 
 func _notification(what: int) -> void:
@@ -140,26 +148,36 @@ func _pin_to_hand(canvas: Transform2D) -> void:
   var size := get_viewport_rect().size
   var bottom := Vector2(hand_x * size.x, size.y - 3.0)
   var height := bottom.y - (canvas * REST).y
-  var strength := hand_strength * smoothstep(0.0, 28.0, height)
-  if strength > 0.0 and not is_zero_approx(canvas.determinant()):
-    _place_pool(canvas.affine_inverse() * bottom, canvas.get_rotation(), strength)
-  else:
+  if height <= 0.0 or is_zero_approx(canvas.determinant()):
     _place_pool(REST, 0.0, 0.0)
+    return
+  var point := canvas.affine_inverse() * bottom
+  # A quick flick may cross the entire break zone in a single frame.
+  # Only advance the tear, even when the player reverses direction.
+  var excess := point.distance_to(REST) - TEAR_LENGTH
+  if excess >= 0.0 and (hand_release_age < 0.0 or tear_age >= 0.0):
+    tear_age = maxf(tear_age, RELEASE_TIME * minf(excess / TEAR_RANGE, 1.0))
+  if tear_age >= RELEASE_TIME:
+    _unpin()
+    return
+  var strength := 1.0 - smoothstep(0.23, RELEASE_TIME, maxf(tear_age, hand_release_age))
+  _place_pool(point, canvas.get_rotation(), strength * smoothstep(0.0, 28.0, height))
 
 func pose_in_hand(clock: float, delta: float, age: float, dragging: bool, snapped: bool) -> void:
   var offset := released_from * return_factor(age, snapped)
-  var snap_age := age * (RELEASE_TIME / PLAY_SNAP_TIME) if snapped else age
+  # Releasing the strands must never end the drag or reset the free drops.
+  if dragging:
+    offset = (drag_origin * get_global_transform_with_canvas()).origin
+  if tear_age >= 0.0:
+    tear_age += delta * (RELEASE_TIME / PLAY_SNAP_TIME)
   if hand_viewport_id:
-    var canvas := get_global_transform_with_canvas()
-    if dragging:
-      offset = (drag_origin * canvas).origin
-    else:
-      hand_strength = 1.0 - smoothstep(0.23, RELEASE_TIME, snap_age)
-    if hand_strength > 0.0:
-      _pin_to_hand(canvas)
+    if not dragging:
+      hand_release_age = age
+    if maxf(hand_release_age, tear_age) < RELEASE_TIME:
+      _pin_to_hand(get_global_transform_with_canvas())
     else:
       _unpin()
-  _animate(clock, delta, offset, snap_age, snapped, true)
+  _animate(clock, delta, offset, tear_age, tear_age >= 0.0, true)
 
 func pose(clock: float, delta: float, offset: Vector2, angle: float, age: float, snapped: bool, enabled: bool) -> void:
   # The standalone preview has a stationary surface beneath the centred card.

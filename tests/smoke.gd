@@ -128,19 +128,42 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   assert(first.effect.gel.get_shader_parameter("foot").is_equal_approx(Vector2(-45,277)))
   assert(second.effect.tip_lag.is_zero_approx() and not second.dragging)
   assert(card.get_global_transform() == dragged)
-  # The pool stays at the hand slot past the preview's small stretch limit.
-  card.position += Vector2(-310,-500)
-  first._process(0.05)
-  assert(first.effect.gel.get_shader_parameter("lift") == 1.0)
+  # Measure along the diagonal in card units, independently of game scale.
   var gel: ShaderMaterial = first.effect.gel
-  assert(ground_point(first).is_equal_approx(bottom))
-  assert(gel.get_shader_parameter("foot").y > 640.0)
-  assert(gel.get_shader_parameter("tether") == 1.0)
-  card.rotation = 0.18
-  card.scale = Vector2(0.65,0.65)
+  var home := bottom - SlimedPreview.SlimedFrame.REST * card.scale
+  var diagonal := Vector2(0.6,-0.8)
+  card.position = home + diagonal * 179.0 * card.scale
   first._process(0.05)
   assert(ground_point(first).is_equal_approx(bottom))
-  # A cancelled play returns intact even if the card travelled far.
+  assert(gel.get_shader_parameter("snap") < 0.0)
+  card.position = home + diagonal * 181.0 * card.scale
+  first._process(0.02)
+  assert(first.dragging and not first.snapped)
+  assert(gel.get_shader_parameter("snap") >= 0.0)
+  assert(ground_point(first).is_equal_approx(bottom))
+  # Reversing direction and holding still never rejoin the strands.
+  card.position = home + Vector2(12,-63)
+  first._process(0.07)
+  assert(gel.get_shader_parameter("snap") > 0.1)
+  first._process(0.25)
+  assert(gel.get_shader_parameter("tether") == 0.0)
+  card.position += Vector2(-116,-90)
+  first._process(0.03)
+  assert(first.dragging and not first.snapped and first.effect.tip_lag.length() > 1.0)
+  assert(gel.get_shader_parameter("tether") == 0.0)
+  first.finish_play(false)
+  first._process(0.02)
+  assert(not first.snapped and gel.get_shader_parameter("tether") == 0.0)
+  assert(second.effect.gel.get_shader_parameter("snap") < 0.0)
+
+  # A new, short drag can still return intact.
+  card.position = home
+  first.begin_drag()
+  card.position += Vector2(-24,-54)
+  card.rotation = 0.10
+  first._process(0.05)
+  assert(ground_point(first).is_equal_approx(bottom))
+  assert(gel.get_shader_parameter("tether") == 1.0)
   first.finish_play(false)
   first._process(0.18)
   assert(first.effect.gel.get_shader_parameter("snap") < 0.0)
@@ -150,8 +173,27 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   assert(first.effect.last_card.is_zero_approx())
   assert(gel.get_shader_parameter("foot") == SlimedPreview.SlimedFrame.REST)
   assert(gel.get_shader_parameter("tether") == 0.0)
-  # The signal, not the preview's pointer-height threshold, decides success.
+  # A single large motion must skip the long tether and keep tracking.
   card.rotation = 0.0
+  card.position = home
+  first.begin_drag()
+  card.position.y -= 42.0
+  first._process(0.02)
+  assert(gel.get_shader_parameter("tether") == 1.0)
+  card.position += Vector2(-310,-500)
+  first.effect.force_update_transform()
+  assert(gel.get_shader_parameter("tether") == 0.0)
+  first._process(0.05)
+  assert(first.dragging and not first.snapped and gel.get_shader_parameter("lift") == 1.0)
+  assert(gel.get_shader_parameter("tether") == 0.0)
+  var previous_tear: float = gel.get_shader_parameter("snap")
+  first.finish_play(true)
+  first._process(0.02)
+  assert(first.snapped and gel.get_shader_parameter("snap") >= previous_tear)
+  assert(gel.get_shader_parameter("tether") == 0.0)
+
+  # Playing before the stretch limit still triggers a snap.
+  card.scale = Vector2(0.65,0.65)
   bottom.x += 280.0
   card.position = bottom - SlimedPreview.SlimedFrame.REST * card.scale
   first.begin_drag()
@@ -160,13 +202,13 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   assert(ground_point(first).is_equal_approx(bottom))
   first.finish_play(true)
   # Play-queue animation changes the parent transform before the snap ends.
-  card.position += Vector2(295,-360)
-  card.scale = Vector2(0.9,0.9)
+  card.position += Vector2(40,-58)
+  card.scale = Vector2(0.7,0.7)
   first._process(0.19)
   assert(ground_point(first).is_equal_approx(bottom))
   # A tween can still move the card after the overlay has processed.
   var lag: Vector2 = first.effect.tip_lag
-  card.position += Vector2(-82,-29)
+  card.position += Vector2(-52,-29)
   card.scale = Vector2(0.77,0.77)
   first.effect.force_update_transform()
   assert(ground_point(first).is_equal_approx(bottom))
@@ -183,8 +225,9 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   assert(not second.dragging and second.effect.gel.get_shader_parameter("snap") > 0.0)
   assert(second.effect.gel.get_shader_parameter("foot") == SlimedPreview.SlimedFrame.REST)
   assert(second.effect.gel.get_shader_parameter("tether") == 0.0)
+  card.position = bottom - SlimedPreview.SlimedFrame.REST * card.scale
   first.begin_drag()
-  card.position.y -= 190.0
+  card.position.y -= 70.0
   first._process(0.05)
   first.finish_play(false)
   first.finish_play(true)
@@ -196,6 +239,7 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   var exhaust := SubViewport.new()
   exhaust.size = Vector2i(512,512)
   preview.add_child(exhaust)
+  card.position = bottom - SlimedPreview.SlimedFrame.REST * card.scale
   first.begin_drag()
   card.position.y -= 80.0
   first._process(0.02)
@@ -229,8 +273,20 @@ func check_runtime_status(preview: CardPreview, scene: PackedScene) -> void:
   drawn.card_drawn()
   drawn._process(0.1)
   assert(is_equal_approx(drawn.effect.elapsed, 0.1) and drawn.effect.flash == 0.0)
+  # Two real draws can overlap. Each card has its own orbit and pulse.
+  var stagger := 31.0 / 60.0
+  drawn._process(stagger - 0.1)
+  untouched.card_drawn()
+  drawn._process(VoidFrame.PEAK - stagger)
+  untouched._process(VoidFrame.PEAK - stagger)
+  assert(drawn.effect.flash > 0.99 and untouched.effect.flash == 0.0)
+  assert(untouched.effect.pull > 0.5)
+  drawn._process(stagger)
+  untouched._process(stagger)
+  assert(drawn.effect.flash < 0.05 and untouched.effect.flash > 0.99)
   drawn._process(VoidFrame.DURATION)
-  assert(drawn.effect.elapsed < 0.0)
+  untouched._process(VoidFrame.DURATION)
+  assert(drawn.effect.elapsed < 0.0 and untouched.effect.elapsed < 0.0)
   await process_frame
   await process_frame
   assert(not is_instance_valid(old_layer))
