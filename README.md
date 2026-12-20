@@ -39,14 +39,11 @@
   <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="晕眩" /></a>
 </p>
 
-| 工坊版 · [v0.1.0](CHANGELOG.md#v010) | 动效 |
+| 工坊版 · [v0.2.0](CHANGELOG.md#v020) | 动效 |
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
 | [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |
 | [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |
-
-| 开发中 | 动效 |
-| --- | --- |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |
 | [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗沿卡框和立绘下缘升起。回合结束时，手中的灼伤逐张爆燃。 |

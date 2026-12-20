@@ -39,14 +39,11 @@ Requires **public-beta** · **v0.115.0** or later.
   <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="Dazed" /></a>
 </p>
 
-| Workshop · [v0.1.0](CHANGELOG.md#v010) | Animation |
+| Workshop · [v0.2.0](CHANGELOG.md#v020) | Animation |
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
-
-| In development | Animation |
-| --- | --- |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |
 | [Burn](assets/Burn.mp4) | Blisters shed sparks as flames rise around the frame and along the bottom of the artwork. At turn end, each Burn in hand flares in sequence. |

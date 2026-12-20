@@ -5,5 +5,5 @@
   "tags": ["Cosmetics", "Cards"],
   "minBranch": "public-beta",
   "maxBranch": "public-beta",
-  "changeNote": "v0.1.0 · Wither / Normality / Beckon · https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards"
+  "changeNote": "v0.2.0 · 新增黏液、虚空、灼伤和晕眩的动态卡图与卡框，共支持七张卡。\nAdded animated art and frames for Slimed, Void, Burn and Dazed, bringing the total to seven cards.\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.2.0"
 }
