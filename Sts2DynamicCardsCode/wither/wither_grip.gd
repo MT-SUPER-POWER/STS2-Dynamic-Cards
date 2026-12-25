@@ -30,26 +30,68 @@ const DIGIT_COUNT := 4
 const ART_SIZE := Vector2(1000, 760)
 const GRIP_SHADER := preload("res://Sts2DynamicCards/wither/wither_grip.gdshader")
 
+static var _shared_portraits: Array[Texture2D] = []
+static var _shared_uv_sets: Array[PackedVector2Array] = []
+static var _shared_triangles := PackedInt32Array()
+static var _shared_wrist_uv := PackedVector2Array()
+static var _shared_wrist_tris := PackedInt32Array()
+static var _shared_material: ShaderMaterial
+
 var portraits: Array[Texture2D] = []
 var uv_sets: Array[PackedVector2Array] = []
 var triangles := PackedInt32Array()
 var clock := 0.0
 var stage := 0
 var surge := 0.0
+var _under_verts := PackedVector2Array()
+var _under_colors := PackedColorArray()
+var _under_indices := PackedInt32Array()
+var _wrist_verts := PackedVector2Array()
+var _wrist_colors := PackedColorArray()
+var _wrist_uvs := PackedVector2Array()
+var _wrist_indices := PackedInt32Array()
+var _outline_verts := PackedVector2Array()
+var _outline_colors := PackedColorArray()
+var _outline_indices := PackedInt32Array()
+var _finger_verts := PackedVector2Array()
+var _finger_colors := PackedColorArray()
+var _finger_uvs := PackedVector2Array()
+var _finger_indices := PackedInt32Array()
+var _hand_points := PackedVector2Array()
+var _hand_colors := PackedColorArray()
+var _hand_contact := PackedVector2Array()
+var _hand_shadows := PackedColorArray()
+var _back := PackedVector2Array()
+var _seam := PackedVector2Array()
+var _line_pts := PackedVector2Array()
+var _line_cols := PackedColorArray()
 
 func _ready() -> void:
-  for n in RADII.size():
-    portraits.append(load("res://images/packed/card_portraits/status/wither%d.png" % (n + 1)))
-    uv_sets.append(_uvs(n))
-  # Ribbon rows meet exactly at each joint, including when the finger is foreshortened.
-  for finger in DIGIT_COUNT:
-    for row in ROWS - 1:
-      var k := (finger * ROWS + row) * 2
-      triangles.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
+  if _shared_portraits.is_empty():
+    for n in RADII.size():
+      _shared_portraits.append(load("res://images/packed/card_portraits/status/wither%d.png" % (n + 1)))
+      _shared_uv_sets.append(_uvs(n))
+    # Ribbon rows meet exactly at each joint, including when the finger is foreshortened.
+    for finger in DIGIT_COUNT:
+      for row in ROWS - 1:
+        var k := (finger * ROWS + row) * 2
+        _shared_triangles.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
+    _shared_wrist_tris = _shared_triangles.slice(0, 30)
+    var raw_uv := [Vector2(512,373), Vector2(412,394),
+      Vector2(532,411), Vector2(425,457),
+      Vector2(545,449), Vector2(455,500),
+      Vector2(568,489), Vector2(473,540),
+      Vector2(588,546), Vector2(487,590),
+      Vector2(622,590), Vector2(533,643)]
+    for u: Vector2 in raw_uv:
+      _shared_wrist_uv.append(u / ART_SIZE)
+    _shared_material = ShaderMaterial.new()
+    _shared_material.shader = GRIP_SHADER
+  portraits = _shared_portraits
+  uv_sets = _shared_uv_sets
+  triangles = _shared_triangles
   texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-  var ink := ShaderMaterial.new()
-  ink.shader = GRIP_SHADER
-  material = ink
+  material = _shared_material
 
 func _uvs(variant: int) -> PackedVector2Array:
   var result := PackedVector2Array()
@@ -84,7 +126,22 @@ func pose(time: float, level: int, age: float) -> void:
   queue_redraw()
 
 func _draw() -> void:
-  for side in [-1, 1]:
+  _under_verts.clear()
+  _under_colors.clear()
+  _under_indices.clear()
+  _wrist_verts.clear()
+  _wrist_colors.clear()
+  _wrist_uvs.clear()
+  _wrist_indices.clear()
+  _outline_verts.clear()
+  _outline_colors.clear()
+  _outline_indices.clear()
+  _finger_verts.clear()
+  _finger_colors.clear()
+  _finger_uvs.clear()
+  _finger_indices.clear()
+
+  for side: int in [-1, 1]:
     var stride := clock * 0.239 + (0.22 if side < 0 else 0.72)
     var cycle := fposmod(stride, 1.0)
     var hold := smoothstep(0.00, 0.17, cycle) * (1.0 - smoothstep(0.74, 0.99, cycle))
@@ -93,17 +150,96 @@ func _draw() -> void:
     var plant := 18 + 82 * sin(floorf(stride) * 2.31 + side * 1.7)
     var y := plant + 46 * (1.0 - smoothstep(0.0, 0.28, cycle)) + 24 * smoothstep(0.64, 1.0, cycle)
     var pulse := 1.0 - smoothstep(0, 0.22, abs((198 - y) / 420 - 1.27 * surge))
-    draw_set_transform(Vector2(side * 145, y), 0, Vector2(-side, 1))
-    _hand(y, cycle, hold, pulse)
-  draw_set_transform(Vector2.ZERO)
+    _hand(side, y, cycle, hold, pulse)
 
-func _hand(y: float, cycle: float, hold: float, pulse: float) -> void:
-  var points := PackedVector2Array()
-  var colors := PackedColorArray()
-  var contact := PackedVector2Array()
-  var shadows := PackedColorArray()
+  var ci := get_canvas_item()
+  var tex_rid := portraits[stage].get_rid()
+  # Pass 1: cast shadows, stage-0 back fill and wrist edge ribbons (untextured).
+  if not _under_indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(ci, _under_indices, _under_verts, _under_colors)
+  # Pass 2: both wrists (textured).
+  if not _wrist_indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(
+      ci, _wrist_indices, _wrist_verts, _wrist_colors,
+      _wrist_uvs, PackedInt32Array(), PackedFloat32Array(), tex_rid
+    )
+  # Pass 3: all finger outline ribbons (untextured).
+  if not _outline_indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(ci, _outline_indices, _outline_verts, _outline_colors)
+  # Pass 4: all fingers across both hands (textured).
+  if not _finger_indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(
+      ci, _finger_indices, _finger_verts, _finger_colors,
+      _finger_uvs, PackedInt32Array(), PackedFloat32Array(), tex_rid
+    )
+
+func _xform(p: Vector2, side: int, y: float) -> Vector2:
+  return Vector2(side * (145.0 - p.x), y + p.y)
+
+func _append_ribbon(
+  verts: PackedVector2Array, cols: PackedColorArray, indices: PackedInt32Array,
+  pts: PackedVector2Array, color: Color, half_w: float
+) -> void:
+  var count := pts.size()
+  var base := verts.size()
+  var normal := Vector2.UP
+  for k in count:
+    var dir := pts[mini(k + 1, count - 1)] - pts[maxi(k - 1, 0)]
+    if dir.length_squared() > 0.0001:
+      dir = dir.normalized()
+      normal = Vector2(-dir.y, dir.x)
+    var p := pts[k]
+    var off := normal * half_w
+    verts.append(p - off)
+    verts.append(p + off)
+    cols.append(color)
+    cols.append(color)
+    if k > 0:
+      var m := base + (k - 1) * 2
+      indices.append(m)
+      indices.append(m + 1)
+      indices.append(m + 2)
+      indices.append(m + 1)
+      indices.append(m + 3)
+      indices.append(m + 2)
+
+func _append_ribbon_colors(
+  verts: PackedVector2Array, cols: PackedColorArray, indices: PackedInt32Array,
+  pts: PackedVector2Array, line_cols: PackedColorArray, half_w: float
+) -> void:
+  var count := pts.size()
+  var base := verts.size()
+  var normal := Vector2.UP
+  for k in count:
+    var dir := pts[mini(k + 1, count - 1)] - pts[maxi(k - 1, 0)]
+    if dir.length_squared() > 0.0001:
+      dir = dir.normalized()
+      normal = Vector2(-dir.y, dir.x)
+    var p := pts[k]
+    var off := normal * half_w
+    var c := line_cols[k]
+    verts.append(p - off)
+    verts.append(p + off)
+    cols.append(c)
+    cols.append(c)
+    if k > 0:
+      var m := base + (k - 1) * 2
+      indices.append(m)
+      indices.append(m + 1)
+      indices.append(m + 2)
+      indices.append(m + 1)
+      indices.append(m + 3)
+      indices.append(m + 2)
+
+func _hand(side: int, y: float, cycle: float, hold: float, pulse: float) -> void:
+  _hand_points.clear()
+  _hand_colors.clear()
+  _hand_contact.clear()
+  _hand_shadows.clear()
   var wrist := Vector2(-29 + 4 * (1 - hold), 1.5)
-  var back := PackedVector2Array([wrist])
+  _back.clear()
+  if stage == 0:
+    _back.append(_xform(wrist, side, y))
   for i in DIGIT_COUNT:
     # The fingertips contact the lip in sequence. Knuckles lift before the nails
     # slip off, changing the outline and the width of the shadow independently.
@@ -135,55 +271,87 @@ func _hand(y: float, cycle: float, hold: float, pulse: float) -> void:
     for j in range(1, pose_points.size()):
       pose_points[j].x -= overlap * (0.48 + 0.13 * j)
     if stage == 0:
-      back.append(pose_points[1])
+      _back.append(_xform(pose_points[1], side, y))
       if i == DIGIT_COUNT - 1:
-        back.append(root)
-    _strip(pose_points, size_ratio, grip, pulse, points, colors, contact, shadows)
-  var alpha := Color(1, 1, 1, hold)
-  for j in colors.size():
-    colors[j] *= alpha
-    shadows[j] *= alpha
-  # A single continuous cast shadow ties all four fingers to the card surface.
-  RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, contact, shadows)
-  if stage == 0:
-    draw_colored_polygon(back, Color("254958", hold))
-  _wrist(hold, pulse, wrist)
-  for digit in DIGIT_COUNT:
-    var underside := PackedVector2Array()
-    var top := PackedVector2Array()
-    for row in ROWS:
-      var k := (digit * ROWS + row) * 2
-      underside.append(points[k])
-      top.append(points[k + 1])
-    draw_polyline(underside, Color(SHADE, hold), 2.4, true)
-    draw_polyline(top, Color(RIM, hold), 2.55, true)
-  RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, points, colors,
-    uv_sets[stage], PackedInt32Array(), PackedFloat32Array(), portraits[stage].get_rid())
+        _back.append(_xform(root, side, y))
+    _strip(pose_points, size_ratio, grip, pulse, _hand_points, _hand_colors, _hand_contact, _hand_shadows)
 
-func _wrist(hold: float, pulse: float, root: Vector2) -> void:
+  var alpha := Color(1, 1, 1, hold)
+  var shadow_base := _under_verts.size()
+  for j in _hand_contact.size():
+    _under_verts.append(_xform(_hand_contact[j], side, y))
+    _under_colors.append(_hand_shadows[j] * alpha)
+  for idx in triangles:
+    _under_indices.append(shadow_base + idx)
+
+  if stage == 0:
+    var back_base := _under_verts.size()
+    var back_col := Color("254958", hold)
+    for bp in _back:
+      _under_verts.append(bp)
+      _under_colors.append(back_col)
+    for j in range(1, _back.size() - 1):
+      _under_indices.append(back_base)
+      _under_indices.append(back_base + j)
+      _under_indices.append(back_base + j + 1)
+
+  _wrist(side, y, hold, pulse, wrist)
+
+  var finger_base := _finger_verts.size()
+  var uvs := uv_sets[stage]
+  for j in _hand_points.size():
+    var wp := _xform(_hand_points[j], side, y)
+    _hand_points[j] = wp
+    _finger_verts.append(wp)
+    _finger_colors.append(_hand_colors[j] * alpha)
+    _finger_uvs.append(uvs[j])
+  for idx in triangles:
+    _finger_indices.append(finger_base + idx)
+
+  var shade_col := Color(SHADE, hold)
+  var rim_col := Color(RIM, hold)
+  for digit in DIGIT_COUNT:
+    _line_pts.clear()
+    for row in ROWS:
+      _line_pts.append(_hand_points[(digit * ROWS + row) * 2])
+    _append_ribbon(_outline_verts, _outline_colors, _outline_indices, _line_pts, shade_col, 1.2)
+    _line_pts.clear()
+    for row in ROWS:
+      _line_pts.append(_hand_points[(digit * ROWS + row) * 2 + 1])
+    _append_ribbon(_outline_verts, _outline_colors, _outline_indices, _line_pts, rim_col, 1.275)
+
+func _wrist(side: int, y: float, hold: float, pulse: float, root: Vector2) -> void:
   # The carpal bones fold back behind the rim. Fade into the same smoke as
   # the card, leaving no hard vertical cut where the fingers join the wrist.
-  var seam := PackedVector2Array([root + Vector2(-1,-6), root + Vector2(9,4),
+  _seam.clear()
+  var raw := [root + Vector2(-1,-6), root + Vector2(9,4),
     Vector2(-40,7), Vector2(-17,22),
     Vector2(-44,22), Vector2(-20,32),
     Vector2(-37,39), Vector2(-16,37),
     Vector2(-18,53), Vector2(-7,39),
-    Vector2(0,56), Vector2(0,42)])
-  var uv := PackedVector2Array([Vector2(512,373), Vector2(412,394),
-    Vector2(532,411), Vector2(425,457),
-    Vector2(545,449), Vector2(455,500),
-    Vector2(568,489), Vector2(473,540),
-    Vector2(588,546), Vector2(487,590),
-    Vector2(622,590), Vector2(533,643)])
-  var tints := PackedColorArray()
-  for j in uv.size():
-    uv[j] /= ART_SIZE
-    var a := (1.0 - smoothstep(5,11,j)) * hold
-    tints.append(Color(0.9 + 0.25 * pulse, 0.96, 1.0, a))
-  var edge := PackedVector2Array([seam[0],seam[2],seam[4],seam[6],seam[8],seam[10]])
-  draw_polyline_colors(edge,[Color(RIM,hold),Color(RIM,hold),Color(RIM,hold),Color(RIM,hold*0.8),Color(RIM,hold*0.31),Color(RIM,0)],3.5,true)
-  RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles.slice(0,30), seam, tints, uv,
-    PackedInt32Array(), PackedFloat32Array(), portraits[stage].get_rid())
+    Vector2(0,56), Vector2(0,42)]
+  for p: Vector2 in raw:
+    _seam.append(_xform(p, side, y))
+  _line_pts.clear()
+  _line_cols.clear()
+  for k in [0, 2, 4, 6, 8, 10]:
+    _line_pts.append(_seam[k])
+  _line_cols.append(Color(RIM, hold))
+  _line_cols.append(Color(RIM, hold))
+  _line_cols.append(Color(RIM, hold))
+  _line_cols.append(Color(RIM, hold * 0.8))
+  _line_cols.append(Color(RIM, hold * 0.31))
+  _line_cols.append(Color(RIM, 0))
+  _append_ribbon_colors(_under_verts, _under_colors, _under_indices, _line_pts, _line_cols, 1.75)
+
+  var w_base := _wrist_verts.size()
+  for j in _seam.size():
+    var a := (1.0 - smoothstep(5, 11, j)) * hold
+    _wrist_verts.append(_seam[j])
+    _wrist_colors.append(Color(0.9 + 0.25 * pulse, 0.96, 1.0, a))
+    _wrist_uvs.append(_shared_wrist_uv[j])
+  for idx in _shared_wrist_tris:
+    _wrist_indices.append(w_base + idx)
 
 func _strip(bones: PackedVector2Array, size_ratio: float, grip: float, pulse: float,
     points: PackedVector2Array, colors: PackedColorArray, contact: PackedVector2Array, shadows: PackedColorArray) -> void:
