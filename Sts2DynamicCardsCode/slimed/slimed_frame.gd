@@ -12,12 +12,21 @@ const PLAY_SNAP_TIME := 0.24
 # Measure from the bottom of the card to the hand, in unscaled card units.
 const TEAR_LENGTH := 180.0
 const TEAR_RANGE := 80.0
+static var _artwork: Texture2D
+
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
 var flow := ShaderMaterial.new()
 var gel := ShaderMaterial.new()
+var _uniforms_ready := false
+var _last_skin_lag := Vector2.ZERO
+var _last_tip_lag := Vector2.ZERO
+var _last_stretch := -1.0
+var _last_lift := -1.0
+var _last_recoil := -1.0
+var _last_snap := -2.0
 var drag_origin := Transform2D.IDENTITY
 var hand_viewport_id := 0
 var hand_x := 0.0
@@ -104,7 +113,9 @@ func bind(portrait: TextureRect) -> void:
   surface = portrait
   original = portrait.texture
   original_material = portrait.material
-  artwork = load("res://images/packed/card_portraits/status/slimed.png")
+  if _artwork == null:
+    _artwork = load("res://images/packed/card_portraits/status/slimed.png")
+  artwork = _artwork
   flow.shader = PortraitShader
   gel.shader = GelShader
   material = gel
@@ -113,6 +124,11 @@ func bind(portrait: TextureRect) -> void:
 func _draw() -> void:
   # Cover the card and the path to the hand without shading the whole screen
   # or clipping a long diagonal strand at the old preview rectangle.
+  if foot.is_equal_approx(REST):
+    draw_colored_polygon(PackedVector2Array([
+      Vector2(-256, -232), Vector2(256, -232), Vector2(256, 288), Vector2(-256, 288)
+    ]), Color.WHITE)
+    return
   var hull := Geometry2D.convex_hull(PackedVector2Array([
     Vector2(-256, -232), Vector2(256, -232), Vector2(256, 320), Vector2(-256, 320),
     foot + Vector2(-120, -40), foot + Vector2(120, -40),
@@ -195,11 +211,28 @@ func _animate(clock: float, delta: float, offset: Vector2, age: float, snapped: 
     return
   var elapsed := maxf(age, 0.0)
   var wobble := sin(18.0 * elapsed) * exp(-4.0 * elapsed) if snapped else 0.0
-  for shader in [flow, gel]:
-    shader.set_shader_parameter("phase", clock)
-    shader.set_shader_parameter("skin_lag", skin_lag)
-    shader.set_shader_parameter("tip_lag", tip_lag)
-  flow.set_shader_parameter("stretch", lift + 0.38 * wobble)
-  gel.set_shader_parameter("lift", lift)
-  gel.set_shader_parameter("recoil", wobble)
-  gel.set_shader_parameter("snap", elapsed if snapped else -1.0)
+  var stretch := lift + 0.38 * wobble
+  var snap_val := elapsed if snapped else -1.0
+  flow.set_shader_parameter("phase", clock)
+  gel.set_shader_parameter("phase", clock)
+  if not _uniforms_ready or skin_lag != _last_skin_lag:
+    _last_skin_lag = skin_lag
+    flow.set_shader_parameter("skin_lag", skin_lag)
+    gel.set_shader_parameter("skin_lag", skin_lag)
+  if not _uniforms_ready or tip_lag != _last_tip_lag:
+    _last_tip_lag = tip_lag
+    flow.set_shader_parameter("tip_lag", tip_lag)
+    gel.set_shader_parameter("tip_lag", tip_lag)
+  if not _uniforms_ready or stretch != _last_stretch:
+    _last_stretch = stretch
+    flow.set_shader_parameter("stretch", stretch)
+  if not _uniforms_ready or lift != _last_lift:
+    _last_lift = lift
+    gel.set_shader_parameter("lift", lift)
+  if not _uniforms_ready or wobble != _last_recoil:
+    _last_recoil = wobble
+    gel.set_shader_parameter("recoil", wobble)
+  if not _uniforms_ready or snap_val != _last_snap:
+    _last_snap = snap_val
+    gel.set_shader_parameter("snap", snap_val)
+  _uniforms_ready = true
