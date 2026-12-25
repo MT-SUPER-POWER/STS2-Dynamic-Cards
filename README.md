@@ -39,7 +39,7 @@
   <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="晕眩" /></a>
 </p>
 
-| 工坊版 · [v0.2.0](CHANGELOG.md#v020) | 动效 |
+| 工坊版 · [v0.2.1](CHANGELOG.md#v021) | 动效 |
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
 | [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |

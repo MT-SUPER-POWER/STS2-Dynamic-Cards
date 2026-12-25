@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.2.1
+
 ### 性能优化
 
 针对 Steam 创意工坊反馈的晕眩（Dazed）等卡牌掉帧与多卡并发开销问题，对共享层与全部七张动态卡进行了独立渲染优化（详见[性能分析报告](docs/performance-report.md)）：
