@@ -31,8 +31,11 @@ void fragment() {
   uv += v * (hit * 0.055 + 0.032 * tension);
   uv += vec2(side.x * 0.047, side.x > 0.0 ? 0.150 : 0.027) * pin * engaged;
   vec4 strand = texture(TEXTURE, uv);
-  float pixels = texture(TEXTURE, uv + vec2(0.003, 0.004)).a;
   float high = texture(TEXTURE, uv - vec2(0.002, 0.003)).a;
+  if (strand.a <= 0.001 && high <= 0.001) {
+    discard;
+  }
+  float pixels = texture(TEXTURE, uv + vec2(0.003, 0.004)).a;
   float metal = clamp((strand.r - 0.38) * 1.6, 0., 1.);
   float glint = texture(TEXTURE, uv * vec2(0.42,0.7) + vec2(phase * 0.44, -phase * 0.12)).g;
   float chase = pow(0.5 + 0.5 * cos(phase * 4.7 + lag + 27. * track), 4.);
