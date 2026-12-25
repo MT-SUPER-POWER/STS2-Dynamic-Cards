@@ -73,11 +73,22 @@ func finish_play(played: bool) -> void:
   age = 0.0
   snapped = played
 
+func _is_on_screen() -> bool:
+  if dragging or snapped or age < 2.5:
+    return true
+  var xform := get_global_transform_with_canvas()
+  if is_zero_approx(xform.determinant()):
+    return false
+  var margin := 360.0 * maxf(1.0, maxf(xform.x.length(), xform.y.length()))
+  return get_viewport_rect().grow(margin).has_point(xform.origin)
+
 func _process(delta: float) -> void:
   if not is_visible_in_tree() or not effect:
     return
   clock += delta
   age += delta
+  if not _is_on_screen():
+    return
   if effect is Slimed:
     effect.pose_in_hand(clock, delta, age, dragging, snapped)
     return
