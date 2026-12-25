@@ -1,0 +1,32 @@
+name: 功能与配置建议 · Feature & Config Request
+description: 建议新增配置开关、显示选项或与其他 Mod 的兼容支持 · Suggest config options, display toggles, or mod compatibility features
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本 Mod 仅改变外观（`affects_gameplay: false`）。欢迎提出开关配置、视觉强度调节与其他外观 Mod 的兼容建议。
+        This mod is cosmetic-only (`affects_gameplay: false`). Config toggles, visual intensity controls, and compatibility ideas are welcome.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: 想要的功能或配置 · Feature or config idea
+      description: 清楚描述期望增加的选项或行为 · Describe the option or behavior you want
+      placeholder: "例：增加「仅启用动态卡框，不修改卡图」的开关，或按卡牌单独开关动效。"
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: 使用场景 · Why it helps (optional)
+      description: 说明希望解决什么痛点，例如与其他替换卡图 Mod 搭配使用 · Explain the use case (e.g. compatibility with card-art replacer mods)
+
+  - type: input
+    id: source
+    attributes:
+      label: 参考或来源 · Reference / Source (optional)
+      description: 可填关联 Mod、截图或创意工坊留言来源 · Optional related mod or Steam Workshop commenter credit
+      placeholder: "例：Steam 创意工坊留言 @玩家名"
