@@ -18,6 +18,8 @@ const SHALE := [
   Vector3(0.15, -0.07, 0.36), Vector3(-0.25, 0.03, -0.28)
 ]
 
+static var _artwork: Texture2D
+
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
@@ -28,12 +30,21 @@ var time := 0.0
 var elapsed := -1.0
 var pull := 0.0
 var flash := 0.0
+var _verts := PackedVector2Array()
+var _colors := PackedColorArray()
+var _indices := PackedInt32Array()
+var _proj_pts := PackedVector2Array()
+var _proj_verts := PackedVector3Array()
 
 func bind(portrait: TextureRect) -> void:
   surface = portrait
   original = surface.texture
   original_material = surface.material
-  artwork = load("res://images/packed/card_portraits/status/void.png")
+  if _artwork == null:
+    _artwork = load("res://images/packed/card_portraits/status/void.png")
+  artwork = _artwork
+  _proj_pts.resize(SHALE.size())
+  _proj_verts.resize(SHALE.size())
   vortex.shader = Vortex
   rim.shader = Rim
   var current := ColorRect.new()
@@ -56,10 +67,12 @@ func pose(clock: float, age: float, enabled: bool) -> void:
   pull = smoothstep(0.25, IMPACT, age) * (1.0 - smoothstep(IMPACT, PEAK, age))
   flash = smoothstep(IMPACT, PEAK, age) * (1.0 - smoothstep(PEAK, DURATION, age))
   vortex.set_shader_parameter("turn", TAU * smoothstep(0.0, PEAK, age))
-  for shader in [vortex, rim]:
-    shader.set_shader_parameter("phase", clock)
-    shader.set_shader_parameter("pull", pull)
-    shader.set_shader_parameter("flash", flash)
+  vortex.set_shader_parameter("phase", clock)
+  vortex.set_shader_parameter("pull", pull)
+  vortex.set_shader_parameter("flash", flash)
+  rim.set_shader_parameter("phase", clock)
+  rim.set_shader_parameter("pull", pull)
+  rim.set_shader_parameter("flash", flash)
   queue_redraw()
 
 # Each shard keeps its own place in the orbit from the instant of the draw.
@@ -103,6 +116,9 @@ func shard_position(i: int, progress: float) -> Vector2:
   return outer.lerp(CORE + inner, smoothstep(-0.43, 0.44, entry))
 
 func _draw() -> void:
+  _verts.clear()
+  _colors.clear()
+  _indices.clear()
   for i in SHARDS:
     var progress := orbit_progress(i)
     var pos := shard_position(i, progress)
@@ -116,28 +132,40 @@ func _draw() -> void:
     var roll := i * 2.73 + time * 1.75 + progress * 5.3
     var spin := Basis(Vector3.BACK, tangent + 0.4 * sin(i + time)) * Basis(Vector3.RIGHT, roll)
     _draw_shard(pos, spin, span, progress)
+  if not _indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(
+      get_canvas_item(), _indices, _verts, _colors
+    )
 
 func _draw_shard(pos: Vector2, spin: Basis, span: float, progress: float) -> void:
   # Rotate an irregular crystal in 3D, then project and light the facing facets.
-  var points := PackedVector2Array()
-  var vertices := PackedVector3Array()
-  for point: Vector3 in SHALE:
-    var v := spin * point
-    vertices.append(v)
-    points.append(pos + Vector2(v.x, v.y) * span)
+  for idx in SHALE.size():
+    var v: Vector3 = spin * SHALE[idx]
+    _proj_verts[idx] = v
+    _proj_pts[idx] = pos + Vector2(v.x, v.y) * span
   var heat := smoothstep(0.68, 0.96, progress)
   var tint := Color("b9b1ff").lerp(Color("ff7066"), heat)
   var light := Vector3(-0.38, -0.83, 0.4)
+  var rim_mix := 0.13 + 0.19 * sin(progress * PI)
   for j in 4:
     var next := (j + 1) % 4
-    var edge := vertices[next] - vertices[j]
+    var edge := _proj_verts[next] - _proj_verts[j]
     for tip in [4, 5]:
-      var normal := edge.cross(vertices[tip] - vertices[j]).normalized()
+      var normal := edge.cross(_proj_verts[tip] - _proj_verts[j]).normalized()
       if tip == 5:
         normal = -normal
       if normal.z <= 0.01:
         continue
       var value := 0.23 + 0.88 * normal.dot(light) + 0.24 * (1.0 - normal.z)
       var color := Color("100b2b").lerp(tint, clampf(value, 0.02, 1.0))
-      var rim_light := color.lerp(tint, 0.13 + 0.19 * sin(progress * PI))
-      draw_primitive([points[j], points[next], points[tip]], [rim_light, rim_light, color], [])
+      var rim_light := color.lerp(tint, rim_mix)
+      var base := _verts.size()
+      _verts.append(_proj_pts[j])
+      _verts.append(_proj_pts[next])
+      _verts.append(_proj_pts[tip])
+      _colors.append(rim_light)
+      _colors.append(rim_light)
+      _colors.append(color)
+      _indices.append(base)
+      _indices.append(base + 1)
+      _indices.append(base + 2)
