@@ -2,6 +2,9 @@ extends Node2D
 
 # Shared by the event-driven Burn and Dazed portraits. In the game surface is
 # our own child. F6 uses the preview portrait directly for the vanilla toggle.
+static var _additive_material: CanvasItemMaterial
+static var _light_texture: Texture2D
+
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
@@ -11,16 +14,20 @@ var rim := ShaderMaterial.new()
 var light: Texture2D
 var time := 0.0
 var surge := 0.0
+var _last_surge := -1.0
 
 func setup(target: TextureRect, id: String, portrait_shader: Shader, rim_shader: Shader) -> void:
   surface = target
   original = surface.texture
   original_material = surface.material
   artwork = load("res://images/packed/card_portraits/status/%s.png" % id)
-  light = load("res://images/vfx/light.png")
-  var additive := CanvasItemMaterial.new()
-  additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-  material = additive
+  if _light_texture == null:
+    _light_texture = load("res://images/vfx/light.png")
+  if _additive_material == null:
+    _additive_material = CanvasItemMaterial.new()
+    _additive_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+  light = _light_texture
+  material = _additive_material
   portrait_fx.shader = portrait_shader
   rim.shader = rim_shader
   var edge := ColorRect.new()
@@ -40,9 +47,12 @@ func update_layers(clock: float, strength: float, enabled: bool) -> void:
     return
   time = clock
   surge = strength
-  for layer in [portrait_fx, rim]:
-    layer.set_shader_parameter("phase", time)
-    layer.set_shader_parameter("surge", surge)
+  portrait_fx.set_shader_parameter("phase", time)
+  rim.set_shader_parameter("phase", time)
+  if surge != _last_surge:
+    _last_surge = surge
+    portrait_fx.set_shader_parameter("surge", surge)
+    rim.set_shader_parameter("surge", surge)
   queue_redraw()
 
 func glow(at: Vector2, radius: float, color: Color) -> void:

@@ -4,13 +4,27 @@ const Boil := preload("res://Sts2DynamicCards/burn/boil.gdshader")
 const Flames := preload("res://Sts2DynamicCards/burn/flames.gdshader")
 const PEAK := 0.085
 const DURATION := 0.94
+const GLOW_COLOR := Color(1.0, 0.29, 0.025, 0.57)
+const SPARK_C0 := Color("fff8ac")
+const SPARK_C1 := Color("ffbd35")
+const SPARK_C2 := Color("ff4109")
+const SPARK_C3 := Color("ff9022")
+
+static var _smoke_texture: Texture2D
 
 var elapsed := DURATION
 var beats := Vector2.ZERO
+var _glow_pos := PackedVector2Array()
+var _glow_rad := PackedFloat32Array()
+var _tri_verts := PackedVector2Array()
+var _tri_colors := PackedColorArray()
+var _tri_indices := PackedInt32Array()
 
 func bind(target: TextureRect) -> void:
   setup(target, "burn", Boil, Flames)
-  rim.set_shader_parameter("smoke", load("res://images/vfx/noise_cloud_seamless.png"))
+  if _smoke_texture == null:
+    _smoke_texture = load("res://images/vfx/noise_cloud_seamless.png")
+  rim.set_shader_parameter("smoke", _smoke_texture)
 
 func pose(clock: float, age: float, enabled: bool) -> void:
   elapsed = minf(age, DURATION)
@@ -21,6 +35,12 @@ func pose(clock: float, age: float, enabled: bool) -> void:
   portrait_fx.set_shader_parameter("wave", smoothstep(0.0, 0.59, elapsed))
 
 func _draw() -> void:
+  _glow_pos.clear()
+  _glow_rad.clear()
+  _tri_verts.clear()
+  _tri_colors.clear()
+  _tri_indices.clear()
+
   # Each coal has its own ascent and flicker. No calls to the game's RNG.
   for i in 36:
     var seed := i * 2.39996
@@ -44,23 +64,45 @@ func _draw() -> void:
     pos.y -= (13.0 + 9.0 * cos(seed)) * sin(life * PI) + 5.0 * sin(seed + life * 8.0)
     var span := (1.25 + .62 * sin(seed)) * sin(life * PI) * smoothstep(-153.0,-132.0,pos.y)
     _spark(pos, span, (1.0 if left else -1.0) + .41 * cos(seed + life * 6.0))
-  if elapsed >= DURATION:
-    return
-  # Fan out from the two largest blisters, fading before reaching the banner.
-  for i in 21:
-    var u := clampf((elapsed - i % 4 * 0.037) / 0.68, 0.0, 1.0)
-    var dir := Vector2.from_angle(-PI * 0.5 + sin(i * 5.13) * 1.35)
-    var origin := Vector2(-40,-92) if i % 2 else Vector2(-17,-55)
-    var pos := origin + dir * (77.0 + 33.0 * sin(i * 4.6)) * u * (2.0 - u)
-    pos.y += u * u * 36.0
-    var fade := smoothstep(-151.0,-132.0,pos.y) * (1.0 - smoothstep(-8.0,1.0,pos.y))
-    _spark(pos, sin(PI * u) * (2.5 + cos(i * 2.0)) * fade, dir.angle() + PI * 0.5 + u)
+  if elapsed < DURATION:
+    # Fan out from the two largest blisters, fading before reaching the banner.
+    for i in 21:
+      var u := clampf((elapsed - i % 4 * 0.037) / 0.68, 0.0, 1.0)
+      var dir := Vector2.from_angle(-PI * 0.5 + sin(i * 5.13) * 1.35)
+      var origin := Vector2(-40,-92) if i % 2 else Vector2(-17,-55)
+      var pos := origin + dir * (77.0 + 33.0 * sin(i * 4.6)) * u * (2.0 - u)
+      pos.y += u * u * 36.0
+      var fade := smoothstep(-151.0,-132.0,pos.y) * (1.0 - smoothstep(-8.0,1.0,pos.y))
+      _spark(pos, sin(PI * u) * (2.5 + cos(i * 2.0)) * fade, dir.angle() + PI * 0.5 + u)
+
+  # Pass 1: all spark glows share one light.png draw call.
+  for g in _glow_pos.size():
+    glow(_glow_pos[g], _glow_rad[g], GLOW_COLOR)
+  # Pass 2: all spark diamonds share one untextured triangle draw call.
+  if not _tri_indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(
+      get_canvas_item(), _tri_indices, _tri_verts, _tri_colors
+    )
 
 func _spark(pos: Vector2, span: float, angle: float) -> void:
   if span < 0.35:
     return
-  glow(pos, span * 6.0, Color(1.0,0.29,0.025,0.57))
+  _glow_pos.append(pos)
+  _glow_rad.append(span * 6.0)
   var axis := Vector2.from_angle(angle) * span
   var tip := axis.orthogonal() * 2.2
-  draw_primitive([pos + tip, pos + axis, pos - tip, pos - axis],
-    [Color("fff8ac"), Color("ffbd35"), Color("ff4109"), Color("ff9022")], [])
+  var base := _tri_verts.size()
+  _tri_verts.append(pos + tip)
+  _tri_verts.append(pos + axis)
+  _tri_verts.append(pos - tip)
+  _tri_verts.append(pos - axis)
+  _tri_colors.append(SPARK_C0)
+  _tri_colors.append(SPARK_C1)
+  _tri_colors.append(SPARK_C2)
+  _tri_colors.append(SPARK_C3)
+  _tri_indices.append(base)
+  _tri_indices.append(base + 1)
+  _tri_indices.append(base + 2)
+  _tri_indices.append(base)
+  _tri_indices.append(base + 2)
+  _tri_indices.append(base + 3)

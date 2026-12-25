@@ -38,9 +38,11 @@ vec3 bubbles(vec2 p) {
 void fragment() {
   vec2 uv = flow(UV);
   vec3 c = texture(TEXTURE, uv).rgb;
-  vec2 q = uv * vec2(4.4,3.34);
   float lit = smoothstep(0.39,0.78,c.g);
-  c += bubbles(q + vec2(0.,phase * 0.43)) * lit * 0.54;
+  if (lit > 0.001) {
+    vec2 q = uv * vec2(4.4,3.34);
+    c += bubbles(q + vec2(0.,phase * 0.43)) * lit * 0.54;
+  }
   float glint = max(0.0,texture(TEXTURE,uv + vec2(0.018,0.032)).r - texture(TEXTURE,uv - vec2(0.009,0.014)).r);
   c += vec3(0.84,0.69,0.44) * glint * (0.41 + 0.19 * sin(phase * 2.6 + uv.x * 11.));
   COLOR = vec4(c,1.) * ink;

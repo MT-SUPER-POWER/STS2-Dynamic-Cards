@@ -7,6 +7,12 @@ const FX := "res://images/vfx/monsters/aeon_glass/"
 const Grip := preload("wither_grip.gd")
 const HOT := Color("ef247d")
 const COLD := Color("baf6df")
+static var _shared_vapor: Texture2D
+static var _shared_grain: Texture2D
+static var _shared_hourglass: Texture2D
+static var _shared_ember: Texture2D
+static var _shared_additive: CanvasItemMaterial
+
 var mist := ShaderMaterial.new()
 var dust := Node2D.new()
 var grip := Grip.new()
@@ -18,21 +24,26 @@ var strength := 0.0
 var age := 0.0
 
 func _ready() -> void:
+  if _shared_vapor == null:
+    _shared_vapor = load(FX + "aeonglass_scrolling_smoke.png")
+    _shared_grain = load("res://images/vfx/noise_cloud_seamless.png")
+    _shared_hourglass = load(FX + "aeonglass_whither_particle.png")
+    _shared_ember = load("res://images/vfx/common/common_glow_speck.png")
+    _shared_additive = CanvasItemMaterial.new()
+    _shared_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
   var rim := ColorRect.new()
   rim.position = Vector2(-192, -256)
   rim.size = Vector2(384, 512)
   rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
   rim.show_behind_parent = true
   mist.shader = SHADER
-  mist.set_shader_parameter("vapor", load(FX + "aeonglass_scrolling_smoke.png"))
-  mist.set_shader_parameter("grain", load("res://images/vfx/noise_cloud_seamless.png"))
+  mist.set_shader_parameter("vapor", _shared_vapor)
+  mist.set_shader_parameter("grain", _shared_grain)
   rim.material = mist
   add_child(rim)
-  hourglass = load(FX + "aeonglass_whither_particle.png")
-  ember = load("res://images/vfx/common/common_glow_speck.png")
-  var blend := CanvasItemMaterial.new()
-  blend.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-  dust.material = blend
+  hourglass = _shared_hourglass
+  ember = _shared_ember
+  dust.material = _shared_additive
   dust.draw.connect(_dust)
   add_child(dust)
   # Keep embers and the thin hourglass imprint behind the small joints.

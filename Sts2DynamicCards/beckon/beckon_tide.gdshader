@@ -25,6 +25,9 @@ void fragment() {
   vec2 delta = p + vec2(5.5,87.25);
   float dist = length(delta);
   float d = lip(p);
+  if (d < -24. || d > 50.) {
+    discard;
+  }
   float deep = 1. - smoothstep(16., 24., -d);
   float outside = 1. - smoothstep(30., 50., d);
   // Map Soul Fysh's own call onto expanding, slightly elliptical wavefronts.

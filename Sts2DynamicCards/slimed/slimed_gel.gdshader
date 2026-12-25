@@ -145,56 +145,86 @@ float strand(vec2 p, vec2 root, vec2 anchor, float width, float delay) {
 
 void fragment() {
   vec2 p = local_position;
+  // Early cutout inside the portrait center, well clear of the coat and overhangs.
+  if (abs(p.x) < 86. && p.y > -165. && p.y < -30.) {
+    discard;
+  }
   float d = coat(p);
   float shine = 0.;
   float opacity = 1.;
-  vec3 air = vec3(0.);
-  if (p.y < 140.) {
-    d = overhangs(p,d,shine);
-    float t = fract(.17*phase + .32*sign(p.x));
-    vec2 bead = vec2(abs(p.x)-146.,p.y + 160. - 360.*t);
-    air = (pocket(bead,2.6) + pocket(bead+vec2(1.6,6.5),1.35))*sin(t*PI);
+  bool top_half = p.y < 140.;
+  bool is_held = false;
+  vec2 base = vec2(0.);
+  if (top_half) {
+    if (p.y >= -125.) {
+      d = overhangs(p,d,shine);
+    }
   } else {
     d = weld(d,drop(p-vec2(-108.,204.),24.+6.*cos(phase*1.83)+9.*lift,8.,-3.,1.06,shine),10.);
     d = weld(d,drop(p-vec2(111.,204.),14.+4.*sin(phase*2.1)+7.*lift,6.4,1.5,.65,shine),9.);
-    // The pool stays planted as the card tilts. The hanging ends and
-    // the middles of the strands are free to swing between the anchors.
-    vec2 tangent = vec2(cos(angle),-sin(angle));
-    vec2 floor_delta = p-foot;
-    vec2 floor_pos = vec2(dot(floor_delta,tangent),dot(floor_delta,vec2(-tangent.y,tangent.x)));
-    floor_pos.y -= .78*sin(floor_pos.x*.066+phase);
     vec2 held = foot-vec2(0.,217.);
-    float reach = smoothstep(120.,425.,length(held));
-    float spread = 1. - .89*reach;
-    vec2 base = p-vec2(0.,210.)-.48*held;
+    float held_len = length(held);
+    base = p-vec2(0.,210.)-.48*held;
     base.y -= 2.2*sin(base.x*.06+phase) + .8*cos(.115*base.x-1.46*phase);
     float rest = weld(d,oval(base,vec2(92.,8.7+1.6*sin(phase+.091*base.x))),11.);
-    float card = d;
-    d = weld(d,oval(floor_pos,vec2((82.+3.*sin(phase))*(1.-.69*reach),5.2+recoil)),17.);
-    d = weld(d,strand(p,vec2(-65.,205.),foot-52.*spread*tangent,8.,.0),8.);
-    d = weld(d,strand(p,vec2(-11.,205.),foot-22.*spread*tangent,14.,.13),11.);
-    d = weld(d,strand(p,vec2(51.,205.),foot+58.*spread*tangent,10.,.065),9.);
-    d = mix(rest,d,smoothstep(0.,17.,length(held)));
-    // Keep the rim and free drops opaque while the attachment lets go.
-    opacity = mix(1.,tether,smoothstep(0.,12.,card)*smoothstep(0.,17.,length(held)));
-    vec2 bead = base-vec2(-38.+4.*cos(phase),.5);
-    air = (pocket(bead,2.9) + pocket(bead-vec2(7.,1.6),1.3) +
-      pocket(base-vec2(46.+3.*sin(phase),2.),1.9)) * (1.-smoothstep(0.,17.,length(held)));
+    if (held_len > 0.001) {
+      is_held = true;
+      // The pool stays planted as the card tilts. The hanging ends and
+      // the middles of the strands are free to swing between the anchors.
+      vec2 tangent = vec2(cos(angle),-sin(angle));
+      vec2 floor_delta = p-foot;
+      vec2 floor_pos = vec2(dot(floor_delta,tangent),dot(floor_delta,vec2(-tangent.y,tangent.x)));
+      floor_pos.y -= .78*sin(floor_pos.x*.066+phase);
+      float reach = smoothstep(120.,425.,held_len);
+      float spread = 1. - .89*reach;
+      float card = d;
+      d = weld(d,oval(floor_pos,vec2((82.+3.*sin(phase))*(1.-.69*reach),5.2+recoil)),17.);
+      d = weld(d,strand(p,vec2(-65.,205.),foot-52.*spread*tangent,8.,.0),8.);
+      d = weld(d,strand(p,vec2(-11.,205.),foot-22.*spread*tangent,14.,.13),11.);
+      d = weld(d,strand(p,vec2(51.,205.),foot+58.*spread*tangent,10.,.065),9.);
+      d = mix(rest,d,smoothstep(0.,17.,held_len));
+      // Keep the rim and free drops opaque while the attachment lets go.
+      opacity = mix(1.,tether,smoothstep(0.,12.,card)*smoothstep(0.,17.,held_len));
+    } else {
+      d = rest;
+    }
   }
-  // Toon shading across the thickness, with a moving reflection on wet edges.
-  vec2 gradient = vec2(dFdx(d),dFdy(d)) / max(.001,length(dFdx(p)));
-  float light = dot(gradient,vec2(-.56,-.83)) / max(length(gradient),1.03);
-  float deep = smoothstep(-9.,-1.,d);
-  float ripple = sin(.048*p.x-.038*p.y+phase*1.8);
-  vec3 c = mix(vec3(.16,.45,.044),vec3(.61,.84,.026),.48 + .19*ripple + .2*deep);
-  c = mix(c,vec3(.74,.94,.11),smoothstep(.2,.65,light)*deep*.76);
-  c = mix(c,vec3(.74,.95,.18),smoothstep(.38,.78,-light)*(1.-smoothstep(.5,2.1,abs(d+2.2)))*.85);
-  float glint = smoothstep(.48,.86,light) * (1.-smoothstep(.14,1.45,abs(d+2.1)));
-  float streak = smoothstep(.42,.93,sin(.076*p.y-.047*p.x+phase)*cos(.055*p.x+phase*.83));
-  c += vec3(.48,.45,.54)*glint*(.4+.75*streak) + vec3(.51,.53,.49)*shine;
-  c += air*(1.-smoothstep(-3.,-.9,d));
-  c = mix(c,vec3(.06,.21,.04),smoothstep(-1.1,.22,d));
-  float film = 1.-smoothstep(.25,1.3,d);
-  float glow = .16*exp(-max(0.,d)*.137)*(1.-smoothstep(11.,26.,d));
-  COLOR *= vec4(mix(vec3(.41,.77,.058),c,film), max(glow,film)*opacity);
+  if (d > 26.5) {
+    discard;
+  }
+  // Outside the lit film edge (d >= 1.3), only the soft halo remains.
+  // Wide margin (d > 8.0) keeps 2x2 derivative quads intact near the film.
+  if (d > 8.0) {
+    float glow = .16*exp(-d*.137)*(1.-smoothstep(11.,26.,d));
+    COLOR *= vec4(vec3(.41,.77,.058), glow*opacity);
+  } else {
+    vec3 air = vec3(0.);
+    if (d < -0.5) {
+      if (top_half) {
+        float t = fract(.17*phase + .32*sign(p.x));
+        vec2 bead = vec2(abs(p.x)-146.,p.y + 160. - 360.*t);
+        air = (pocket(bead,2.6) + pocket(bead+vec2(1.6,6.5),1.35))*sin(t*PI);
+      } else if (!is_held) {
+        vec2 bead = base-vec2(-38.+4.*cos(phase),.5);
+        air = pocket(bead,2.9) + pocket(bead-vec2(7.,1.6),1.3) +
+          pocket(base-vec2(46.+3.*sin(phase),2.),1.9);
+      }
+    }
+    // Toon shading across the thickness, with a moving reflection on wet edges.
+    vec2 gradient = vec2(dFdx(d),dFdy(d)) / max(.001,length(dFdx(p)));
+    float light = dot(gradient,vec2(-.56,-.83)) / max(length(gradient),1.03);
+    float deep = smoothstep(-9.,-1.,d);
+    float ripple = sin(.048*p.x-.038*p.y+phase*1.8);
+    vec3 c = mix(vec3(.16,.45,.044),vec3(.61,.84,.026),.48 + .19*ripple + .2*deep);
+    c = mix(c,vec3(.74,.94,.11),smoothstep(.2,.65,light)*deep*.76);
+    c = mix(c,vec3(.74,.95,.18),smoothstep(.38,.78,-light)*(1.-smoothstep(.5,2.1,abs(d+2.2)))*.85);
+    float glint = smoothstep(.48,.86,light) * (1.-smoothstep(.14,1.45,abs(d+2.1)));
+    float streak = smoothstep(.42,.93,sin(.076*p.y-.047*p.x+phase)*cos(.055*p.x+phase*.83));
+    c += vec3(.48,.45,.54)*glint*(.4+.75*streak) + vec3(.51,.53,.49)*shine;
+    c += air*(1.-smoothstep(-3.,-.9,d));
+    c = mix(c,vec3(.06,.21,.04),smoothstep(-1.1,.22,d));
+    float film = 1.-smoothstep(.25,1.3,d);
+    float glow = .16*exp(-max(0.,d)*.137)*(1.-smoothstep(11.,26.,d));
+    COLOR *= vec4(mix(vec3(.41,.77,.058),c,film), max(glow,film)*opacity);
+  }
 }

@@ -39,20 +39,25 @@ vec4 lash(vec2 uv, float progress, float flip) {
 }
 
 void fragment() {
-  vec4 a = lash(UV, catch_amount.x, 1.);
-  vec4 b = lash(UV, catch_amount.y, -1.);
+  vec4 a = catch_amount.x > 0.001 ? lash(UV, catch_amount.x, 1.) : vec4(0.);
+  vec4 b = catch_amount.y > 0.001 ? lash(UV, catch_amount.y, -1.) : vec4(0.);
   float alpha = a.a + b.a * (1. - a.a);
   vec3 result = (a.rgb * a.a * (1. - b.a) + b.rgb * b.a) / max(alpha, 0.001);
-  vec2 eye_uv = (UV - 0.5) / (1.04 + flash * 0.14 * catch_amount.z) + 0.5;
-  vec4 eye = texture(TEXTURE,eye_uv);
-  float medallion = 1. - smoothstep(0.96, 1.09, length((eye_uv - 0.5) * vec2(5.05, 3.85)));
-  float gap = length((eye_uv - vec2(0.5,0.468)) * vec2(8.,5.));
-  float blink = 0.5 + 0.5 * sin(phase * 3.9);
-  vec3 seal = (eye.rgb - 0.50) * 1.23 + vec3(0.40,0.29,0.14);
-  seal += vec3(0.73, 0.24, 0.05) * (0.25 + blink * 0.38 + flash) * (1. - smoothstep(0.0,1.,gap));
-  seal += vec3(1.,0.79,0.36) * (0.47 * flash + 0.33 * smoothstep(0.58,0.85,eye.g));
-  float eye_a = medallion * eye.a * catch_amount.z;
-  result = mix(result, seal, eye_a);
-  alpha = max(alpha, eye_a);
+  if (catch_amount.z > 0.001) {
+    vec2 eye_uv = (UV - 0.5) / (1.04 + flash * 0.14 * catch_amount.z) + 0.5;
+    vec4 eye = texture(TEXTURE,eye_uv);
+    float medallion = 1. - smoothstep(0.96, 1.09, length((eye_uv - 0.5) * vec2(5.05, 3.85)));
+    float gap = length((eye_uv - vec2(0.5,0.468)) * vec2(8.,5.));
+    float blink = 0.5 + 0.5 * sin(phase * 3.9);
+    vec3 seal = (eye.rgb - 0.50) * 1.23 + vec3(0.40,0.29,0.14);
+    seal += vec3(0.73, 0.24, 0.05) * (0.25 + blink * 0.38 + flash) * (1. - smoothstep(0.0,1.,gap));
+    seal += vec3(1.,0.79,0.36) * (0.47 * flash + 0.33 * smoothstep(0.58,0.85,eye.g));
+    float eye_a = medallion * eye.a * catch_amount.z;
+    result = mix(result, seal, eye_a);
+    alpha = max(alpha, eye_a);
+  }
+  if (alpha <= 0.001) {
+    discard;
+  }
   COLOR = vec4(result, alpha) * tint;
 }

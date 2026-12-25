@@ -17,9 +17,22 @@ const HOOK := [
   Vector2(960,266), Vector2(942,288), Vector2(912,305), Vector2(862,297),
   Vector2(829,263), Vector2(820,221), Vector2(835,177)
 ]
-var body := PackedVector2Array()
-var tex_coords := PackedVector2Array()
-var rim := Curve2D.new()
+static var _shared_rim: Curve2D
+static var _shared_size_along := 0.0
+static var _shared_gates := Vector2.ZERO
+static var _shared_body := PackedVector2Array()
+static var _shared_tex_coords := PackedVector2Array()
+static var _shared_head_indices := PackedInt32Array()
+static var _shared_additive: CanvasItemMaterial
+static var _shared_artwork: Texture2D
+static var _shared_bubble: Texture2D
+static var _shared_light: Texture2D
+static var _shared_star: Texture2D
+static var _shared_waves: Texture2D
+static var _shared_tide: Texture2D
+static var _shared_mist: Texture2D
+
+var rim: Curve2D
 var size_along := 0.0
 var gates := Vector2.ZERO
 var eye := ShaderMaterial.new()
@@ -41,21 +54,69 @@ var inhale_age := -1.0
 var presence := 1.0
 var aperture := 1.0
 var pupil := EYE
+var _head_positions := PackedVector2Array()
+var _tail_verts := PackedVector2Array()
+var _tail_colors := PackedColorArray()
+var _tail_indices := PackedInt32Array()
+var _head_verts := PackedVector2Array()
+var _head_colors := PackedColorArray()
+var _head_uvs := PackedVector2Array()
+var _head_indices := PackedInt32Array()
+
+static func _ensure_shared() -> void:
+  if _shared_rim != null:
+    return
+  _shared_artwork = load("res://images/packed/card_portraits/status/beckon.png")
+  _shared_bubble = load("res://images/vfx/bubble_particle.png")
+  _shared_light = load("res://images/vfx/light.png")
+  _shared_star = load("res://images/vfx/common/common_clean_flare_1.png")
+  _shared_waves = load("res://images/vfx/monsters/soul_fysh/beckonwave.png")
+  _shared_tide = load("res://images/vfx/water_texture.png")
+  _shared_mist = load("res://images/vfx/noise_cloud_seamless.png")
+  _shared_additive = CanvasItemMaterial.new()
+  _shared_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+  for p: Vector2 in HOOK:
+    _shared_body.append(Vector2(p.y - 230, p.x - 900) * 0.18)
+    _shared_tex_coords.append(p / Vector2(1000, 760))
+  _shared_head_indices = Geometry2D.triangulate_polygon(_shared_body)
+  _shared_rim = Curve2D.new()
+  # Explicit tangents make the turns continuous at the four corners.
+  _shared_rim.bake_interval = 2.0
+  _shared_rim.add_point(Vector2(0,202), Vector2(-42,0), Vector2(42,0))
+  _shared_rim.add_point(Vector2(108,202), Vector2(-28,0), Vector2(25,0))
+  _shared_rim.add_point(Vector2(144,157), Vector2(0,27), Vector2(0,-70))
+  _shared_rim.add_point(Vector2(144,-160), Vector2(0,70), Vector2(0,-27))
+  _shared_rim.add_point(Vector2(108,-202), Vector2(25,0), Vector2(-63,0))
+  _shared_rim.add_point(Vector2(-108,-202), Vector2(63,0), Vector2(-25,0))
+  _shared_rim.add_point(Vector2(-144,-160), Vector2(0,-27), Vector2(0,70))
+  _shared_rim.add_point(Vector2(-144,157), Vector2(0,-70), Vector2(0,27))
+  _shared_rim.add_point(Vector2(-108,202), Vector2(-25,0), Vector2(28,0))
+  _shared_rim.add_point(Vector2(0,202), Vector2(-42,0), Vector2(42,0))
+  _shared_size_along = _shared_rim.get_baked_length()
+  _shared_gates = Vector2(
+    _shared_rim.get_closest_offset(Vector2(-144,-79)),
+    _shared_rim.get_closest_offset(Vector2(144,-79))
+  )
 
 func bind(portrait: TextureRect) -> void:
+  _ensure_shared()
+  rim = _shared_rim
+  size_along = _shared_size_along
+  gates = _shared_gates
   surface = portrait
   original = portrait.texture
-  artwork = load("res://images/packed/card_portraits/status/beckon.png")
-  bubble = load("res://images/vfx/bubble_particle.png")
-  light = load("res://images/vfx/light.png")
-  star = load("res://images/vfx/common/common_clean_flare_1.png")
+  artwork = _shared_artwork
+  bubble = _shared_bubble
+  light = _shared_light
+  star = _shared_star
+  _head_positions.resize(SOULS)
   eye.shader = EyeShader
   portrait.texture = artwork
   portrait.material = eye
   tide.shader = TideShader
-  tide.set_shader_parameter("waves", load("res://images/vfx/monsters/soul_fysh/beckonwave.png"))
-  tide.set_shader_parameter("tide", load("res://images/vfx/water_texture.png"))
-  tide.set_shader_parameter("mist", load("res://images/vfx/noise_cloud_seamless.png"))
+  tide.set_shader_parameter("waves", _shared_waves)
+  tide.set_shader_parameter("tide", _shared_tide)
+  tide.set_shader_parameter("mist", _shared_mist)
   var water := ColorRect.new()
   water.position = Vector2(-201, -262)
   water.size = Vector2(402, 524)
@@ -63,31 +124,9 @@ func bind(portrait: TextureRect) -> void:
   water.material = tide
   water.show_behind_parent = true
   add_child(water)
-  var additive := CanvasItemMaterial.new()
-  additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-  halo.material = additive
+  halo.material = _shared_additive
   halo.draw.connect(_shine)
   add_child(halo)
-  for p: Vector2 in HOOK:
-    body.append(Vector2(p.y - 230, p.x - 900) * 0.18)
-    tex_coords.append(p / Vector2(1000,760))
-  _build_path()
-
-func _build_path() -> void:
-  # Explicit tangents make the turns continuous at the four corners.
-  rim.bake_interval = 2.0
-  rim.add_point(Vector2(0,202), Vector2(-42,0), Vector2(42,0))
-  rim.add_point(Vector2(108,202), Vector2(-28,0), Vector2(25,0))
-  rim.add_point(Vector2(144,157), Vector2(0,27), Vector2(0,-70))
-  rim.add_point(Vector2(144,-160), Vector2(0,70), Vector2(0,-27))
-  rim.add_point(Vector2(108,-202), Vector2(25,0), Vector2(-63,0))
-  rim.add_point(Vector2(-108,-202), Vector2(63,0), Vector2(-25,0))
-  rim.add_point(Vector2(-144,-160), Vector2(0,-27), Vector2(0,70))
-  rim.add_point(Vector2(-144,157), Vector2(0,-70), Vector2(0,27))
-  rim.add_point(Vector2(-108,202), Vector2(-25,0), Vector2(28,0))
-  rim.add_point(Vector2(0,202), Vector2(-42,0), Vector2(42,0))
-  size_along = rim.get_baked_length()
-  gates = Vector2(rim.get_closest_offset(Vector2(-144,-79)), rim.get_closest_offset(Vector2(144,-79)))
 
 func pose(time: float, aim: Vector2, played: bool, held: bool, age: float, enabled: bool) -> void:
   if visible != enabled or (surface.material == eye) != enabled:
@@ -129,6 +168,8 @@ func pose(time: float, aim: Vector2, played: bool, held: bool, age: float, enabl
   tide.set_shader_parameter("flare", flare)
   tide.set_shader_parameter("released", release)
   tide.set_shader_parameter("undertow", (age - 0.94) / 0.69 if held else -1.0)
+  for j in SOULS:
+    _head_positions[j] = _soul_pos(j, 0.0)
   queue_redraw()
   halo.queue_redraw()
 
@@ -169,6 +210,13 @@ func _soul_pos(index: int, depth: float) -> Vector2:
 func _draw() -> void:
   if presence <= 0.012:
     return
+  _tail_verts.clear()
+  _tail_colors.clear()
+  _tail_indices.clear()
+  _head_verts.clear()
+  _head_colors.clear()
+  _head_uvs.clear()
+  _head_indices.clear()
   for j in 31:
     var life := fposmod(clock * (0.34 + 0.09 * sin(j)) + j * 0.618, 1.0)
     var x := 148 + sin(j * 1.1 + life * 7) * 13
@@ -177,9 +225,20 @@ func _draw() -> void:
     draw_texture_rect(bubble, Rect2(pos - Vector2.ONE * radius, Vector2.ONE * radius * 2), false, Color(0.63,1,0.94,sin(life*PI) * presence))
   for i in SOULS:
     _swim(i, presence)
+  # Pass 2: all soul tails and dark head outlines in one untextured draw call.
+  if not _tail_indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(
+      get_canvas_item(), _tail_indices, _tail_verts, _tail_colors
+    )
+  # Pass 3: all textured soul heads in one draw call.
+  if not _head_indices.is_empty():
+    RenderingServer.canvas_item_add_triangle_array(
+      get_canvas_item(), _head_indices, _head_verts, _head_colors,
+      _head_uvs, PackedInt32Array(), PackedFloat32Array(), artwork.get_rid()
+    )
 
 func _swim(i: int, alpha: float) -> void:
-  var head := _soul_pos(i, 0.0)
+  var head := _head_positions[i]
   var distance_to_eye := head.distance_to(pupil)
   alpha *= smoothstep(3.0,22.0,distance_to_eye)
   if alpha < 0.01:
@@ -189,27 +248,67 @@ func _swim(i: int, alpha: float) -> void:
   var spine := PackedVector2Array()
   for j in 14:
     spine.append(_soul_pos(i, (j + 0.9) / 14.0))
-  var verts := PackedVector2Array()
-  var shades := PackedColorArray()
-  var faces := PackedInt32Array()
+  var tail_base := _tail_verts.size()
   for j in spine.size():
     var t := j / float(spine.size() - 1)
     var direction := (spine[maxi(j-1,0)] - spine[mini(j+1,spine.size()-1)]).normalized()
     var cross := Vector2(-direction.y, direction.x)
     var p := spine[j] - cross * (1.0 - t) * size * 9
     var r := cross * (1.0 - t) * (5.5 + 1.1 * sin(clock * 5.0 - t * 11 + i)) * size
-    verts.append(p - r)
-    verts.append(p + r)
-    shades.append(Color(SEA.lerp(JADE, 0.63), alpha * (1 - t)))
-    shades.append(Color(JADE.lerp(MINT, 0.26 + heartbeat * 0.45), alpha * (1 - t)))
+    _tail_verts.append(p - r)
+    _tail_verts.append(p + r)
+    _tail_colors.append(Color(SEA.lerp(JADE, 0.63), alpha * (1 - t)))
+    _tail_colors.append(Color(JADE.lerp(MINT, 0.26 + heartbeat * 0.45), alpha * (1 - t)))
     if j:
-      var k := (j-1)*2
-      faces.append_array([k,k+1,k+2,k+1,k+3,k+2])
-  RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), faces, verts, shades)
-  draw_set_transform(head, course, Vector2.ONE * size)
-  draw_polyline(body, Color(SEA, alpha), 3.8, true)
-  draw_polygon(body, [Color(1.0 + heartbeat * 0.25,1.02 + heartbeat * 0.36,1.07 + heartbeat * 0.33,alpha)], tex_coords, artwork)
-  draw_set_transform(Vector2.ZERO)
+      var k := tail_base + (j - 1) * 2
+      _tail_indices.append(k)
+      _tail_indices.append(k + 1)
+      _tail_indices.append(k + 2)
+      _tail_indices.append(k + 1)
+      _tail_indices.append(k + 3)
+      _tail_indices.append(k + 2)
+
+  var cos_c := cos(course) * size
+  var sin_c := sin(course) * size
+  var axis_x := Vector2(cos_c, sin_c)
+  var axis_y := Vector2(-sin_c, cos_c)
+  var body_count := _shared_body.size()
+  var head_base := _head_verts.size()
+  var head_color := Color(1.0 + heartbeat * 0.25, 1.02 + heartbeat * 0.36, 1.07 + heartbeat * 0.33, alpha)
+  for k in body_count:
+    var lp := _shared_body[k]
+    _head_verts.append(head + axis_x * lp.x + axis_y * lp.y)
+    _head_colors.append(head_color)
+    _head_uvs.append(_shared_tex_coords[k])
+  for idx in _shared_head_indices:
+    _head_indices.append(head_base + idx)
+
+  # Ribbon outline replaces antialiased draw_polyline + draw_set_transform.
+  var out_base := _tail_verts.size()
+  var out_col := Color(SEA, alpha)
+  var half_w := 1.9 * size
+  var normal := Vector2.UP
+  for k in body_count:
+    var p_prev := _head_verts[head_base + maxi(k - 1, 0)]
+    var p_next := _head_verts[head_base + mini(k + 1, body_count - 1)]
+    var dir := p_next - p_prev
+    if dir.length_squared() > 0.0001:
+      dir = dir.normalized()
+      normal = Vector2(-dir.y, dir.x)
+    var p := _head_verts[head_base + k]
+    var off := normal * half_w
+    _tail_verts.append(p - off)
+    _tail_verts.append(p + off)
+    _tail_colors.append(out_col)
+    _tail_colors.append(out_col)
+    if k > 0:
+      var m := out_base + (k - 1) * 2
+      _tail_indices.append(m)
+      _tail_indices.append(m + 1)
+      _tail_indices.append(m + 2)
+      _tail_indices.append(m + 1)
+      _tail_indices.append(m + 3)
+      _tail_indices.append(m + 2)
 
 func _shine() -> void:
   var core := 0.08 + 0.16 * heartbeat + 0.28 * flare
@@ -221,7 +320,7 @@ func _shine() -> void:
     halo.draw_texture_rect(star, Rect2(pupil - rays * 0.5,rays),false,Color(1.0,0.83,0.49,0.40*flare))
   if presence > 0.01:
     for j in SOULS:
-      var p := _soul_pos(j,0)
+      var p := _head_positions[j]
       var strength := 0.26 + 0.23 * sin(j * 2.1 + clock * 3.2)
       strength *= smoothstep(0, 45, p.distance_to(pupil))
       halo.draw_texture_rect(light, Rect2(p - Vector2(36,36),Vector2(72,72)),false,Color(MINT,strength * presence))

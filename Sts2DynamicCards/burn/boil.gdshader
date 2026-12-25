@@ -6,18 +6,33 @@ uniform float surge;
 uniform float wave;
 uniform vec2 beats;
 varying vec4 tint;
+varying vec4 blister_v0;
+varying vec2 blister_v1;
+
+float blister_vol(float beat) {
+  float cycle = fract(beat);
+  float rise = smoothstep(0., .78, cycle) - smoothstep(.78, 1., cycle);
+  return .32 * (rise - .40) + .20 * surge;
+}
 
 void vertex() {
   tint = COLOR;
+  blister_v0 = vec4(
+    blister_vol(beats.x),
+    blister_vol(beats.y),
+    blister_vol(phase * .72 + .19),
+    blister_vol(phase * .64 + .32)
+  );
+  blister_v1 = vec2(
+    blister_vol(phase * .79 + .60),
+    blister_vol(phase * .61 + .78)
+  );
 }
 
 // The blister swells slowly then subsides quickly. The outer contour stays put.
-vec2 blister(vec2 p, vec2 center, vec2 size, float beat) {
+vec2 blister(vec2 p, vec2 center, vec2 size, float volume) {
   vec2 d = p - center;
   float r = length(d / size);
-  float cycle = fract(beat);
-  float rise = smoothstep(0., .78, cycle) - smoothstep(.78, 1., cycle);
-  float volume = .32 * (rise - .40) + .20 * surge;
   return d * (1. - smoothstep(.33, 1.36, r)) * volume;
 }
 
@@ -26,12 +41,12 @@ void fragment() {
   vec2 p = UV * size;
   vec2 d = p - vec2(93., 93.);
   float radius = length(d);
-  vec2 shift = blister(p,vec2(86.,76.),vec2(30.,26.),beats.x);
-  shift += blister(p,vec2(108.,114.),vec2(25.,22.),beats.y);
-  shift += blister(p,vec2(73.,120.),vec2(17.,14.),phase * .72 + .19);
-  shift += blister(p,vec2(145.,94.),vec2(16.,16.),phase * .64 + .32);
-  shift += blister(p,vec2(125.,76.),vec2(14.,14.),phase * .79 + .60);
-  shift += blister(p,vec2(167.,54.),vec2(19.,13.),phase * .61 + .78);
+  vec2 shift = blister(p,vec2(86.,76.),vec2(30.,26.),blister_v0.x);
+  shift += blister(p,vec2(108.,114.),vec2(25.,22.),blister_v0.y);
+  shift += blister(p,vec2(73.,120.),vec2(17.,14.),blister_v0.z);
+  shift += blister(p,vec2(145.,94.),vec2(16.,16.),blister_v0.w);
+  shift += blister(p,vec2(125.,76.),vec2(14.,14.),blister_v1.x);
+  shift += blister(p,vec2(167.,54.),vec2(19.,13.),blister_v1.y);
   float front = radius - wave * 147.;
   float shock = exp(-.007 * front * front) * surge;
   float flow = sin(p.y * .15 + phase * 4.4 + sin(p.x * .11 - phase * 2.));

@@ -3,6 +3,9 @@ extends Node2D
 # Use the Queen's actual Bound scene as a visual layer only, never apply Bound.
 const LINKS := preload("res://Sts2DynamicCards/normality/bound_links.gdshader")
 const SEAL := preload("res://Sts2DynamicCards/normality/normality_seal.gdshader")
+static var _bound_scene: PackedScene
+static var _lock_texture: Texture2D
+
 var links := ShaderMaterial.new()
 var clasp := ShaderMaterial.new()
 var border: TextureRect
@@ -11,7 +14,10 @@ var stamp := Sprite2D.new()
 var count := 0
 
 func _ready() -> void:
-  var queen: Control = load("res://scenes/cards/overlays/afflictions/bound.tscn").instantiate()
+  if _bound_scene == null:
+    _bound_scene = load("res://scenes/cards/overlays/afflictions/bound.tscn")
+    _lock_texture = load("res://images/packed/timeline/epoch_slot_locked.png")
+  var queen: Control = _bound_scene.instantiate()
   queen.mouse_filter = Control.MOUSE_FILTER_IGNORE
   add_child(queen)
   var effect := queen.get_child(0)
@@ -28,7 +34,7 @@ func _ready() -> void:
   strands.scale = Vector2.ONE * 1.20
   clasp.shader = SEAL
   stamp.material = clasp
-  stamp.texture = load("res://images/packed/timeline/epoch_slot_locked.png")
+  stamp.texture = _lock_texture
   clasp.set_shader_parameter("seal_art", strands.texture)
   stamp.scale = Vector2(258, 152) / stamp.texture.get_size()
   stamp.position = Vector2(0, -67)
