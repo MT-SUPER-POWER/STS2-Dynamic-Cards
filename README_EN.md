@@ -39,7 +39,7 @@ Requires **public-beta** · **v0.115.0** or later.
   <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="Dazed" /></a>
 </p>
 
-| Workshop · [v0.2.0](CHANGELOG.md#v020) | Animation |
+| Workshop · [v0.2.1](CHANGELOG.md#v021) | Animation |
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |

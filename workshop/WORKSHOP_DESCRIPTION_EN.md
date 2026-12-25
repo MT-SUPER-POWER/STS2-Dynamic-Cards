@@ -1,6 +1,6 @@
 [h1]Slay the Spire 2 · Dynamic Cards[/h1]
 
-v0.2.0 adds animated artwork and frames to seven original cards. This standalone mod only changes visuals.
+v0.2.1 adds animated artwork and frames to seven original cards. This standalone mod only changes visuals.
 
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
