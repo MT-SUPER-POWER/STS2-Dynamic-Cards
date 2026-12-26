@@ -32,6 +32,9 @@
 点击动图查看高清 MP4，或打开[离线战斗录像](demo/)看实际结算。
 
 <p align="center">
+  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="悔恨三档同屏对比，手牌 1 张时拖拽脚踝，2～3 张时拉扯肩腰，4 张及以上时撕裂立绘" /></a>
+</p>
+<p align="center">
   <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="毒素在回合末整牌沸腾，主动打出时收成一滴" /></a>
 </p>
 <p align="center">
@@ -63,7 +66,7 @@
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
 | [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |
-| 悔恨（[未发布](CHANGELOG.md#unreleased)） | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [悔恨](assets/Regret-stages.mp4)（[未发布](CHANGELOG.md#unreleased)） | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [进阶之灾](assets/AscendersBane.mp4)（[未发布](CHANGELOG.md#unreleased)） | 消耗时保留手牌的倾角和大小。两股轻烟贴框反向绕行，约半秒后从中央散开，原版灰烟与火星同时升起。[实战录像](demo/#ascenders-bane) · [四倍慢放](assets/AscendersBane-slow.mp4) |
 | [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |

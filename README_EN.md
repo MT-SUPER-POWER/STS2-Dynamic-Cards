@@ -32,6 +32,9 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 
 <p align="center">
+  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a>
+</p>
+<p align="center">
   <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic bubbles over at turn end and shrinks to a single drop when played" /></a>
 </p>
 <p align="center">
@@ -63,7 +66,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
-| Regret ([unreleased](CHANGELOG.md#unreleased)) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
+| [Regret](assets/Regret-stages.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
 | [Ascender's Bane](assets/AscendersBane.mp4) ([unreleased](CHANGELOG.md#unreleased)) | The card keeps its angle and size as it leaves your hand. Wisps wrap around it in opposite directions. Half a second later, they part at the center as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
