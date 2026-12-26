@@ -1,9 +1,9 @@
 extends Node2D
 
-const Wind := preload("res://preview/frantic_escape/wind.gdshader")
-const Dunes := preload("res://preview/frantic_escape/dunes.gdshader")
-const Worm := preload("res://previewCode/frantic_escape/sandworm.gd")
-const Burst := preload("res://preview/frantic_escape/breakout.gdshader")
+const Wind := preload("res://Sts2DynamicCards/frantic_escape/wind.gdshader")
+const Dunes := preload("res://Sts2DynamicCards/frantic_escape/dunes.gdshader")
+const Worm := preload("res://Sts2DynamicCardsCode/frantic_escape/sandworm.gd")
+const Burst := preload("res://Sts2DynamicCards/frantic_escape/breakout.gdshader")
 const DURATION := 1.0
 const INK := Color("351424")
 const OCHRE := Color("d58029")
@@ -16,9 +16,10 @@ const WIDTHS := [4, 8, 12, 16, 11, 8, 5, 3]
 
 var wind := ShaderMaterial.new()
 var dunes := ShaderMaterial.new()
-var socket := Node2D.new()
+static var shared_worm: Worm
+var socket: Node2D
 var worm: Worm
-var cloud := ColorRect.new()
+var cloud: ColorRect
 var artwork: Texture2D
 var phase := -1.0
 var danger := 0.0
@@ -35,9 +36,12 @@ var points := PackedVector2Array()
 var colors := PackedColorArray()
 var indices := PackedInt32Array()
 
-func bind(icon: TextureRect) -> void:
-  artwork = load("res://images/packed/card_portraits/status/frantic_escape.png")
+func bind(icon: TextureRect, use_art := true) -> void:
+  if use_art:
+    artwork = load("res://images/packed/card_portraits/status/frantic_escape.png")
   wind.shader = Wind
+  if not icon:
+    return
   dunes.shader = Dunes
   var edge := ColorRect.new()
   edge.size = Vector2(448, 608)
@@ -48,7 +52,10 @@ func bind(icon: TextureRect) -> void:
   add_child(edge)
   # Keep the game's label and its outline last. The ring is local to the
   # icon, so it shares the icon's scale at hand size and on inspection.
-  worm = Worm.new()
+  if not shared_worm:
+    shared_worm = Worm.new()
+  worm = shared_worm
+  cloud = ColorRect.new()
   cloud.size = Vector2.ONE * 640
   cloud.position = -cloud.size * 0.5
   cloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,6 +65,7 @@ func bind(icon: TextureRect) -> void:
   cloud.hide()
   add_child(cloud)
   texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+  socket = Node2D.new()
   socket.texture_filter = texture_filter
   socket.position = icon.size * 0.5
   socket.draw.connect(draw_socket)
@@ -75,19 +83,21 @@ func pose(time: float, pressure: float, lift: float, release: float, origin: Vec
   age = release
   burst_origin = origin
   scatter = smoothstep(0.0, 0.075, age) * (1.0 - smoothstep(0.15, 0.76, age))
-  cloud.visible = age < 0.72
-  if cloud.visible:
-    cloud.position = burst_origin - cloud.size * 0.5
-    cloud.material.set_shader_parameter("age", age)
   gape = smoothstep(0.33, 1.0, danger)
   fangs = smoothstep(0.68, 0.97, danger)
   bite = smoothstep(0.09, 0.185, age) * (1 - smoothstep(0.4, 0.7, age))
   vanish = smoothstep(0.18, 0.36, age) * (1 - smoothstep(0.55, DURATION, age))
-  socket.queue_redraw()
   wind.set_shader_parameter("phase", phase)
   wind.set_shader_parameter("tension", tension)
   wind.set_shader_parameter("kick", maxf(0.0, sin(PI * smoothstep(0.0, 0.36, age))))
   wind.set_shader_parameter("flight", smoothstep(0.0, 0.36, age) * (1.0 - smoothstep(0.36, 0.88, age)))
+  if not socket:
+    return
+  socket.queue_redraw()
+  cloud.visible = age < 0.72
+  if cloud.visible:
+    cloud.position = burst_origin - cloud.size * 0.5
+    cloud.material.set_shader_parameter("age", age)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
   queue_redraw()

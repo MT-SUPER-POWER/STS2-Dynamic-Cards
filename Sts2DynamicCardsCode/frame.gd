@@ -6,6 +6,7 @@ const Regret := preload("regret/regret_frame.gd")
 const AscendersBane := preload("ascenders_bane/ascenders_bane_frame.gd")
 const Beckon := preload("beckon/beckon_frame.gd")
 const Slimed := preload("slimed/slimed_frame.gd")
+const Escape := preload("frantic_escape/escape_frame.gd")
 const VoidFrame := preload("void/void_frame.gd")
 const StatusFrame := preload("status_frame.gd")
 const Burn := preload("burn/burn_frame.gd")
@@ -32,6 +33,7 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
     "ascenders_bane": effect = AscendersBane.new()
     "beckon": effect = Beckon.new()
     "slimed": effect = Slimed.new()
+    "frantic_escape": effect = Escape.new()
     "void": effect = VoidFrame.new()
     "burn": effect = Burn.new()
     "toxic": effect = Toxic.new()
@@ -50,6 +52,10 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
       surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     effect.show_frame = show_frame
     effect.visible = show_frame
+    if effect is Escape:
+      add_child(effect)
+      effect.configure(surface, portrait)
+      return
     effect.bind(surface)
   add_child(effect)
 
@@ -62,6 +68,8 @@ func detach() -> void:
     effect.cancel_exhaust()
   if effect is Regret:
     effect.reset()
+  if effect is Escape:
+    effect.detach()
   if is_instance_valid(surface):
     surface.hide()
     surface.queue_free()
@@ -108,19 +116,29 @@ func exhaust_from_hand(vfx: Node) -> void:
     effect.begin_exhaust(vfx)
 
 func begin_drag() -> void:
-  if not effect is Slimed or is_zero_approx(global_transform.determinant()):
+  if not (effect is Slimed or effect is Escape) or is_zero_approx(global_transform.determinant()):
     return
   dragging = true
   snapped = false
   effect.begin_drag()
 
 func finish_play(played: bool) -> void:
+  if effect is Escape and not is_queued_for_deletion():
+    effect.release(played)
+    dragging = false
+    age = 0.0
+    return
   if not effect is Slimed or is_queued_for_deletion():
     return
   effect.release(played, dragging)
   dragging = false
   age = 0.0
   snapped = played
+
+func escape_played() -> void:
+  if effect is Escape and not is_queued_for_deletion():
+    age = 0.0
+    effect.played()
 
 func _is_on_screen() -> bool:
   if dragging or snapped or age < 2.5:
@@ -165,7 +183,9 @@ func _process(delta: float) -> void:
         age = 0.0
       state = value
     until_sample = 0.05
-  if effect is Regret:
+  if effect is Escape:
+    effect.update(clock, delta, state)
+  elif effect is Regret:
     var aim := Vector2.ZERO
     if not is_zero_approx(global_transform.determinant()):
       aim = Regret.aim_at(get_local_mouse_position())

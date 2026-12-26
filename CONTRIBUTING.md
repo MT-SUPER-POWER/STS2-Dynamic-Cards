@@ -58,7 +58,8 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview toxic` | [toxic.tscn](preview/toxic.tscn) | 默认手动。点牌或按 → 模拟回合末爆发。按住上拖，右侧圆点过线后松手或按 ← 模拟主动打出。拖回线下、拖动时右击或按 Esc 可撤回。 |
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 
-- 狂乱逃离仅供独立预览。按 H 模拟五张手牌中间一张的位置，悬停时抬起。起始沙坑计数为 4，耗能为 1。按 2 查看费用图标中的沙坑，按 1 露出牙齿。提牌时牌底漏沙，洞口留在原地。只有成功打出才会从牌心扬尘，计数和耗能各加 1。按 R 复原。Tab 放大后，按 V 可对照高清原图。触肢与口器由预览从本机游戏资源包加载，游戏更新后需按 `the_insatiable.atlas` 核对 `sandworm.gd` 的区域坐标。
+- 狂乱逃离的独立预览从沙坑 4、耗能 1 开始。按 H 模拟手牌遮挡，按 2 查看费用图标中的沙坑，按 1 露出牙齿。上拖后撤回或打出，按 R 复原。Tab 放大后，按 V 可对照高清原图。
+- 实战中对照无厌沙虫的沙坑计数。多张狂乱逃离在手时，撤回应保持计数和耗能不变。打出后，其他手牌的费用圈跟随新的沙坑计数，只有打出的那张加费。触肢与口器直接读取游戏纹理，升级游戏后核对 `the_insatiable.atlas` 与 `sandworm.gd` 的坐标，以及 `NCardPlay.Finished` 和 `OnPlayWrapper` 的时机。
 - 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。战斗中按原版时机移牌和消耗，只有预览会自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
 - 运行 `pnpm preview regret --compare`，或在 `preview/regret.tscn` 的根节点勾选 Compare 后按 F6，查看 [悔恨三档同屏](assets/Regret-stages.mp4)。三张牌分别模拟 1、3、4 张手牌。点击任一张或按 Shift + 回车同步慢放，回车按正常速度重播。战斗中各自按原版回合末记录的手牌数结算，只有 4 张及以上会撕裂并喷出碎片。
 - 除狂乱逃离外，空格切换自动和手动演示。V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane、Beckon 和 Frantic Escape 支持 H 在放大尺寸和手牌尺寸之间切换。默认只显示一张卡。

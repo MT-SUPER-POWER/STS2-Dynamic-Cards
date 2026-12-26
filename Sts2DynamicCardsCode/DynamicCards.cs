@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
@@ -34,7 +35,7 @@ public static class DynamicCards
     }
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -57,12 +58,27 @@ public static class DynamicCards
     return pile.Type == PileType.Hand ? pile.Cards.Count : 0;
   }
 
+  // v0.115.0: Sandpit is instanced on the enemy once per target. Match
+  // FranticEscape.OnPlay's owner check, including in multiplayer. Collection
+  // and reward views have no combat context and use the quiet frame.
+  private static int SandpitCount(FranticEscape card)
+  {
+    if (card.IsMutable && card.Pile?.Type is PileType.Hand or PileType.Play &&
+        card.CombatState is { } combat && LocalContext.IsMine(card))
+      foreach (var enemy in combat.Enemies)
+        foreach (var power in enemy.Powers)
+          if (power is SandpitPower pit && pit.Target == card.Owner.Creature)
+            return pit.Amount;
+    return 4;
+  }
+
   private static int ReadState(CardModel model) => model switch
   {
     Wither w => Level(w),
     Normality n when n.IsMutable && n.CombatState != null && n.Pile?.Type == PileType.Hand
       => Math.Min(3, Plays(n)),
     Regret r => RegretCount(r),
+    FranticEscape escape => SandpitCount(escape),
     Beckon b when Cues.TryGetValue(b, out var cue) && Time.GetTicksMsec() - cue.Start < 2360
       => cue.Action,
     _ => 0
@@ -83,6 +99,7 @@ public static class DynamicCards
     Regret => "regret",
     Beckon => "beckon",
     Slimed => "slimed",
+    FranticEscape => "frantic_escape",
     VoidCard => "void",
     Burn => "burn",
     Toxic => "toxic",
@@ -102,7 +119,7 @@ public static class DynamicCards
     var frame = scene!.Instantiate<Node2D>();
     Frames.Add(card, frame);
     card.OverlayContainer.AddChild(frame);
-    var sample = model is Wither or Normality or Regret or Beckon ? Callable.From(() => ReadState(model)) : default;
+    var sample = model is Wither or Normality or Regret or Beckon or FranticEscape ? Callable.From(() => ReadState(model)) : default;
     frame.Call("bind_card", kind, card.GetNode<TextureRect>("%Portrait"), sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
   }
@@ -132,12 +149,13 @@ public static class DynamicCards
   // BeginDrag. Finished(bool) reports acceptance even if the holder has lost
   // its card to the play queue. Recheck this order and signal on updates.
   [HarmonyPatch(typeof(NCardPlay), nameof(NCardPlay._Ready))]
-  private static class SlimedDragPatch
+  private static class DragPatch
   {
     private static void Postfix(NCardPlay __instance)
     {
-      if (__instance.Holder?.CardNode is not { Model: Slimed slime } card ||
-        !LocalContext.IsMine(slime) || AttachedFrame(card) is not { } frame)
+      if (__instance.Holder?.CardNode is not { } card ||
+        card.Model is not (Slimed or FranticEscape) || !LocalContext.IsMine(card.Model) ||
+        AttachedFrame(card) is not { } frame)
         return;
 
       // A one-shot connection belongs to this overlay and expires with it.
@@ -193,13 +211,18 @@ public static class DynamicCards
   // v0.115.0: CardModel.OnPlayWrapper returns a Task before the card leaves
   // play. For manual Toxic, AddDuringManualCardPlay has put the real view
   // in Play before the normal 0.30 s wait and exhaust. End-of-turn damage
-  // bypasses this hook. Recheck the first await and pile order on updates.
+  // bypasses this hook. Frantic Escape also uses the real play view for its
+  // burst. A cancelled drag never reaches this point. Recheck the first
+  // await and pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
   private static class PlayedPatch
   {
     private static void Postfix(CardModel __instance, bool isAutoPlay, bool skipCardPileVisuals)
     {
       if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(1, Time.GetTicksMsec()));
+      if (__instance is FranticEscape escape && !skipCardPileVisuals &&
+          LocalContext.IsMine(escape) && escape.Pile?.Type == PileType.Play)
+        AttachedFrame(NCard.FindOnTable(escape))?.Call("escape_played");
       if (__instance is Toxic toxic && !isAutoPlay && !skipCardPileVisuals &&
           LocalContext.IsMine(toxic) && toxic.Pile?.Type == PileType.Play)
         AttachedFrame(NCard.FindOnTable(toxic))?.Call("toxic_played");

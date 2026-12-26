@@ -11,7 +11,7 @@ const Toxic := preload("res://Sts2DynamicCardsCode/toxic/toxic_frame.gd")
 const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
 const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
-const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed"]
+const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
@@ -35,7 +35,6 @@ func run() -> void:
     check_preview(demo, id)
     demo.free()
 
-  check_escape_preview()
   # Test the exported frame separately from the standalone previews.
   var preview := CardPreview.new()
   root.add_child(preview)
@@ -44,6 +43,7 @@ func run() -> void:
   var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
   assert(scene)
   await check_layers(preview, scene)
+  await check_escape_runtime(preview, scene)
   await check_regret(preview, scene)
   check_regret_comparison()
   for id in states:
@@ -98,11 +98,7 @@ func run() -> void:
   print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, regret, independent copies, pool cleanup and single-card previews" % CARDS.size())
   quit()
 
-func check_escape_preview() -> void:
-  # This study is deliberately separate from the packaged frames in CARDS.
-  var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
-  root.add_child(demo)
-  demo.set_process(false)
+func check_escape_preview(demo: EscapePreview) -> void:
   var frame := demo.frame
   var art := frame.artwork
   var energy: Label = demo.card.get_node("%EnergyLabel")
@@ -239,7 +235,61 @@ func check_escape_preview() -> void:
   demo._process(0.03)
   demo._process(0.2)
   assert(frame.bite == 1 and frame.fangs == 1 and demo.count == 2)
-  demo.free()
+
+func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
+  var sand := [1]
+  var copies := []
+  var cards := []
+  for i in 2:
+    var card := preview.make_card(preview, "frantic_escape")
+    card.position = Vector2(445 + i*265, root.get_visible_rect().size.y - 50)
+    var frame = scene.instantiate()
+    card.get_node("%OverlayContainer").add_child(frame)
+    frame.bind_card("frantic_escape", card.get_node("%Portrait"), func(): return sand[0])
+    frame.set_process(false)
+    frame._process(0.05)
+    copies.append(frame)
+    cards.append(card)
+  var first = copies[0]
+  var other = copies[1].effect
+  var fx = first.effect
+  assert(fx.worm == other.worm and fx.socket != other.socket and fx.cloud != other.cloud)
+  assert(fx.fangs == 1 and other.fangs == 1)
+  first.begin_drag()
+  cards[0].position.y -= 315
+  first._process(0.15)
+  var anchor: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
+  cards[0].position.x += 97
+  cards[0].rotation = 0.1
+  first._process(0.05)
+  assert(fx.burrow.visible and not other.burrow.visible)
+  assert(fx.burrow.get_global_transform_with_canvas().origin.is_equal_approx(anchor))
+  first.finish_play(false)
+  first._process(0.3)
+  assert(not fx.burrow.visible and not fx.cloud.visible)
+  first.begin_drag()
+  first._process(0.05)
+  first.finish_play(true)
+  first.escape_played()
+  cards[0].position.y -= 190
+  first._process(0.12)
+  assert(fx.cloud.visible and not other.cloud.visible)
+  assert(fx.burst_origin.is_zero_approx())
+  sand[0] = 2
+  for tick in 65:
+    for frame in copies:
+      frame._process(1.0 / 60.0)
+  for frame in copies:
+    assert(frame.effect.fangs == 0 and not frame.effect.cloud.visible)
+    var socket = frame.effect.socket
+    var floor_fx = frame.effect.burrow
+    frame.detach()
+    assert(not socket.visible and not floor_fx.visible)
+    frame.queue_free()
+    await process_frame
+    assert(not is_instance_valid(socket) and not is_instance_valid(floor_fx))
+  for card in cards:
+    card.queue_free()
 
 func check_layers(preview: Node, scene: PackedScene) -> void:
   for id in CARDS:
@@ -953,10 +1003,13 @@ func check_preview(preview, id: String) -> void:
   assert(preview.get_window().title.contains("(%s)" % id))
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
-  assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic"]))
+  assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic", "frantic_escape"]))
   var rarity := "curse" if id in ["normality", "ascenders_bane", "regret"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
+    "frantic_escape":
+      check_escape_preview(preview)
+      return
     "ascenders_bane":
       var text: String = preview.card.get_node("%DescriptionLabel").text
       for word in ["ETERNAL", "UNPLAYABLE", "ETHEREAL"]:

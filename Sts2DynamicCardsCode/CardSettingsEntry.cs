@@ -65,7 +65,7 @@ internal static class CardSettingsEntry
 // Godot exporter try to resolve the game's NSubmenu without the game loaded.
 internal partial class CardSettingsScreen : NSubmenu
 {
-  private const int RowHeight = 64;
+  private const int RowHeight = 59;
   private const int FirstRow = 242;
   private static readonly int[] Columns = [1010, 1220, 1420];
   private static string T(string zh, string en) => CardSettingsEntry.Text(zh, en);
@@ -74,7 +74,7 @@ internal partial class CardSettingsScreen : NSubmenu
     ModelDb.Card<Wither>(), ModelDb.Card<Normality>(), ModelDb.Card<Beckon>(),
     ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(),
     ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>(),
-    ModelDb.Card<Toxic>(), ModelDb.Card<Regret>()
+    ModelDb.Card<Toxic>(), ModelDb.Card<Regret>(), ModelDb.Card<FranticEscape>()
   ];
   private readonly List<Action> refresh = new();
   private Control content = null!;
@@ -174,9 +174,9 @@ internal partial class CardSettingsScreen : NSubmenu
     {
       var icon = new TextureRect { Texture = model.Portrait, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
         StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
-      Put(icon, 630, y+10, 68, 44);
+      Put(icon, 630, y+(RowHeight-44)/2, 68, 44);
       var hit = new Control { Name = model.Id.Entry };
-      Put(hit, 608, y, 300, 64);
+      Put(hit, 608, y, 300, RowHeight);
       hit.MouseFilter = MouseFilterEnum.Stop;
       hit.MouseEntered += () => SelectCard(index);
     }
@@ -217,7 +217,7 @@ internal partial class CardSettingsScreen : NSubmenu
   private NTickbox Check(string name, int x, int y, Action<bool> change, int index = -1)
   {
     var box = new NTickbox { Name = name, FocusMode = FocusModeEnum.All };
-    Put(box, x-44, y, 88, 64);
+    Put(box, x-44, y, 88, RowHeight);
     box.MouseFilter = MouseFilterEnum.Stop;
     var visuals = GD.Load<PackedScene>("res://scenes/ui/tickbox.tscn").Instantiate<Control>();
     box.AddChild(visuals);
@@ -271,7 +271,7 @@ internal partial class CardSettingsScreen : NSubmenu
   private MegaRichTextLabel LabelAt(string text, int x, int y, int width, bool center = false)
   {
     var label = (MegaRichTextLabel)labelTemplate.Duplicate((int)DuplicateFlags.Scripts);
-    Put(label, x, y, width, 64);
+    Put(label, x, y, width, RowHeight);
     label.HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left;
     label.Text = text;
     return label;

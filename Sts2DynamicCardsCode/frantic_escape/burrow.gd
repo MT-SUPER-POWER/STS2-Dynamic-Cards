@@ -1,14 +1,14 @@
 extends Node2D
 
-const Worm := preload("res://previewCode/frantic_escape/sandworm.gd")
-const Runnel := preload("res://preview/frantic_escape/pit.gdshader")
+const Worm := preload("res://Sts2DynamicCardsCode/frantic_escape/sandworm.gd")
+const Runnel := preload("res://Sts2DynamicCards/frantic_escape/pit.gdshader")
 const SAND := Color("ffbb42")
 const STREAMS := [-108.0, -70.0, -24.0, 34.0, 87.0, 114.0]
 const LIGHT := Color("ffe29a")
 
 var worm: Worm
 var bed := ShaderMaterial.new()
-var foreground := Node2D.new()
+var foreground: Node2D
 var phase := 0.0
 var strength := 0.0
 var collapse := 0.0
@@ -17,7 +17,7 @@ var bottom := Vector2.ZERO
 var reach := 0.0
 var elapsed := 1.0
 
-func bind(model: Worm, parent: Control) -> void:
+func bind(model: Worm, parent: CanvasItem) -> void:
   worm = model
   texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
   bed.shader = Runnel
@@ -30,6 +30,7 @@ func bind(model: Worm, parent: Control) -> void:
   add_child(area)
   # The mouth sits below the card. Only the near lip, grains and the very
   # tips of the limbs cross its bottom edge as the card is pulled free.
+  foreground = Node2D.new()
   parent.add_child(foreground)
   foreground.draw.connect(draw_lip)
   foreground.texture_filter = texture_filter
@@ -50,7 +51,7 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool) 
   foreground.visible = visible
   if not visible:
     return
-  foreground.transform = transform
+  foreground.global_transform = global_transform
   radius = Vector2(126 - 11*height, 28 + 7*height) * (1 - 0.68 * collapse)
   bed.set_shader_parameter("phase", time)
   bed.set_shader_parameter("strength", strength)

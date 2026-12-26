@@ -1,7 +1,7 @@
 extends "res://previewCode/shared/single_card.gd"
 
-const Sand := preload("res://previewCode/frantic_escape/sand.gd")
-const Burrow := preload("res://previewCode/frantic_escape/burrow.gd")
+const Sand := preload("res://Sts2DynamicCardsCode/frantic_escape/sand.gd")
+const Burrow := preload("res://Sts2DynamicCardsCode/frantic_escape/burrow.gd")
 const LIFT := 155.0
 const PLAY_AT := 0.78
 var frame := Sand.new()

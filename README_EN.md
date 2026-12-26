@@ -29,8 +29,6 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 
 ## Card animations
 
-**In development · Frantic Escape**　Lift the card to reveal the pit beneath it. The sandworm reaches for the lower edge. Play the card to break free in a burst of sand from the centre. Run `pnpm preview frantic_escape`, press H for the hand view, then 1 and D to see the escape. Available in the [standalone preview](CONTRIBUTING.md#按英文卡牌-id-运行) only.
-
 Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 
 <p align="center">
@@ -73,6 +71,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | [Ascender's Bane](assets/AscendersBane.mp4) | Two wisps drift past each other above the title. At turn end, the card straightens and exhausts in sequence with other Ethereal cards. The wisps curl down the sides, then part as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
+| Frantic Escape | The cost icon sinks into sand at 2 on the Sandpit counter. Teeth appear at 1. Lift the card to reveal the sandworm below your hand. Cancel and its limbs retract, or play to break free in a burst of dust. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |
 | [Burn](assets/Burn.mp4) | Blisters shed sparks as flames rise around the frame and along the bottom of the artwork. At turn end, each Burn in hand flares in sequence. |
 | [Toxic](assets/Toxic.mp4) | Keep it in hand at turn end and bubbles surge across the card, roll up both sides of the frame and burst at the top. Play it and the liquid gathers into a single drop as the frame goes dark. |
