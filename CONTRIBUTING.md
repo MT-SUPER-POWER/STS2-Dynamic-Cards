@@ -48,7 +48,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | --- | --- | --- |
 | `pnpm preview wither` | [wither.tscn](preview/wither.tscn) | ↑ ↓ 调整强化等级，或在卡上点左键增加、右键减少。 |
 | `pnpm preview normality` | [normality.tscn](preview/normality.tscn) | → 增加出牌数，第三张落锁，再按一次回到 0。← 反向切换。 |
-| `pnpm preview regret` | [regret.tscn](preview/regret.tscn) | → 或左键点牌模拟抽牌，← 或右键点牌模拟打出其他牌。手牌数为 1 至 10 张，含悔恨本身。回车重播回合末收紧。 |
+| `pnpm preview regret` | [regret.tscn](preview/regret.tscn) | 鼠标沿卡边移动可牵动黑影。→ 或左键模拟抽牌，← 或右键模拟打出其他牌。滚轮也能调整手牌数（含悔恨，1 至 10 张）。回车演示回合结束，Shift + 回车慢放。 |
 | `pnpm preview ascenders_bane` | [ascenders_bane.tscn](preview/ascenders_bane.tscn) | 移动鼠标观察云海和轻烟的视差。左键点牌或按 ← 重播入手，右键点牌或按 → 模拟虚无消耗。 |
 | `pnpm preview beckon` | [beckon.tscn](preview/beckon.tscn) | 移动鼠标看眼睛追视。左键模拟打出，右键模拟留到回合结束。 |
 | `pnpm preview slimed` | [slimed.tscn](preview/slimed.tscn) | 按住并左右晃动或上下颠动，观察胶滴的惯性和余摆。轻拉松手回弹，拉高松手断丝。 |
@@ -58,6 +58,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 
 - 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。战斗中按原版时机移牌和消耗，只有预览会自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
+- 悔恨在独立预览中模拟弹起、停留与飞向弃牌堆，慢放仅限预览。战斗中沿用原版移动和结算时机。每张牌按自己回合末记下的手牌数收紧，开始结算失血时才撕裂。
 - 空格切换自动和手动演示，V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane 和 Beckon 支持 H 在放大尺寸和手牌尺寸之间切换，始终只显示一张卡。
 - `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在独立预览里用拖动高度模拟出牌。战斗中，黏丝拉到 180 个卡牌局部坐标单位时开始断开，出牌结果仍由游戏决定。虚空预览可手动重播，游戏里每张虚空在抽到时独立触发。直接加入手牌时保持待机。

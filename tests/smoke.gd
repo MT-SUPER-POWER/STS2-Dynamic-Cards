@@ -115,15 +115,20 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer._process(0.5)
       if id == "regret":
         layer.status_triggered()
+        layer._process(Regret.GATHER)
+        assert(layer.effect.lifting and layer.effect.impact == 0.0)
+        layer.regret_strike()
         layer._process(Regret.PEAK)
         var fx = layer.effect
         assert(fx.impact == 1.0 and fx.shadows.is_visible_in_tree())
         if frame_only:
           assert(fx.shadows.get_parent() == fx and fx.shadows.ink.get_shader_parameter("frame_only"))
-          assert(fx.artwork == null and fx.rim != null)
+          assert(fx.artwork == null and fx.rim != null and fx.fragments == null)
         else:
           assert(fx.shadows.get_parent() == layer.surface and fx.shadows.ink.get_shader_parameter("art_only"))
           assert(fx.rim == null and fx.artwork.resource_path.ends_with("/curse/regret.png"))
+          assert(fx.fragments.get_parent() == layer.surface and fx.fragments.spray.get_shader_parameter("art_only"))
+          assert(fx.fragments.is_visible_in_tree() and not fx.fragments.top_level)
       if id == "toxic":
         layer.status_triggered()
         layer._process(Toxic.PEAK)
@@ -176,6 +181,10 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
     card.queue_free()
 
 func check_regret(preview: CardPreview, scene: PackedScene) -> void:
+  assert(Regret.aim_at(Vector2.ZERO).is_zero_approx())
+  assert(Regret.aim_at(Vector2(-150,0)) == Vector2.LEFT)
+  assert(Regret.aim_at(Vector2(0,211)) == Vector2.DOWN)
+  assert(Regret.aim_at(Vector2(0,320)).is_zero_approx())
   var hand := [1]
   var copies := []
   for i in 2:
@@ -189,6 +198,8 @@ func check_regret(preview: CardPreview, scene: PackedScene) -> void:
   var first = copies[0].effect
   var other = copies[1].effect
   assert(first.shadows.mesh == other.shadows.mesh and first.shadows.ink != other.shadows.ink)
+  assert(first.fragments.mesh == other.fragments.mesh and first.fragments.spray != other.fragments.spray)
+  assert(not first.fragments.visible and first.shadows.visible)
   assert(first.tension == 0.0 and first.cards == 1)
   var previous := 0.0
   for size in range(2, 11):
@@ -205,29 +216,74 @@ func check_regret(preview: CardPreview, scene: PackedScene) -> void:
   # The final draw and lift can fit inside a single 50 ms sampling interval.
   hand[0] = 5
   copies[0].status_triggered()
+  copies[0]._process(Regret.GATHER)
+  assert(first.lifting and first.cards == 5 and first.impact == 0.0)
+  assert(not first.fragments.visible and first.withdrawal == 0.0)
+  assert(first.shadows.ink.get_shader_parameter("motion").y == 1.0)
   hand[0] = 0
+  copies[0].regret_strike()
   copies[0]._process(Regret.PEAK)
   assert(first.cards == 5 and first.impact == 1.0 and other.impact == 0.0)
-  var motion: Vector3 = first.shadows.ink.get_shader_parameter("motion")
-  assert(motion.y == 1.0 and motion.z > 8.0)
+  var motion: Vector4 = first.shadows.ink.get_shader_parameter("motion")
+  assert(motion.y == 1.0 and motion.z > 8.0 and motion.w == 1.0)
   assert(first.portrait_fx.get_shader_parameter("motion") == motion)
   assert(first.rim.get_shader_parameter("motion") == motion)
+  assert(first.fragments.visible and first.fragments.top_level and not other.fragments.visible)
+  var origin: Transform2D = first.fragments.global_transform
+  assert(origin.is_equal_approx(first.global_transform))
+  # The grips pull back while the fragments keep flying from the impact
+  # point. They must never rotate or shrink with the departing card.
+  copies[0]._process(0.06)
+  assert(first.withdrawal > 0.0 and first.withdrawal < 1.0)
+  assert(is_equal_approx(first.shadows.ink.get_shader_parameter("withdraw"), first.withdrawal))
+  copies[0]._process(Regret.RELEASE - first.elapsed + .001)
+  assert(first.withdrawal == 1.0 and not first.shadows.visible and first.fragments.visible)
+  copies[0].position += Vector2(120,-75)
+  copies[0].rotation = .63
+  copies[0].scale = Vector2.ONE * .42
+  copies[0]._process(.07)
+  assert(first.fragments.global_transform.is_equal_approx(origin))
+  assert(not first.global_transform.is_equal_approx(origin))
+  assert(not first.shadows.visible and first.fragments.visible)
   copies[1].status_triggered()
+  copies[1]._process(0.01)
+  assert(other.lifting and other.impact == 0.0)
+  copies[1].regret_strike()
   copies[1]._process(Regret.PEAK)
   assert(other.cards == 4) # Fall back to the last hand if the snapshot is unavailable.
   hand[0] = 1
   copies[0].regret_returned()
   copies[0]._process(0.01)
   assert(not first.resolving and first.tension == 0.0 and other.impact == 1.0)
+  assert(not first.fragments.visible and first.shadows.visible and first.withdrawal == 0.0)
   copies[1]._process(Regret.DURATION)
   assert(other.impact == 0.0 and not other.resolving)
+  assert(not other.shadows.visible and not other.fragments.visible)
+  # A cancelled lift never tears. An instant hit may arrive without a lift.
+  copies[0].status_triggered()
+  copies[0]._process(Regret.DURATION)
+  assert(first.impact == 0.0 and not first.resolving)
+  assert(first.shadows.visible and not first.fragments.visible)
+  hand[0] = 6
+  copies[0].regret_strike()
+  copies[0]._process(Regret.PEAK)
+  assert(first.impact == 1.0 and first.cards == 6)
+  copies[0].regret_returned()
+  copies[0].get_parent().get_owner().scale = Vector2.ZERO
+  copies[0]._process(.02)
+  assert(first.reach.is_finite() and first.impact == 0.0)
   var shadow = first.shadows
+  var burst = other.fragments
+  copies[1].regret_strike()
+  copies[1]._process(Regret.PEAK)
+  assert(burst.visible)
   for layer in copies:
     layer.detach()
     assert(not layer.surface.visible and not layer.read_state.is_valid())
     layer.get_parent().get_owner().queue_free()
+  assert(not burst.visible)
   await process_frame
-  assert(not is_instance_valid(shadow))
+  assert(not is_instance_valid(shadow) and not is_instance_valid(burst))
 
 func attach_status(card: Control, scene: PackedScene, kind: String):
   var portrait: TextureRect = card.get_node("%Portrait")
@@ -767,6 +823,16 @@ func check_preview(preview, id: String) -> void:
       assert(preview.card.get_node("%TypeLabel").text == "诅咒")
       assert(preview.card.get_node("%DescriptionLabel").get_parsed_text().contains("手牌数量"))
       assert(preview.cards == 1 and preview.frame.tension == 0.0)
+      var mouse := InputEventMouseMotion.new()
+      mouse.position = preview.get_global_transform_with_canvas() * (preview.card.position + Vector2(146,0) * preview.card.scale)
+      preview._input(mouse)
+      preview._process(.35)
+      assert(preview.frame.reach.x > .9)
+      assert(preview.frame.shadows.ink.get_shader_parameter("reach") == preview.frame.reach)
+      mouse.position = Vector2.ZERO
+      preview._input(mouse)
+      preview._process(.55)
+      assert(preview.frame.reach.length() < .01)
       preview._input(key_event(KEY_LEFT))
       assert(preview.cards == 1)
       click(preview, preview.card.position, true)
@@ -775,9 +841,34 @@ func check_preview(preview, id: String) -> void:
       assert(preview.cards == 3 and preview.frame.tension > 0.0)
       click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
       assert(preview.cards == 2)
+      click(preview, preview.card.position, true, MOUSE_BUTTON_WHEEL_UP)
+      assert(preview.cards == 3)
+      click(preview, preview.card.position, true, MOUSE_BUTTON_WHEEL_DOWN)
+      assert(preview.cards == 2)
+      var home: Transform2D = preview.card.get_transform()
       preview._input(key_event(KEY_ENTER))
-      preview._process(Regret.PEAK)
+      preview._process(Regret.GATHER)
+      assert(preview.frame.lifting and preview.frame.impact == 0.0)
+      preview._process(preview.TO_CENTER - Regret.GATHER + Regret.PEAK)
       assert(preview.frame.impact == 1.0)
+      assert(preview.frame.fragments.global_transform.is_equal_approx(preview.frame.global_transform))
+      preview._process(.38)
+      assert(preview.card.position.x > home.origin.x and preview.card.modulate.a < 1.0)
+      assert(not preview.frame.shadows.visible)
+      preview._process(.4)
+      assert(preview.card.get_transform().is_equal_approx(home) and preview.card.modulate.a == 1.0)
+      assert(preview.frame.shadows.visible and not preview.frame.fragments.visible)
+      var slow := key_event(KEY_ENTER)
+      slow.shift_pressed = true
+      preview._input(slow)
+      preview._process(.6)
+      assert(preview.frame.lifting and preview.slow and preview.frame.impact == 0.0)
+      preview._process(.62)
+      assert(preview.frame.impact == 1.0)
+      preview._process(.16)
+      assert(preview.frame.withdrawal > 0.0 and preview.frame.withdrawal < 1.0)
+      preview._process(.16)
+      assert(not preview.frame.shadows.visible and preview.frame.fragments.visible)
     "beckon":
       click(preview, preview.card.position, true)
       preview._process(0.22)
@@ -792,6 +883,7 @@ func check_preview(preview, id: String) -> void:
   assert(not preview.frame.visible)
   if id == "regret":
     assert(not preview.frame.shadows.is_visible_in_tree())
+    assert(not preview.frame.fragments.visible)
     assert(preview.frame.surface.texture == preview.frame.original)
     assert(preview.frame.surface.material == preview.frame.original_material)
   if id == "toxic":
@@ -808,6 +900,7 @@ func check_preview(preview, id: String) -> void:
   assert(preview.automatic == (id != "toxic") and preview.frame.visible and not preview.hand_size)
   if id == "regret":
     assert(preview.cards == 1 and preview.frame.impact == 0.0 and preview.frame.tension == 0.0)
+    assert(not preview.slow and preview.card.rotation == 0.0 and preview.card.modulate.a == 1.0)
   if id == "slimed":
     assert(not preview.dragging and not preview.snapped)
     assert(preview.frame.tip_lag.is_zero_approx())

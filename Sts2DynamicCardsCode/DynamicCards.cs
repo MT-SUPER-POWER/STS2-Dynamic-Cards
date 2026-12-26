@@ -277,8 +277,9 @@ public static class DynamicCards
   }
 
   // WARNING: v0.115.0 CardModel.OnTurnEndInHandWrapper delegates to the damage
-  // effect. ResolveTurnEndCardEffects has already moved Burn to Play here.
-  // Capture its view before damage can move it again. Recheck pile order on updates.
+  // effect. Burn and Regret are now in Play. Regret winds up at lift-off,
+  // but the shadows only tear when this copy reaches its own damage step.
+  // Capture the view before damage can move it. Recheck pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnTurnEndInHandWrapper))]
   private static class HeldPatch
   {
@@ -287,6 +288,8 @@ public static class DynamicCards
       if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(2, Time.GetTicksMsec()));
       if (__instance is Burn burn && LocalContext.IsMine(burn))
         AttachedFrame(NCard.FindOnTable(burn))?.Call("status_triggered");
+      if (__instance is Regret regret && LocalContext.IsMine(regret))
+        AttachedFrame(NCard.FindOnTable(regret))?.Call("regret_strike");
     }
   }
 }

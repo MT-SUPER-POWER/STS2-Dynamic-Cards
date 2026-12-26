@@ -60,6 +60,8 @@ func detach() -> void:
   hide()
   if effect is AscendersBane:
     effect.cancel_exhaust()
+  if effect is Regret:
+    effect.reset()
   if is_instance_valid(surface):
     surface.hide()
     surface.queue_free()
@@ -72,7 +74,7 @@ func status_triggered() -> void:
   if effect is Regret:
     age = 0.0
     # A draw can land after the last periodic sample, just before turn end.
-    effect.resolve(read_state.call())
+    effect.lift(read_state.call())
     return
   if effect is StatusFrame or effect is AscendersBane:
     age = 0.0
@@ -80,6 +82,11 @@ func status_triggered() -> void:
     # boiling clusters on that same frame, even in instant mode.
     if effect is Toxic:
       effect.present(clock, 0.0, 0.0, -1.0, true)
+
+func regret_strike() -> void:
+  if effect is Regret:
+    age = 0.0
+    effect.strike(read_state.call())
 
 func regret_returned() -> void:
   if effect is Regret:
@@ -159,7 +166,10 @@ func _process(delta: float) -> void:
       state = value
     until_sample = 0.05
   if effect is Regret:
-    effect.pose(clock, delta, state, true)
+    var aim := Vector2.ZERO
+    if not is_zero_approx(global_transform.determinant()):
+      aim = Regret.aim_at(get_local_mouse_position())
+    effect.pose(clock, delta, state, aim, true)
   elif effect is Beckon:
     var aim := ((get_local_mouse_position() - Beckon.EYE) / 123.0).limit_length()
     gaze = gaze.lerp(aim, 1.0 - exp(-delta * 10.5))
