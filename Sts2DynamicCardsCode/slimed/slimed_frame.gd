@@ -15,6 +15,7 @@ const TEAR_RANGE := 80.0
 static var _artwork: Texture2D
 
 var surface: TextureRect
+var show_frame := true
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
@@ -111,11 +112,12 @@ func _limit(lag: Vector2, extent: Vector2) -> Vector2:
 
 func bind(portrait: TextureRect) -> void:
   surface = portrait
-  original = portrait.texture
-  original_material = portrait.material
-  if _artwork == null:
-    _artwork = load("res://images/packed/card_portraits/status/slimed.png")
-  artwork = _artwork
+  if surface:
+    original = portrait.texture
+    original_material = portrait.material
+    if _artwork == null:
+      _artwork = load("res://images/packed/card_portraits/status/slimed.png")
+    artwork = _artwork
   flow.shader = PortraitShader
   gel.shader = GelShader
   material = gel
@@ -203,8 +205,8 @@ func pose(clock: float, delta: float, offset: Vector2, angle: float, age: float,
 func _animate(clock: float, delta: float, offset: Vector2, age: float, snapped: bool, enabled: bool) -> void:
   track(offset, delta)
   var lift := clampf(-offset.y / MAX_PULL.y, 0.0, 1.0)
-  if visible != enabled or (surface.material == flow) != enabled:
-    visible = enabled
+  visible = enabled and show_frame
+  if surface and (surface.material == flow) != enabled:
     surface.texture = artwork if enabled else original
     surface.material = flow if enabled else original_material
   if not enabled:

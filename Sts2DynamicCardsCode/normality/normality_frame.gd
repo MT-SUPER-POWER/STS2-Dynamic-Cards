@@ -12,6 +12,8 @@ var border: TextureRect
 var glow: TextureRect
 var stamp := Sprite2D.new()
 var count := 0
+var show_frame := true
+var show_art := true
 
 func _ready() -> void:
   if _bound_scene == null:
@@ -20,7 +22,9 @@ func _ready() -> void:
   var queen: Control = _bound_scene.instantiate()
   queen.mouse_filter = Control.MOUSE_FILTER_IGNORE
   add_child(queen)
+  queen.visible = show_frame
   var effect := queen.get_child(0)
+  effect.get_node("card_mask/card_vignette").visible = show_art
   border = effect.get_node("card_mask/border")
   glow = effect.get_node("card_mask/card_glow")
   effect.get_node("card_mask/card_vignette").self_modulate = Color("25083b83")
@@ -29,6 +33,7 @@ func _ready() -> void:
   sparks.self_modulate = Color("ffbc64")
   var strands: TextureRect = effect.get_node("vfx_container/main")
   links.shader = LINKS
+  links.set_shader_parameter("frame_only", not show_art)
   strands.material = links
   strands.self_modulate = Color.WHITE
   strands.scale = Vector2.ONE * 1.20
@@ -63,7 +68,7 @@ func pose(time: float, plays: int, age: float) -> void:
   links.set_shader_parameter("catch_amount", progress)
   links.set_shader_parameter("hit", hit)
   links.set_shader_parameter("sealed", sealed)
-  stamp.visible = progress.x > 0.0
+  stamp.visible = show_art and progress.x > 0.0
   if stamp.visible:
     clasp.set_shader_parameter("phase", time)
     clasp.set_shader_parameter("catch_amount", progress)

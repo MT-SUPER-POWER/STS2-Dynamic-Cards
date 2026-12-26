@@ -35,6 +35,7 @@ func run() -> void:
   assert(ProjectSettings.load_resource_pack("res://dist/Sts2DynamicCards/Sts2DynamicCards.pck", true))
   var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
   assert(scene)
+  await check_layers(preview, scene)
   for id in states:
     var card := preview.make_card(preview, id)
     var portrait: TextureRect = card.get_node("%Portrait")
@@ -83,8 +84,42 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: seven packaged frames, play/cancel, repeated draws, burn, dazed, independent copies, pool cleanup and single-card previews")
+  print("PASS: seven packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, dazed, independent copies, pool cleanup and single-card previews")
   quit()
+
+func check_layers(preview: Node, scene: PackedScene) -> void:
+  for id in ["wither", "normality", "beckon", "slimed", "void", "burn", "dazed"]:
+    var card: Control = preview.make_card(preview, id)
+    var portrait: TextureRect = card.get_node("%Portrait")
+    var other := TextureRect.new()
+    portrait.add_child(other)
+    var count := portrait.get_child_count()
+    var texture := portrait.texture
+    var material := portrait.material
+    for frame_only in [true, false]:
+      if id == "wither" and not frame_only:
+        continue
+      var layer = scene.instantiate()
+      card.get_node("%OverlayContainer").add_child(layer)
+      layer.bind_card(id, portrait, func(): return 3, frame_only, not frame_only)
+      layer.set_process(false)
+      layer._process(0.05)
+      layer._process(0.5)
+      if id == "normality":
+        assert(layer.effect.stamp.visible == (not frame_only))
+        assert(layer.effect.border.is_visible_in_tree() == frame_only)
+      elif frame_only:
+        assert(layer.surface == null and layer.effect.visible)
+        assert(portrait.get_child_count() == count)
+      else:
+        assert(layer.surface.get_parent() == portrait and layer.surface.material)
+        assert(not layer.effect.visible and layer.surface.visible)
+      assert(portrait.texture == texture and portrait.material == material)
+      layer.detach()
+      layer.queue_free()
+      await process_frame
+      assert(portrait.get_child_count() == count and other.get_parent() == portrait)
+    card.queue_free()
 
 func attach_status(card: Control, scene: PackedScene, kind: String):
   var portrait: TextureRect = card.get_node("%Portrait")

@@ -4,6 +4,7 @@ render_mode unshaded;
 uniform sampler2D smoke : repeat_enable, filter_linear;
 uniform float phase;
 uniform float surge;
+uniform bool frame_only = false;
 varying vec4 tint;
 
 void vertex() {
@@ -23,7 +24,7 @@ void fragment() {
   // Leave the title, type plaque and rules outside its reach.
   float side = smoothstep(85.,136.,x) * smoothstep(-147.,-96.,p.y);
   float foot = smoothstep(31.,108.,x) * smoothstep(-53.,10.,p.y);
-  float bevel = max(side,foot) * (1. - smoothstep(15.,32.,p.y)) * (1. - smoothstep(140.,157.,x));
+  float bevel = frame_only ? 0. : max(side,foot) * (1. - smoothstep(15.,32.,p.y)) * (1. - smoothstep(140.,157.,x));
   if ((d < -22. && bevel <= 0.) || d > 64.) {
     discard;
   }

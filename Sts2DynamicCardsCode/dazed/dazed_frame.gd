@@ -76,7 +76,7 @@ func _draw() -> void:
   _glow_rad.clear()
   _glow_col.clear()
 
-  for i in FLOCK:
+  for i in (FLOCK if surface else 0):
     var angle := TAU * i / FLOCK + flow
     var color := AQUA if i % 2 == 0 else LILAC
     var pos := orbit(i, angle)

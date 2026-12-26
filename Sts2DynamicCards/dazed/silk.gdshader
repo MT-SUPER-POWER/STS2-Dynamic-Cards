@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+uniform bool frame_only = false;
 uniform float phase;
 uniform float surge;
 uniform float flow;
@@ -39,6 +40,9 @@ void fragment() {
   float arc = atan(p.y * .71,p.x);
   float twist = sin(arc * 4. - flow) * (7. + 4. * surge) + 3. * cos(arc * 7. + phase);
   float ribbon = streamer(p, side, d, twist);
+  if (frame_only) {
+    ribbon = d - 8. - twist;
+  }
   float height = smoothstep(-149.,-132.,p.y);
   float start = smoothstep(46.,112.,x);
   float tail = 1. - smoothstep(165.,221.,p.y) * (1. - smoothstep(8.,126.,x));

@@ -7,6 +7,7 @@ uniform float phase;
 uniform vec3 catch_amount;
 uniform float hit;
 uniform float sealed;
+uniform bool frame_only = false;
 varying vec4 tint;
 void vertex() {
   tint = COLOR;
@@ -14,6 +15,15 @@ void vertex() {
 
 void fragment() {
   vec2 v = UV - 0.5;
+  // Bound's square is 422 units wide at 1.2x. Keep the corner links but
+  // fade them out before they cross the artwork on a replacement portrait.
+  float mask = 1.;
+  if (frame_only) {
+    vec2 local = v * 506.4;
+    float outside = max(abs(local.x) - 123., abs(local.y + 77.) - 96.);
+    mask = smoothstep(0., 12., outside);
+    if (mask <= 0.) discard;
+  }
   vec2 side = vec2(sign(v.x), smoothstep(-0.16, -0.09, v.y) * 2. - 1.);
   vec2 p = abs(v);
   // Pull the two ends feeding this diagonal, then let the other one follow.
@@ -49,5 +59,5 @@ void fragment() {
   float line = smoothstep(0.46, 0.88, strand.a);
   paint = mix(rim * (0.74 + chase + hit), paint, line);
   float a = max(strand.a, high * 0.74);
-  COLOR = vec4(paint, a * (0.85 + tension * 0.12)) * tint;
+  COLOR = vec4(paint, mask * a * (0.85 + tension * 0.12)) * tint;
 }
