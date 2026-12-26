@@ -35,7 +35,8 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
   <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a>
 </p>
 <p align="center">
-  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic bubbles over at turn end and shrinks to a single drop when played" /></a>
+  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic bubbles over at turn end and shrinks to a single drop when played" /></a><br />
+  <b>Toxic · 0.5× speed</b>　① In hand at turn end　② Played manually
 </p>
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="Wither" /></a>

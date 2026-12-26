@@ -35,7 +35,8 @@
   <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="悔恨三档同屏对比，手牌 1 张时拖拽脚踝，2～3 张时拉扯肩腰，4 张及以上时撕裂立绘" /></a>
 </p>
 <p align="center">
-  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="毒素在回合末整牌沸腾，主动打出时收成一滴" /></a>
+  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="毒素在回合末整牌沸腾，主动打出时收成一滴" /></a><br />
+  <b>毒素 · 0.5 倍速</b>　① 回合结束时仍在手中　② 主动打出
 </p>
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎" /></a>
