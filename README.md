@@ -51,7 +51,7 @@
 
 同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 
-[离线战斗录像](demo/)　[黏液提牌断丝](demo/slimed/short-pull.mp4) · [连续抽到两张虚空](demo/void/double-draw.mp4) · [两张灼伤依次爆燃](demo/burn/turn-end.mp4) · [晕眩入手时蓝蝶加速](demo/dazed/hand-entry.mp4)
+[离线战斗录像](demo/)　[黏液提牌断丝](demo/#黏液--slimed) · [连续抽到两张虚空](demo/#虚空--void) · [两张灼伤依次爆燃](demo/#灼伤--burn) · [晕眩入手时蓝蝶加速](demo/#晕眩--dazed)
 
 ---
 

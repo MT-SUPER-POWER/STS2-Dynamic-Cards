@@ -51,7 +51,7 @@ Requires **public-beta** · **v0.115.0** or later.
 
 Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 
-[Offline combat footage](demo/)　[Pulling Slimed](demo/slimed/short-pull.mp4) · [Drawing two Voids](demo/void/double-draw.mp4) · [Two Burns at turn end](demo/burn/turn-end.mp4) · [Dazed entering the hand](demo/dazed/hand-entry.mp4)
+[Offline combat footage](demo/)　[Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
 
 ---
 
