@@ -58,7 +58,7 @@
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
 | [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |
-| [进阶之灾](assets/AscendersBane.mp4)（[未发布](CHANGELOG.md#unreleased)） | 轻烟贴着卡框绕行。消耗时，云烟一圈圈缠住牌面，待牌消失后从正中向外散开。[四倍慢放](assets/AscendersBane-slow.mp4) |
+| [进阶之灾](assets/AscendersBane.mp4)（[未发布](CHANGELOG.md#unreleased)） | 轻烟贴着卡框绕行。消耗时，细烟逐圈叠起，慢慢遮住牌面，再从正中向外散开。[四倍慢放](assets/AscendersBane-slow.mp4) |
 | [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |

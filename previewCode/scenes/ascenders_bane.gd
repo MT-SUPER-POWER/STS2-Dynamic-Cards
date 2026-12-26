@@ -1,9 +1,9 @@
 extends "res://previewCode/shared/single_card.gd"
 
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
-const HOLD := 5.8
+const HOLD := 5.0
 const ANTICIPATION := Bane.Wake.ANTICIPATION
-const REPLAY := ANTICIPATION + Bane.Wake.DURATION + 0.36
+const REPLAY := Bane.Wake.WRAP_TIME + Bane.Wake.DURATION + 0.4
 var frame := Bane.new()
 var age := 0.0
 var exhaust_age := -1.0

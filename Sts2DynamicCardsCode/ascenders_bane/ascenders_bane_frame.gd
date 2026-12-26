@@ -44,7 +44,7 @@ func bind(target: TextureRect) -> void:
     add_child(edge)
 
 func pose(clock: float, gaze: Vector2, age: float, enabled: bool) -> void:
-  visible = enabled and show_frame
+  visible = enabled and show_frame and not is_instance_valid(wake)
   if surface and (surface.material == portrait_fx) != enabled:
     surface.material = portrait_fx if enabled else original_material
     surface.texture = artwork if enabled else original
@@ -62,8 +62,9 @@ func pose(clock: float, gaze: Vector2, age: float, enabled: bool) -> void:
 func begin_exhaust(vfx: Node) -> void:
   if not show_frame or is_instance_valid(wake):
     return
-  wake = Wake.new(rim)
+  wake = Wake.new(rim, surface, SKY_SPEED)
   vfx.add_child(wake)
+  hide()
 
 func cancel_exhaust() -> void:
   if is_instance_valid(wake) and not wake.released:

@@ -37,43 +37,48 @@ void fragment() {
   float x = clamp(p.x / 161.,-1.,1.);
   float around = asin(x) / PI;
   float depth = sqrt(max(0.,1. - x * x));
-  float travel = cover * .27 + .93 * (1. - pow(1. - dissolve,2.5));
-  float pitch = 110.;
-  float turn = (p.y + 21. + 31. * (1. - depth)) / pitch + .76 * around + travel;
-  float flow = around * 306. - travel * 253.;
+  // Six narrow turns fit between the two original wisps. Let neighbouring
+  // strands join them in sequence instead of stretching one thick band.
+  float pitch = 220. / 6.;
+  float travel = cover * 1.72 + .64 * (1. - pow(1. - dissolve,2.5));
+  float turn = (p.y + 21. + 23. * (1. - depth)) / pitch + 1.12 * around + travel;
+  float flow = around * 306. - travel * 112.;
   vec2 wind = vec2(flow,p.y + travel * pitch);
   wind.y += sin(wind.x * .041 + phase) * 14.;
   float billow = facets(wind / vec2(35.,26.));
   float fold = facets((wind + billow * vec2(43.,19.)) / vec2(16.,11.));
   float detail = facets((wind + vec2(fold,billow) * 17.) / vec2(8.,6.));
   float n = .74 * billow + .46 * fold + .21 * detail;
-  float curl = 9. * sin(flow * .046 + phase) + 31. * n;
+  float curl = 6. * sin(flow * .046 + phase) + 16. * n;
   turn += curl / pitch;
   float winding = floor(turn + .5);
   float across = (turn - winding) * pitch;
-  float first = 1. - step(.5,min(abs(winding),abs(winding - 2.)));
-  float start = .088 + (1. - first) * .16 - winding * .043 + .42 * around;
-  float lay = smoothstep(start,start + .43,cover);
-  float fill = smoothstep(.34,.97,cover);
-  float width = 5. + lay * (15. + 15. * fold) + fill * (46. - 45. * opening);
+  float row = mod(winding + 3.,6.) - 3.;
+  float start = .105 * abs(row) + .23 * around + .036 * sin(winding * 2.);
+  float lay = smoothstep(start - .05,start + .23,cover);
+  // Start feeding wisps right away and spread the fill over the whole
+  // sequence so the last few gaps close without a sudden wall of smoke.
+  float fill = mix(cover,smoothstep(.12,1.,cover),.52);
+  float width = 1.1 + lay * (2.7 + 3.3 * fold) + fill * (14. - 13. * opening);
   float edge = width - abs(across);
-  float trail = smoothstep(-8.,3.,edge - 9. * billow);
-  float line = smoothstep(-17.,1.,edge - 13. * sin(flow * .05 + phase));
-  float alpha = (trail * .76 + line * .24) * lay * smoothstep(0.,.22,cover);
-  float wisp = abs(across - 12. * sin(flow * .037 + phase) + 14. * fold + 16.);
-  float thread = (1. - smoothstep(1.,6.,wisp)) * (.52 + .46 * sin(flow * .061 - phase));
-  alpha = max(alpha,.66 * thread * lay);
+  float trail = smoothstep(-3.,1.5,edge - 5. * billow);
+  float line = smoothstep(-7.,2.,edge - 4. * sin(flow * .05 + phase));
+  float alpha = (trail * .71 + line * .29) * (.57 + .43 * cover);
+  float wisp = abs(across - 5. * sin(flow * .037 + phase) + 7. * fold + 6.);
+  float thread = (1. - smoothstep(.6,3.,wisp)) * (.52 + .46 * sin(flow * .061 - phase));
+  alpha = max(alpha,.53 * thread) * lay * smoothstep(0.,.19,cover);
 
   // The overhanging folds shade the turn beneath them. Keep the warm
   // leading edges visible as the wind carries the smoke around the back.
-  float bottom = sin(TAU * turn) * (.59 + .41 * cos(phase * 2. + flow * .044));
+  float bottom = mix(sin(TAU * turn),sin(TAU * turn / 3.),fill * .79);
+  bottom *= .59 + .41 * cos(phase * 2. + flow * .044);
   float light = .265 + .21 * bottom + .83 * n + .16 * fold;
-  light += .19 * exp(-abs(across - min(30.,width * .76)) * .19);
+  light += .19 * exp(-abs(across - min(9.,width * .76)) * .44);
   vec3 color = mix(mist(light),vec3(.97,.6,.37),.33 * thread) * (.81 + .19 * depth);
   float release = smoothstep(.06,.54,dissolve);
   float outer = 1. - smoothstep(-6.,19.,mix(rim,r - 151.,release) - (38. + 44. * release) * n);
   float banner = rounded_box(local - vec2(0.,-165.),vec2(163.,41.),13.);
-  float seal = (1. - smoothstep(1.,10.,min(rim,banner))) * smoothstep(.74,.98,cover);
+  float seal = (1. - smoothstep(1.,10.,min(rim,banner))) * smoothstep(.61,1.,cover);
   alpha = max(alpha * outer, seal * (1. - smoothstep(.06,.23,dissolve)));
 
   // Only a released VFX has a positive dissolve value. Let the background

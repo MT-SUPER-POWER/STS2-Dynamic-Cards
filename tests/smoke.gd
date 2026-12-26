@@ -107,16 +107,6 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
-      if id == "ascenders_bane":
-        var vfx := Control.new()
-        card.get_node("%CardVfxContainer").add_child(vfx)
-        layer.exhaust_from_hand(vfx)
-        if frame_only:
-          assert(layer.effect.rim.get_shader_parameter("frame_only"))
-          assert(layer.effect.wake.material.shader == Bane.Wake.Shroud)
-        else:
-          assert(vfx.get_child_count() == 0)
-        vfx.queue_free()
       if id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
         assert(layer.effect.border.is_visible_in_tree() == frame_only)
@@ -126,6 +116,17 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       else:
         assert(layer.surface.get_parent() == portrait and layer.surface.material)
         assert(not layer.effect.visible and layer.surface.visible)
+      if id == "ascenders_bane":
+        var vfx := Control.new()
+        card.get_node("%CardVfxContainer").add_child(vfx)
+        layer.exhaust_from_hand(vfx)
+        if frame_only:
+          assert(layer.effect.rim.get_shader_parameter("frame_only"))
+          assert(layer.effect.wake.material.shader == Bane.Wake.Shroud)
+          assert(not layer.effect.visible and layer.effect.wake.echo.visible)
+        else:
+          assert(vfx.get_child_count() == 0)
+        vfx.queue_free()
       assert(portrait.texture == texture and portrait.material == material)
       layer.detach()
       layer.queue_free()
@@ -433,6 +434,7 @@ func check_bane(preview: CardPreview, scene: PackedScene) -> void:
   # before the game frees the card. The second card never leaves hand.
   var vfx := Control.new()
   card.get_node("%CardVfxContainer").add_child(vfx)
+  card.rotation = 0.16
   first.exhaust_from_hand(vfx)
   first.exhaust_from_hand(vfx)
   var wake: Bane.Wake = first.effect.wake
@@ -446,14 +448,29 @@ func check_bane(preview: CardPreview, scene: PackedScene) -> void:
   var cover: float = wake.material.get_shader_parameter("cover")
   assert(wake.visible and not wake.released and cover > 0.0 and cover < 1.0)
   wake._process(Bane.Wake.ANTICIPATION - 0.1)
-  assert(wake.material.get_shader_parameter("cover") == 1.0 and not wake.released)
-  # Even a delayed reparent must never open a hole onto a live card.
-  wake._process(0.3)
-  assert(wake.material.get_shader_parameter("dissolve") == 0.0 and not wake.released)
+  var at_transfer: float = wake.material.get_shader_parameter("cover")
+  assert(at_transfer > cover and at_transfer < 0.25 and not wake.released)
+  var echo := wake.echo
+  assert(is_instance_valid(echo) and echo.visible and not first.effect.visible)
+  wake.set_process(false)
   vfx.reparent(preview)
+  await process_frame
+  assert(is_equal_approx(wake.get_global_transform().get_rotation(), card.rotation))
   assert(wake.released and wake.visible and wake.material.get_shader_parameter("dissolve") == 0.0)
+  assert(wake.material.get_shader_parameter("cover") == at_transfer and echo.visible)
+  for part in echo.find_children("*", "Control", true, false):
+    assert(part.get_script() == null and part.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+    assert(part.focus_mode == Control.FOCUS_NONE)
+  assert(echo.get_node("TitleLabel").text == card.get_node("%TitleLabel").text)
+  assert(echo.get_node("DescriptionLabel").text == card.get_node("%DescriptionLabel").text)
   first.detach()
   card.free()
+  wake._process(Bane.Wake.WRAP_TIME * 0.5 - Bane.Wake.ANTICIPATION)
+  assert(is_equal_approx(wake.material.get_shader_parameter("cover"), 0.5))
+  assert(echo.visible and wake.material.get_shader_parameter("dissolve") == 0.0)
+  wake._process(Bane.Wake.WRAP_TIME * 0.5)
+  assert(wake.material.get_shader_parameter("cover") == 1.0)
+  assert(not echo.visible and echo.is_queued_for_deletion())
   wake._process(Bane.Wake.DURATION * 0.5)
   assert(is_equal_approx(wake.material.get_shader_parameter("dissolve"), 0.5))
   assert(not wake.is_queued_for_deletion())
@@ -469,16 +486,26 @@ func check_bane(preview: CardPreview, scene: PackedScene) -> void:
   await process_frame
   await process_frame
   assert(not is_instance_valid(wake) and not is_instance_valid(pending))
+  assert(not is_instance_valid(echo))
   assert(vfx.get_child_count() == 0 and cancelled.get_child_count() == 0)
   # Instant mode can move the quick VFX without an anticipation frame.
   var immediate = attach_status(other, scene, "ascenders_bane")
   immediate.exhaust_from_hand(cancelled)
   var fast: Bane.Wake = immediate.effect.wake
   cancelled.reparent(preview)
-  assert(fast.released and fast.material.get_shader_parameter("cover") == 1.0)
+  assert(fast.released and fast.material.get_shader_parameter("cover") == 0.0)
   assert(fast.material.get_shader_parameter("dissolve") == 0.0)
   immediate.detach()
   cancelled.queue_free()
+  # A delayed transfer must not open a hole onto a live card.
+  var late = attach_status(other, scene, "ascenders_bane")
+  var delayed := Control.new()
+  other.get_node("%CardVfxContainer").add_child(delayed)
+  late.exhaust_from_hand(delayed)
+  late.effect.wake._process(Bane.Wake.WRAP_TIME + 0.3)
+  assert(late.effect.wake.material.get_shader_parameter("cover") == 1.0)
+  assert(late.effect.wake.material.get_shader_parameter("dissolve") == 0.0)
+  late.detach()
   other.queue_free()
   vfx.queue_free()
 

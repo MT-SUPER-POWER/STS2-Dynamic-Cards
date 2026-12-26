@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 新增诅咒牌「进阶之灾」（Ascender's Bane）。卡图里的云海缓缓流动，两缕薄云掠过卡顶。卡牌从手中消耗时，贴框的轻烟一圈圈缠住牌面，待卡牌消失后再从中心向外散开。支持单独开关卡框与卡图，可用 `pnpm preview ascenders_bane` 预览。
+- 新增诅咒牌「进阶之灾」（Ascender's Bane）。卡图里的云海缓缓流动，两缕薄云掠过卡顶。卡牌从手中消耗时，细烟用约 1.2 秒逐圈盖住牌面，再从中心向外散开。动画不延长回合结算。支持单独开关卡框与卡图，可用 `pnpm preview ascenders_bane` 预览。
 - [Steam 创意工坊](workshop/image.gif) 和 [Nexus Mods](nexus/preview.html) 使用五卡动态封面。中英文 README 与 Nexus 页头展示 v0.3.0 的七张牌。新增三组英文动图和说明页预览。
 
 ## v0.3.0
