@@ -32,7 +32,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 
 <p align="center">
-  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic at turn end and when played" /></a>
+  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic bubbles over at turn end and shrinks to a single drop when played" /></a>
 </p>
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="Wither" /></a>
@@ -69,7 +69,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |
 | [Burn](assets/Burn.mp4) | Blisters shed sparks as flames rise around the frame and along the bottom of the artwork. At turn end, each Burn in hand flares in sequence. |
-| [Toxic](assets/Toxic.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Keep it in hand at turn end and bubbles rise and pop as light races around the frame. Play it and the liquid gathers into a single drop as the frame goes dark. |
+| [Toxic](assets/Toxic.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Keep it in hand at turn end and bubbles surge across the card, roll up both sides of the frame and burst at the top. Play it and the liquid gathers into a single drop as the frame goes dark. |
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 
 Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)

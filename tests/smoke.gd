@@ -136,17 +136,21 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
           assert(layer.effect.rim.get_shader_parameter("surge") > 0.99)
           assert(layer.effect.artwork == null)
           assert(layer.effect.foam == null)
+          assert(layer.effect.overflow.is_visible_in_tree())
+          assert(layer.effect.surge_fx.get_shader_parameter("frame_only"))
+          assert(layer.effect.wash.material.get_shader_parameter("frame_only"))
         else:
           assert(layer.surface.material.get_shader_parameter("surge") > 0.99)
           assert(layer.surface.texture.resource_path.ends_with("/toxic.png"))
           assert(layer.effect.foam.get_parent() == layer.surface and layer.effect.foam.is_visible_in_tree())
-          assert(layer.effect.plume.visible)
+          assert(layer.effect.plume.visible and layer.effect.overflow == null)
         layer.toxic_played()
         layer._process(0.12)
         assert(layer.effect.clearing and layer.effect.surge == 0.0)
         if frame_only:
           assert(layer.effect.wake.get_shader_parameter("drain") > 0.4)
           assert(layer.surface == null and layer.effect.plume == null)
+          assert(not layer.effect.overflow.visible and not layer.effect.wash.visible)
         else:
           assert(layer.effect.portrait_fx.get_shader_parameter("drain") > 0.4)
           assert(not layer.effect.plume.visible and not layer.effect.visible)
@@ -529,6 +533,10 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
     if kind == "toxic":
       # The tween callback can arrive after _process. No extra frame of latency.
       assert(active.effect.plume.visible and active.effect.speed > 6.0)
+      assert(active.effect.overflow.is_visible_in_tree() and not idle.effect.overflow.visible)
+      assert(active.effect.surge_fx != idle.effect.surge_fx)
+      assert(active.effect.overflow.multimesh == idle.effect.overflow.multimesh)
+      assert(active.effect.surge_fx.get_shader_parameter("age") == 0.0)
       assert(active.effect.froth.get_shader_parameter("progress") == 0.0)
       assert(active.effect.froth != idle.effect.froth)
       assert(active.effect.foam.multimesh == idle.effect.foam.multimesh)
@@ -566,6 +574,7 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       assert(idle.effect.surge > 0.5 and active.effect.surge > 0.0)
       active._process(fade)
       assert(not active.effect.plume.visible and idle.effect.plume.visible)
+      assert(not active.effect.overflow.visible and idle.effect.overflow.visible)
       assert(active.effect.speed == 1.0 and idle.effect.speed > 6.0)
       active.toxic_played()
       active._process(0.10)
@@ -925,6 +934,7 @@ func check_toxic_preview(p: ToxicPreview) -> void:
   click(p, Vector2.ZERO, false)
   assert(not p.automatic and p.mode == p.Mode.READY and fx.speed == 1.0)
   assert(not fx.plume.visible and fx.foam.multimesh.instance_count == 6)
+  assert(not fx.overflow.visible and fx.overflow.get_parent() == fx)
   assert(fx.plume.multimesh.instance_count == Toxic.VENTS.size() * 4)
   var last_birth: float = fx.froth.get_shader_parameter("last_start")
   assert(last_birth > 0.0 and last_birth < 0.5)
@@ -945,7 +955,14 @@ func check_toxic_preview(p: ToxicPreview) -> void:
     if tick == 6:
       assert(fx.speed > 8.9 and fx.surge > 0.99)
       assert(p.card.position.y < home.y and p.card.scale.x > rest.get_scale().x)
+    # The entire card is covered before the damage cue at ~0.27 s.
+    # The outer bubbles finish first and the portrait settles last.
+    if tick in [0, 15, 24]:
+      assert(fx.overflow.is_visible_in_tree() and fx.wash.is_visible_in_tree())
+      assert(is_equal_approx(fx.surge_fx.get_shader_parameter("age"), p.age))
+      assert(is_equal_approx(fx.wash.material.get_shader_parameter("age"), p.age))
     if tick == 43:
+      assert(not fx.overflow.visible)
       # The last bubbles finish even after emission stops and the rim slows.
       assert(fx.speed > 1.0 and fx.speed < 5.0)
       assert(fx.plume.visible and fx.froth.get_shader_parameter("progress") > last_birth)
@@ -988,6 +1005,7 @@ func check_toxic_preview(p: ToxicPreview) -> void:
     assert(fx.clearing and fx.foam.material == fx.pop and fx.speed == 1.0)
     assert(fx.surge == 0.0 and fx.portrait_fx.get_shader_parameter("drain") > 0.0)
     assert(not fx.plume.visible and fx.wake.get_shader_parameter("heat") == 0.0)
+    assert(not fx.overflow.visible and not fx.wash.visible)
     p._process(0.10)
     # Both currents reach the portrait before the last drop closes.
     var drain: float = fx.wake.get_shader_parameter("drain")
@@ -1008,13 +1026,14 @@ func check_toxic_preview(p: ToxicPreview) -> void:
   assert(fx.speed > 8.9 and fx.plume.visible)
   p._unhandled_key_input(key_event(KEY_V))
   p._process(0.02)
-  assert(not fx.plume.visible and not fx.foam.visible)
+  assert(not fx.plume.visible and not fx.foam.visible and not fx.overflow.visible and not fx.wash.visible)
   p._unhandled_key_input(key_event(KEY_V))
   p._process(0.02)
   assert(fx.plume.visible)
   p._unhandled_key_input(key_event(KEY_LEFT))
   p._process(0.05)
   assert(fx.clearing and not fx.plume.visible and fx.surge == 0.0)
+  assert(not fx.overflow.visible)
   p._process(0.47)
   p._unhandled_key_input(key_event(KEY_R))
   assert(p.mode == p.Mode.READY and p.card.visible and fx.flow_clock == 0.0)

@@ -32,7 +32,7 @@
 点击动图查看高清 MP4，或打开[离线战斗录像](demo/)看实际结算。
 
 <p align="center">
-  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="毒素留手沸腾与打出消耗" /></a>
+  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="毒素在回合末整牌沸腾，主动打出时收成一滴" /></a>
 </p>
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎" /></a>
@@ -69,7 +69,7 @@
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |
 | [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗沿卡框和立绘下缘升起。回合结束时，手中的灼伤逐张爆燃。 |
-| [毒素](assets/Toxic.mp4)（[未发布](CHANGELOG.md#unreleased)） | 回合末留在手中，气泡接连升起、逐颗破裂，沿框的绿光先加快再放缓。主动打出时，毒液向中心收成一滴，卡框熄灭。 |
+| [毒素](assets/Toxic.mp4)（[未发布](CHANGELOG.md#unreleased)） | 回合末留在手中，气泡从牌底涌起，沿两侧卡框翻卷到牌顶，逐颗破裂。主动打出时，毒液向中心收成一滴，卡框熄灭。 |
 | [晕眩](assets/Dazed.mp4) | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
 
 同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
