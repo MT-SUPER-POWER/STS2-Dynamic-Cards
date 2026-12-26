@@ -1,8 +1,16 @@
 [h1]Slay the Spire 2 · Dynamic Cards[/h1]
 
-v0.2.1 adds animated artwork and frames to seven original cards. This standalone mod only changes visuals.
+Animated artwork and frames for seven original cards. This mod only changes visuals and requires no BaseLib.
 
 [b]Game version[/b]  public-beta · v0.115.0 or later
+
+[hr][/hr]
+[h2]v0.3.0 · Card Effects[/h2]
+
+From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynamic Cards → Card Effects[/b]. Hover over a card name to preview it. Changes save automatically.
+
+• [b]Frames only[/b]  In the Global row, keep Frame checked and clear Artwork to keep the game's art or a replacement from another mod.
+• [b]Per card[/b]  Change Frame or Artwork on any card's row to override the global settings. Check Use global to restore them. Wither has frame effects only.
 
 [hr][/hr]
 [h2]Card animations[/h2]

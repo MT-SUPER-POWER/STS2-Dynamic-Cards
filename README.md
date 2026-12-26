@@ -15,7 +15,7 @@
 - **Steam**　[订阅创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404)，启动游戏后在 Mod 管理中启用「动态卡牌」。
 - **手动安装**　从 [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) 下载 ZIP，将 DLL、JSON 和 PCK 解压到游戏目录下的 `mods/Sts2DynamicCards/`。
 
-## 动效设置（开发版）
+## 动效设置
 
 在主菜单打开「设置 → 游戏设置」，向下滚动到「动态卡牌 → 动效设置」。无需 BaseLib。把鼠标移到卡名上即可预览，修改会自动保存。
 
@@ -51,7 +51,7 @@
   <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="晕眩" /></a>
 </p>
 
-| 工坊版 · [v0.2.1](CHANGELOG.md#v021) | 动效 |
+| 卡牌 · [v0.3.0](CHANGELOG.md#v030) | 动效 |
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
 | [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |

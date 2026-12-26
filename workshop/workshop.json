@@ -5,5 +5,5 @@
   "tags": ["Cosmetics", "Cards"],
   "minBranch": "public-beta",
   "maxBranch": "public-beta",
-  "changeNote": "v0.2.1 · 优化全部七张动态卡的渲染性能，大幅降低晕眩、凋萎、呼唤、灼伤等卡牌的绘制开销与多卡并发掉帧。\nOptimized rendering performance across all seven dynamic cards, significantly reducing draw calls and multi-card frame drops (especially Dazed, Wither, Beckon, and Burn).\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.2.1"
+  "changeNote": "v0.3.0 · 新增游戏内动效设置。卡框和卡图可全局或按单卡开关，支持仅卡框模式、即时预览与自动保存。无需 BaseLib。\nConfigure frames and artwork globally or per card in Settings → General → Dynamic Cards. Includes a frames-only option, live previews and autosave. No BaseLib required.\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.3.0"
 }

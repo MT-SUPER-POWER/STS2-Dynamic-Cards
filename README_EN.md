@@ -15,7 +15,7 @@ Requires **public-beta** · **v0.115.0** or later.
 - **Steam**　[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&l=english) and enable Dynamic Cards in the in-game Mod menu.
 - **Manual**　Download the ZIP from [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) and extract the DLL, JSON, and PCK into `mods/Sts2DynamicCards/`.
 
-## Card Effects (development build)
+## Card Effects
 
 From the main menu, open **Settings → General** and scroll down to **Dynamic Cards → Card Effects**. Hover over a card name to preview it. Changes save automatically. No BaseLib required.
 
@@ -51,7 +51,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
   <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="Dazed" /></a>
 </p>
 
-| Workshop · [v0.2.1](CHANGELOG.md#v021) | Animation |
+| Card · [v0.3.0](CHANGELOG.md#v030) | Animation |
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
