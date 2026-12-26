@@ -8,6 +8,7 @@ const Slimed := preload("slimed/slimed_frame.gd")
 const VoidFrame := preload("void/void_frame.gd")
 const StatusFrame := preload("status_frame.gd")
 const Burn := preload("burn/burn_frame.gd")
+const Toxic := preload("toxic/toxic_frame.gd")
 const Dazed := preload("dazed/dazed_frame.gd")
 
 var effect: Node2D
@@ -31,6 +32,7 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
     "slimed": effect = Slimed.new()
     "void": effect = VoidFrame.new()
     "burn": effect = Burn.new()
+    "toxic": effect = Toxic.new()
     "dazed": effect = Dazed.new()
   if effect is Normality:
     effect.show_frame = show_frame
@@ -67,6 +69,10 @@ func card_drawn() -> void:
 func status_triggered() -> void:
   if effect is StatusFrame or effect is AscendersBane:
     age = 0.0
+    # The play-pile tween callback runs after _process. Draw the first
+    # boiling clusters on that same frame, even in instant mode.
+    if effect is Toxic:
+      effect.pose(clock, age, true)
 
 func exhaust_from_hand(vfx: Node) -> void:
   if effect is AscendersBane:

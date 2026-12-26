@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.UI;
@@ -33,7 +34,7 @@ public static class DynamicCards
     }
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -69,6 +70,7 @@ public static class DynamicCards
     Slimed => "slimed",
     VoidCard => "void",
     Burn => "burn",
+    Toxic => "toxic",
     Dazed => "dazed",
     AscendersBane => "ascenders_bane",
     _ => null
@@ -179,6 +181,42 @@ public static class DynamicCards
       if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(1, Time.GetTicksMsec()));
       if (__instance is Slimed && isAutoPlay && !skipCardPileVisuals && LocalContext.IsMine(__instance))
         AttachedFrame(NCard.FindOnTable(__instance))?.Call("finish_play", true);
+    }
+  }
+
+  // v0.115.0: ResolveTurnEndCardEffects schedules every held card up front.
+  // Its wait includes earlier cards. Observe the original tasks without
+  // awaiting or replacing them. Recheck the private signature on updates.
+  private sealed record TurnEndWindow(Task Wait, Task Resolution);
+  private static readonly ConditionalWeakTable<Toxic, TurnEndWindow> ToxicWindows = new();
+
+  [HarmonyPatch(typeof(CombatManager), "ResolveTurnEndCardEffects")]
+  private static class ToxicHeldPatch
+  {
+    private static void Postfix(CardModel card, Task waitTask, Task __result)
+    {
+      if (card is Toxic toxic && LocalContext.IsMine(toxic) && !__result.IsCompleted)
+        ToxicWindows.AddOrUpdate(toxic, new(waitTask, __result));
+    }
+  }
+
+  // v0.115.0: AppendPlayPileLerpTween calls AddToPlayContainer in parallel
+  // with lift-off. OnTurnEndInHandWrapper is ~250 ms later. Ordinary plays
+  // also visit this container, so consume only this model's active window.
+  // Recheck the tween callback and await order if pile animations change.
+  [HarmonyPatch(typeof(NCombatUi), nameof(NCombatUi.AddToPlayContainer))]
+  private static class ToxicLiftPatch
+  {
+    private static void Postfix(NCard card)
+    {
+      if (card.Model is not Toxic toxic || !ToxicWindows.TryGetValue(toxic, out var window)) return;
+      if (window.Resolution.IsCompleted)
+      {
+        ToxicWindows.Remove(toxic);
+        return;
+      }
+      if (window.Wait.IsCompletedSuccessfully && ToxicWindows.Remove(toxic))
+        AttachedFrame(card)?.Call("status_triggered");
     }
   }
 

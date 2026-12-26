@@ -1,12 +1,16 @@
 extends SceneTree
 
 const CardPreview := preload("res://previewCode/shared/card_preview.gd")
+const ToxicPreview := preload("res://previewCode/scenes/toxic.gd")
 const SlimedPreview := preload("res://previewCode/scenes/slimed.gd")
 const VoidPreview := preload("res://previewCode/scenes/void.gd")
 const VoidFrame := VoidPreview.VoidFrame
 const Burn := preload("res://Sts2DynamicCardsCode/burn/burn_frame.gd")
+const Toxic := preload("res://Sts2DynamicCardsCode/toxic/toxic_frame.gd")
 const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
+const CARDS := ["wither", "normality", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed"]
+const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
@@ -21,7 +25,7 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  for id in ["wither", "normality", "ascenders_bane", "beckon", "slimed", "void", "burn", "dazed"]:
+  for id in CARDS:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -86,11 +90,11 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: eight packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, dazed, ascenders_bane, independent copies, pool cleanup and single-card previews")
+  print("PASS: nine packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, independent copies, pool cleanup and single-card previews")
   quit()
 
 func check_layers(preview: Node, scene: PackedScene) -> void:
-  for id in ["wither", "normality", "ascenders_bane", "beckon", "slimed", "void", "burn", "dazed"]:
+  for id in CARDS:
     var card: Control = preview.make_card(preview, id)
     var portrait: TextureRect = card.get_node("%Portrait")
     var other := TextureRect.new()
@@ -107,6 +111,17 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
+      if id == "toxic":
+        layer.status_triggered()
+        layer._process(Toxic.PEAK)
+        if frame_only:
+          assert(layer.effect.rim.get_shader_parameter("surge") > 0.99)
+          assert(layer.effect.artwork == null)
+          assert(layer.effect.foam == null)
+        else:
+          assert(layer.surface.material.get_shader_parameter("surge") > 0.99)
+          assert(layer.surface.texture.resource_path.ends_with("/toxic.png"))
+          assert(layer.effect.foam.get_parent() == layer.surface and layer.effect.foam.is_visible_in_tree())
       if id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
         assert(layer.effect.border.is_visible_in_tree() == frame_only)
@@ -355,17 +370,33 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
   var portrait: TextureRect = card.get_node("%Portrait")
   var texture := portrait.texture
   # Replace the model on both cards before the old surfaces have been freed.
-  for kind in ["burn", "dazed"]:
+  for kind in STATUS_PEAK:
     var active = attach_status(card, scene, kind)
     var idle = attach_status(other, scene, kind)
-    var peak := Burn.PEAK if kind == "burn" else Dazed.DURATION * 0.5
+    var peak: float = STATUS_PEAK[kind]
     assert(active.effect.artwork.resource_path.ends_with("/%s.png" % kind))
     assert(active.effect.surge == 0.0 and active.effect.rim != idle.effect.rim)
     assert(active.effect.get_child(0).mouse_filter == Control.MOUSE_FILTER_IGNORE)
     active.card_drawn()
     active._process(peak)
     assert(active.effect.surge == 0.0)
+    if kind == "toxic":
+      # Playing Toxic for one energy, or cancelling a drag, must never boil it.
+      active.begin_drag()
+      active.finish_play(false)
+      active._process(peak)
+      assert(active.effect.surge == 0.0)
+      active.finish_play(true)
+      active._process(peak)
+      assert(active.effect.surge == 0.0)
     active.status_triggered()
+    if kind == "toxic":
+      # The tween callback can arrive after _process. No extra frame of latency.
+      assert(active.effect.bubbles.get_shader_parameter("surge") > 0.7)
+      assert(active.effect.bubbles.get_shader_parameter("elapsed") == 0.0)
+      assert(active.effect.foam.multimesh == idle.effect.foam.multimesh)
+      assert(active.effect.bubbles != idle.effect.bubbles)
+      assert(idle.effect.bubbles.get_shader_parameter("surge") == 0.0)
     active._process(peak)
     idle._process(peak)
     assert(active.effect.surge > 0.99 and idle.effect.surge == 0.0)
@@ -383,6 +414,20 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       assert(burn.beats.x > beats.x and burn.beats.y > beats.y)
       assert(burn.portrait_fx.get_shader_parameter("beats") == burn.beats)
       assert(idle.effect.rim.get_shader_parameter("surge") == 0.0)
+    elif kind == "toxic":
+      for shader in [active.effect.portrait_fx, active.effect.rim, active.effect.bubbles]:
+        assert(is_equal_approx(shader.get_shader_parameter("phase"), active.clock))
+      # The second copy can pop while the first is still cooling down.
+      var fade := (Toxic.DURATION - peak) * 0.5
+      active._process(fade)
+      idle.status_triggered()
+      idle._process(1.0 / 60.0)
+      assert(idle.effect.surge > 0.5 and active.effect.surge > 0.0)
+      active._process(fade)
+      for shader in [active.effect.portrait_fx, active.effect.rim, active.effect.bubbles]:
+        assert(shader.get_shader_parameter("surge") == 0.0)
+      for shader in [idle.effect.portrait_fx, idle.effect.rim, idle.effect.bubbles]:
+        assert(shader.get_shader_parameter("surge") > 0.5)
     elif kind == "dazed":
       assert(is_equal_approx(active.effect.turn, PI))
       # The helmet and the arcs crossing the bevel share motion even at peak tilt.
@@ -531,7 +576,7 @@ func check_preview(preview, id: String) -> void:
   assert(preview.get_window().title.contains("(%s)" % id))
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
-  assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed"]))
+  assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic"]))
   var rarity := "curse" if id in ["normality", "ascenders_bane"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
@@ -577,11 +622,13 @@ func check_preview(preview, id: String) -> void:
       check_drag(preview)
     "void":
       check_void_draw(preview)
+    "toxic":
+      check_toxic_preview(preview)
     "burn", "dazed":
       var text: String = preview.card.get_node("%DescriptionLabel").text
       assert(text.contains(preview.keywords["UNPLAYABLE.title"]) and not text.contains("{"))
       assert(text.contains("2") if id == "burn" else text.contains(preview.keywords["ETHEREAL.title"]))
-      var peak := Burn.PEAK if id == "burn" else Dazed.DURATION * 0.5
+      var peak: float = STATUS_PEAK[id]
       assert(preview.frame.surge == 0.0)
       preview._process(2.0 + peak)
       assert(preview.frame.surge > 0.99)
@@ -619,25 +666,147 @@ func check_preview(preview, id: String) -> void:
   preview._unhandled_key_input(key_event(KEY_V))
   preview._process(0.02)
   assert(not preview.frame.visible)
-  if id in ["slimed", "void", "beckon", "burn", "dazed", "ascenders_bane"]:
+  if id == "toxic":
+    assert(not preview.frame.foam.visible)
+  if id in ["slimed", "void", "beckon", "burn", "toxic", "dazed", "ascenders_bane"]:
     assert(preview.frame.surface.texture == preview.frame.original)
-  if id in ["slimed", "void", "burn", "dazed", "ascenders_bane"]:
+  if id in ["slimed", "void", "burn", "toxic", "dazed", "ascenders_bane"]:
     assert(preview.frame.surface.material == preview.frame.original_material)
   else:
     assert(preview.card.scale.x < 1.0)
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   preview._unhandled_key_input(key_event(KEY_R))
   preview._process(0.02)
-  assert(preview.automatic and preview.frame.visible and not preview.hand_size)
+  assert(preview.automatic == (id != "toxic") and preview.frame.visible and not preview.hand_size)
   if id == "slimed":
     assert(not preview.dragging and not preview.snapped)
     assert(preview.frame.tip_lag.is_zero_approx())
   elif id == "void":
     assert(preview.draw_age < 0.0)
-  elif id in ["burn", "dazed"]:
+  elif id in STATUS_PEAK:
     assert(preview.frame.surge == 0.0)
   elif id == "wither":
     assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
+
+func check_toxic_preview(p: ToxicPreview) -> void:
+  var text: String = p.card.get_node("%DescriptionLabel").text
+  assert(p.card.get_node("%EnergyLabel").text == "1")
+  assert(text.contains("5") and text.contains(p.keywords["EXHAUST.title"]))
+  assert(not text.contains("{") and not text.contains(p.keywords["UNPLAYABLE.title"]))
+  var home := p.card.position
+  var rest := p.card.get_transform()
+  var fx := p.frame
+  var high := home - Vector2(0, p.PLAY_DISTANCE + 12.0)
+  p._process(6.0)
+  click(p, Vector2.ZERO, true)
+  click(p, Vector2.ZERO, false)
+  assert(not p.automatic and p.mode == p.Mode.READY and fx.speed == 1.0)
+  assert(not fx.plume.visible and fx.plume.multimesh == fx.foam.multimesh)
+  var last_birth: float = fx.froth.get_shader_parameter("last_start")
+  assert(last_birth > 0.0 and last_birth < 0.5)
+  click(p, home, true)
+  p._process(0.06)
+  assert(not p.guide.visible and fx.surge == 0.0)
+  click(p, home + Vector2(3, 2), false)
+  assert(p.mode == p.Mode.BOIL)
+  var phase := fx.flow_clock
+  for tick in 56:
+    p._process(1.0 / 60.0)
+    assert(fx.flow_clock > phase)
+    assert(is_equal_approx(fx.rim.get_shader_parameter("phase"), fx.flow_clock))
+    if tick == 0:
+      assert(fx.speed > 6.0 and fx.surge > 0.7)
+      assert(fx.plume.is_visible_in_tree() and fx.bubbles.get_shader_parameter("surge") == 0.0)
+      assert(fx.froth.get_shader_parameter("progress") < last_birth)
+    if tick == 6:
+      assert(fx.speed > 8.9 and fx.surge > 0.99)
+      assert(p.card.position.y < home.y and p.card.scale.x > rest.get_scale().x)
+    if tick == 43:
+      # The last bubbles finish even after emission stops and the rim slows.
+      assert(fx.speed > 1.0 and fx.speed < 5.0)
+      assert(fx.plume.visible and fx.froth.get_shader_parameter("progress") > last_birth)
+    phase = fx.flow_clock
+  assert(fx.speed == 1.0 and fx.surge == 0.0 and p.mode == p.Mode.READY)
+  assert(not fx.plume.visible and fx.foam.visible)
+  assert(p.card.get_transform().is_equal_approx(rest))
+  # Pull short, return from above the line, cancel, and lose focus.
+  for reason in ["short", "back", "right", "focus", "held"]:
+    click(p, home, true)
+    if reason == "held":
+      p._process(p.TAP_TIME + 0.1)
+    elif reason == "short":
+      drag(p, home - Vector2(0, 44), 0.1)
+    else:
+      drag(p, high, 0.1)
+      assert(p.guide.visible and p.card.position.is_equal_approx(high))
+      if reason == "back":
+        drag(p, home, 0.1)
+      elif reason == "right":
+        click(p, high, true, MOUSE_BUTTON_RIGHT)
+      else:
+        assert(p.get_window().focus_exited.is_connected(p.cancel_drag))
+        p.cancel_drag()
+    click(p, p.card.position, false)
+    assert(p.mode == p.Mode.RETURN)
+    p._process(0.20)
+    assert(p.mode == p.Mode.READY and p.card.position.is_equal_approx(home))
+    assert(fx.surge == 0.0 and not fx.clearing)
+  for by_key in [false, true]:
+    if by_key:
+      p._unhandled_key_input(key_event(KEY_LEFT))
+    else:
+      click(p, home, true)
+      drag(p, home - Vector2(0, 320), 0.1)
+      assert(is_equal_approx(p.card.position.y, home.y - p.MAX_LIFT))
+      click(p, home - Vector2(0, 320), false)
+    p._process(0.05)
+    assert(p.mode == p.Mode.PLAY and not p.guide.visible)
+    assert(fx.clearing and fx.foam.material == fx.pop and fx.speed == 1.0)
+    assert(fx.surge == 0.0 and fx.portrait_fx.get_shader_parameter("drain") > 0.0)
+    assert(not fx.plume.visible and fx.wake.get_shader_parameter("heat") == 0.0)
+    p._process(0.10)
+    # Both currents reach the portrait before the last drop closes.
+    var drain: float = fx.wake.get_shader_parameter("drain")
+    assert(is_equal_approx(drain, fx.portrait_fx.get_shader_parameter("drain")))
+    assert(drain > 0.5 and drain < 1.0 and fx.edge.modulate.a == 0.0)
+    p._process(0.12)
+    assert(not fx.foam.visible and fx.modulate.a == 0.0 and fx.surge == 0.0)
+    assert(fx.wake.get_shader_parameter("drain") == 1.0)
+    p._process(0.27)
+    assert(not p.card.visible)
+    p._process(p.RETRY)
+    assert(p.card.visible and p.card.modulate == Color.WHITE and p.mode == p.Mode.READY)
+    assert(fx.modulate.a == 1.0 and fx.foam.visible and fx.foam.material == fx.bubbles)
+    assert(not fx.clearing and p.card.get_transform().is_equal_approx(rest))
+    assert(fx.edge.modulate.a == 1.0 and fx.wake.get_shader_parameter("drain") == 0.0)
+  p._unhandled_key_input(key_event(KEY_RIGHT))
+  p._process(Toxic.PEAK)
+  assert(fx.speed > 8.9 and fx.plume.visible)
+  p._unhandled_key_input(key_event(KEY_V))
+  p._process(0.02)
+  assert(not fx.plume.visible and not fx.foam.visible)
+  p._unhandled_key_input(key_event(KEY_V))
+  p._process(0.02)
+  assert(fx.plume.visible)
+  p._unhandled_key_input(key_event(KEY_LEFT))
+  p._process(0.05)
+  assert(fx.clearing and not fx.plume.visible and fx.surge == 0.0)
+  p._process(0.47)
+  p._unhandled_key_input(key_event(KEY_R))
+  assert(p.mode == p.Mode.READY and p.card.visible and fx.flow_clock == 0.0)
+  assert(not fx.clearing and not p.automatic and fx.speed == 1.0)
+  p._unhandled_key_input(key_event(KEY_SPACE))
+  p._process(1.5)
+  assert(p.automatic and p.mode == p.Mode.BOIL)
+  p._process(1.0)
+  p._process(1.5)
+  assert(p.mode == p.Mode.PLAY)
+  p._unhandled_key_input(key_event(KEY_R))
+  click(p, home, true)
+  drag(p, high, 0.05)
+  p._unhandled_key_input(key_event(KEY_R))
+  click(p, high, false)
+  assert(p.mode == p.Mode.READY and not p.automatic and p.card.position.is_equal_approx(home))
 
 func check_void_draw(preview: VoidPreview) -> void:
   var abyss := preview.frame
@@ -673,8 +842,9 @@ func check_void_draw(preview: VoidPreview) -> void:
   preview._process(0.5)
   assert(abyss.pull > 0.0 and abyss.flash == 0.0)
 
-func drag(preview: SlimedPreview, point: Vector2, delta: float) -> void:
+func drag(preview, point: Vector2, delta: float) -> void:
   var motion := InputEventMouseMotion.new()
+  motion.button_mask = MOUSE_BUTTON_MASK_LEFT
   motion.position = preview.get_global_transform_with_canvas() * point
   preview._input(motion)
   preview._process(delta)

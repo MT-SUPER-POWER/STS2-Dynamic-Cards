@@ -66,7 +66,7 @@ func make_card(parent: Control, id: String) -> Control:
   type.add_theme_font_override("font", assets.regular)
   type.text = "诅咒" if is_curse else "状态"
   var cost: TextureRect = card.get_node("%EnergyIcon")
-  cost.visible = id in ["slimed", "beckon"]
+  cost.visible = id in ["slimed", "beckon", "toxic"]
   cost.texture = load("res://images/atlases/ui_atlas.sprites/card/energy_colorless.tres")
   card.get_node("%EnergyLabel").add_theme_color_override("font_color", Color("fff6e2"))
   card.get_node("%EnergyLabel").add_theme_color_override("font_outline_color", Color("5c5440"))
@@ -84,6 +84,9 @@ func make_card(parent: Control, id: String) -> Control:
   elif id == "burn":
     var damage: String = strings["BURN.description"].replace("{Damage:diff()}", "2")
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + damage)
+  elif id == "toxic":
+    var damage: String = strings["TOXIC.description"].replace("{Damage:diff()}", "5")
+    set_text(card, damage + "\n[gold]" + keywords["EXHAUST.title"] + "。[/gold]")
   elif id == "dazed":
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。\n" + keywords["ETHEREAL.title"] + "。[/gold]")
   elif id == "void":

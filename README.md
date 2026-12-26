@@ -29,6 +29,8 @@
 
 ## 卡牌动效
 
+**毒素交互预览**　运行 `pnpm preview toxic`。点牌看气泡接连升起、逐颗破裂。上拖过线松手，毒液会收成最后一滴。两种[演示](CONTRIBUTING.md#按英文卡牌-id-运行)仅在独立预览中生效。
+
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎" /></a>
 </p>
@@ -63,6 +65,7 @@
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |
 | [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗沿卡框和立绘下缘升起。回合结束时，手中的灼伤逐张爆燃。 |
+| 毒素（[未发布](CHANGELOG.md#unreleased)） | 平时偶有小泡升起。回合末从手中弹出时，标志周围的毒液翻滚冒泡，沿卡框流动的绿光随之亮起。 |
 | [晕眩](assets/Dazed.mp4) | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
 
 同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)

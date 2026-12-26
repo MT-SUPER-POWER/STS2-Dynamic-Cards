@@ -73,7 +73,8 @@ internal partial class CardSettingsScreen : NSubmenu
   private readonly CardModel[] cards = [
     ModelDb.Card<Wither>(), ModelDb.Card<Normality>(), ModelDb.Card<Beckon>(),
     ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(),
-    ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>()
+    ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>(),
+    ModelDb.Card<Toxic>()
   ];
   private readonly List<Action> refresh = new();
   private Control content = null!;
