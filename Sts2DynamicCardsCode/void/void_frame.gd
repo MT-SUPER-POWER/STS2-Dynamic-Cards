@@ -21,6 +21,7 @@ const SHALE := [
 static var _artwork: Texture2D
 
 var surface: TextureRect
+var show_frame := true
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
@@ -38,11 +39,12 @@ var _proj_verts := PackedVector3Array()
 
 func bind(portrait: TextureRect) -> void:
   surface = portrait
-  original = surface.texture
-  original_material = surface.material
-  if _artwork == null:
-    _artwork = load("res://images/packed/card_portraits/status/void.png")
-  artwork = _artwork
+  if surface:
+    original = surface.texture
+    original_material = surface.material
+    if _artwork == null:
+      _artwork = load("res://images/packed/card_portraits/status/void.png")
+    artwork = _artwork
   _proj_pts.resize(SHALE.size())
   _proj_verts.resize(SHALE.size())
   vortex.shader = Vortex
@@ -56,8 +58,8 @@ func bind(portrait: TextureRect) -> void:
   add_child(current)
 
 func pose(clock: float, age: float, enabled: bool) -> void:
-  if visible != enabled or (surface.material == vortex) != enabled:
-    visible = enabled
+  visible = enabled and show_frame
+  if surface and (surface.material == vortex) != enabled:
     surface.material = vortex if enabled else original_material
     surface.texture = artwork if enabled else original
   if not enabled:
@@ -70,6 +72,8 @@ func pose(clock: float, age: float, enabled: bool) -> void:
   vortex.set_shader_parameter("phase", clock)
   vortex.set_shader_parameter("pull", pull)
   vortex.set_shader_parameter("flash", flash)
+  if not show_frame:
+    return
   rim.set_shader_parameter("phase", clock)
   rim.set_shader_parameter("pull", pull)
   rim.set_shader_parameter("flash", flash)
@@ -95,6 +99,8 @@ func shard_position(i: int, progress: float) -> Vector2:
   var start := i * TAU / SHARDS + origin * 0.23 + 0.105 * sin(i * 4.6 + origin * 0.55)
   var sweep := TAU * progress
   var outer := _rim_point(i, start + sweep, time)
+  if not surface:
+    return outer
   # Stay on the rim until the next side of the portrait. Finish the same
   # revolution inside the funnel, never crossing the title or rules text.
   var left := 0.85 + fposmod(PI + 0.27 - start - 0.85, TAU)
