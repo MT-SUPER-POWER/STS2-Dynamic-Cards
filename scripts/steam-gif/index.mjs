@@ -34,11 +34,15 @@ export function stabilize(rgb, stride) {
 }
 
 function encode(source, width, height, fps) {
-  const stride = width * height * 3;
   const frames = run('ffmpeg', [
     '-xerror', '-i', source, '-map', '0:v:0', '-vf', `fps=${fps},scale=${width}:${height}:flags=lanczos`,
     '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1',
   ]);
+  return encodeFrames(frames, width, height, fps);
+}
+
+export function encodeFrames(frames, width, height, fps) {
+  const stride = width * height * 3;
   if (frames.length < 2 * stride || frames.length % stride) throw new Error('Expected at least two complete frames.');
   stabilize(frames, stride);
   // Sample the palette across the clip, then apply it to every frame.

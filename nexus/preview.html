@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STS2 Dynamic Cards · Nexus Mods preview</title>
+<style>
+  * { box-sizing: border-box; color-scheme: dark }
+  body { margin: 0; background: #131316; color: #eeeef1; font: 16px/1.5 "Segoe UI", sans-serif }
+  main { max-width: 1300px; margin: auto; background: #29292d }
+  a { color: #f2a755; text-underline-offset: 3px }
+  header { aspect-ratio: 1300/372; display: flex; flex-direction: column; justify-content: end;
+    padding: 0 2% 6%; background: linear-gradient(transparent 35%, #03030640 52%, #030306f5 97%), url(header.png) center / cover }
+  small { text-shadow: 0 1px 4px black }
+  h1 { font-size: clamp(23px, 3.7vw, 44px); margin: 0; font-weight: 550; line-height: 1.25 }
+  nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2%; background: #1d1d21; padding: 1.2% }
+  button { font: inherit; color: inherit; cursor: pointer; background: transparent; border: 0; padding: 0 }
+  nav button { border-radius: 4px; overflow: hidden }
+  button:hover, button:focus-visible { outline: 2px solid #f6a94f; outline-offset: 2px }
+  img { max-width: 100%; display: block }
+  nav img { width: 100%; aspect-ratio: 16/9 }
+  section { padding: 32px 20px; max-width: 1060px; margin: auto }
+  h2 { font-size: 27px; font-weight: 500; margin: 0 }
+  p { margin: 10px 0 22px }
+  article { max-width: 768px; margin: 30px auto }
+  article img { margin: 0 auto 12px; border-radius: 4px }
+  article div { margin: 0 0 30px }
+  article strong { color: #fff }
+  article h3 { font-size: 20px; margin: 0 0 8px }
+  details { border-top: 1px solid #4d4d51; padding: 18px 0; color: #d4d4db }
+  summary { cursor: pointer; color: #f2a755 }
+  textarea, input { display: block; color: inherit; background: #17171a; border: 1px solid #666;
+    width: 100%; padding: 9px; margin: 8px 0 14px }
+  dialog { color: white; background: #17171a; padding: 0; border: 0; max-width: 94vw }
+  dialog::backdrop { background: #06060ad9 }
+  dialog img { max-height: 80vh; object-fit: contain }
+  form { display: flex; justify-content: space-between; padding: 12px; gap: 16px }
+  @media (max-width: 680px) {
+    header { padding-bottom: 2%; aspect-ratio: auto; height: 36vw; background-size: 100% 100%, 100% auto;
+      background-position: center, center top; background-repeat: no-repeat; background-color: #07070a }
+    small { display: none }
+    nav { overflow-x: auto; grid-template-columns: repeat(5, 40%); padding: 9px; gap: 8px;
+      scrollbar-width: thin; scrollbar-color: #63636b #1d1d21 }
+    section { padding: 22px 16px }
+    h2 { font-size: 23px }
+  }
+</style>
+<main>
+  <header>
+    <small>Slay The Spire II　 /　 Mods　 /　 Miscellaneous</small>
+    <h1>STS2 Dynamic Cards</h1>
+  </header>
+  <nav aria-label="Image gallery">
+    <button><img src="01-cover.gif" alt="Slimed, Dazed, Beckon, Burn and Normality"></button>
+    <button><img src="02-Burn-Dazed.gif" alt="Burn and Dazed"></button>
+    <button><img src="03-Slimed-Void.gif" alt="Slimed and Void"></button>
+    <button><img src="04-Wither-Beckon-Normality.gif" alt="Wither, Beckon and Normality"></button>
+    <button><img src="../workshop/asset/CardEffects-en.png" alt="Card Effects settings"></button>
+  </nav>
+  <section>
+    <h2>About this mod</h2>
+    <p id="short">Watch Normality lock on your third play and Slimed stretch as you lift it. Seven cards react to combat. Toggle frames and artwork separately for each card. Visual only. No dependencies.</p>
+    <article></article>
+    <details lang="zh-CN">
+      <summary>本地预览 · 查看 Nexus 简介和 BBCode</summary>
+      <p>页头用 header.png，图库按上方顺序排列。正文默认使用 Nexus 图库中已发布的三张动图。重新上传后，可在下方填入新原图地址，BBCode 会同步更新。</p>
+      <div id="links"></div>
+      <label>Short description<textarea id="summary" readonly rows="3"></textarea></label>
+      <label>Full description · View source<textarea id="source" readonly rows="14"></textarea></label>
+    </details>
+  </section>
+</main>
+<dialog aria-label="Image preview">
+  <img alt="">
+  <form method="dialog"><span></span><button>Close ×</button></form>
+</dialog>
+<script type="text/plain" id="description">
+[center][img]02-Burn-Dazed.gif[/img][/center]
+At the end of your turn, each [b]Burn[/b] in your hand flares in sequence. When [b]Dazed[/b] enters your hand, the butterflies speed up for one lap around the helmet.
+
+[center][img]03-Slimed-Void.gif[/img][/center]
+Give [b]Slimed[/b] a gentle tug and the strands spring back. Lift it higher and they snap. Draw [b]Void[/b] and shards spiral into the card just before the centre flashes red.
+
+[center][img]04-Wither-Beckon-Normality.gif[/img][/center]
+[b]Wither[/b] reveals bone at +1 and grows claws at +2. [b]Beckon[/b] follows your cursor, then closes its eye when played or draws in wisps at turn end. [b]Normality[/b] tightens a chain on each of your first two plays and locks on the third.
+
+[size=4][b]Choose your effects[/b][/size]
+Open [b]Settings → General → Dynamic Cards → Card Effects[/b] from the main menu. Hover over a card name to preview it. Changes save automatically.
+
+To keep the original art or use another art mod, leave [b]Frame[/b] on and turn [b]Artwork[/b] off in the Global row. Adjust any card separately or check [b]Use global[/b] to reset it. Wither has frame effects only.
+
+[url=https://staticdelivery.nexusmods.com/mods/8916/images/1734/1734-1798269744-1421674563.png]View the settings screen[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/tree/main/demo]Watch combat footage[/url]
+
+[size=4][b]Installation[/b][/size]
+Requires [b]public-beta v0.115.0 or later[/b]. No BaseLib required. If you already subscribe on Steam Workshop, skip the manual install.
+
+1. Download the latest main file from [url=https://www.nexusmods.com/slaythespire2/mods/1734?tab=files]Files[/url].
+2. Extract [b]Sts2DynamicCards.dll[/b], [b]Sts2DynamicCards.json[/b] and [b]Sts2DynamicCards.pck[/b] into [b]mods/Sts2DynamicCards/[/b] inside the game folder.
+3. Launch the game and enable [b]Dynamic Cards[/b] in the Mods menu.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&l=english]Steam Workshop[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]Source code[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]Report an issue[/url]
+</script>
+<script>
+  const dialog = document.querySelector('dialog');
+  const gallery = [...document.querySelectorAll('nav img')];
+  for (const image of gallery) {
+    image.parentNode.onclick = () => {
+      dialog.querySelector('img').src = image.src;
+      dialog.querySelector('img').alt = dialog.querySelector('span').textContent = image.alt;
+      dialog.showModal();
+    };
+  }
+  dialog.onclick = event => { if (event.target === dialog) dialog.close() };
+
+  // Render only the fixed BBCode above. Edited URLs go to the plain text export only.
+  const text = document.querySelector('#description').textContent.trim();
+  const format = block => block
+    .replace(/\[center\]\[img\](.*?)\[\/img\]\[\/center\]\n/g, (_, file) =>
+      gallery.find(image => image.getAttribute('src') === file).outerHTML)
+    .replace(/\[size=4\](.*?)\[\/size\]\n/g, '<h3>$1</h3>')
+    .replace(/\[b\](.*?)\[\/b\]/g, '<strong>$1</strong>')
+    .replace(/\[url=(.*?)\](.*?)\[\/url\]/g, '<a href="$1">$2</a>')
+    .replaceAll('\n', '<br>');
+  document.querySelector('article').innerHTML = text.split('\n\n').map(block => '<div>' + format(block) + '</div>').join('');
+  document.querySelector('#summary').value = document.querySelector('#short').textContent;
+  const published = {
+    '02-Burn-Dazed.gif': 'https://staticdelivery.nexusmods.com/mods/8916/images/1734/1734-1798269703-918538224.gif',
+    '03-Slimed-Void.gif': 'https://staticdelivery.nexusmods.com/mods/8916/images/1734/1734-1798269707-1311397196.gif',
+    '04-Wither-Beckon-Normality.gif': 'https://staticdelivery.nexusmods.com/mods/8916/images/1734/1734-1798269708-800794880.gif',
+  };
+  const inputs = gallery.slice(1, 4).map(image => {
+    const label = document.createElement('label');
+    label.textContent = image.alt;
+    const input = document.createElement('input');
+    input.type = 'url';
+    input.name = image.getAttribute('src');
+    input.placeholder = published[input.name];
+    label.append(input);
+    document.querySelector('#links').append(label);
+    return input;
+  });
+  function update() {
+    let source = text;
+    for (const input of inputs) source = source.replace(input.name, () => input.value.trim() || input.placeholder);
+    document.querySelector('#source').value = source;
+  }
+  document.querySelector('#links').oninput = update;
+  update();
+</script>
+</html>

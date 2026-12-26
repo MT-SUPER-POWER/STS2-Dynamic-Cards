@@ -31,13 +31,14 @@
 <main>
   <header><h1>动态卡牌 · STS2 Dynamic Cards</h1>工坊预览　/　本地查看</header>
   <article>
-    <img id="stage" alt="凋萎" src="asset/Wither.gif">
+    <img id="stage" alt="五卡动态封面" src="image.gif">
     <nav aria-label="选择动图或截图"></nav>
   </article>
-  <footer><span aria-live="polite"></span><a href="asset/Wither.gif" target="_blank">查看原图 ↗</a></footer>
+  <footer><span aria-live="polite"></span><a href="image.gif" target="_blank">查看原图 ↗</a></footer>
 </main>
 <script>
   const previews = [
+    ['image.gif', '五卡动态封面'],
     ['Wither.gif', '凋萎'], ['Normality.gif', '凡庸'], ['Beckon.gif', '呼唤'],
     ['Slimed.gif', '黏液'], ['Void.gif', '虚空'], ['Burn.gif', '灼伤'],
     ['Dazed.gif', '晕眩'],
@@ -47,17 +48,18 @@
   ];
   const stage = document.querySelector('#stage');
   const nav = document.querySelector('nav');
+  const path = file => file === 'image.gif' ? file : 'asset/' + file;
   function show(index) {
     const [file, title] = previews[index];
     stage.alt = title;
-    stage.src = document.querySelector('a').href = `asset/${file}`;
+    stage.src = document.querySelector('a').href = path(file);
     document.querySelector('footer span').textContent = `${index + 1} / ${previews.length}　${title}　·　${file}`;
     Array.from(nav.children).forEach((button, i) => button.setAttribute('aria-pressed', i === index));
   }
   previews.forEach(([file, title], index) => {
     const button = document.createElement('button');
     const thumbnail = new Image();
-    thumbnail.src = `asset/${file}`;
+    thumbnail.src = path(file);
     thumbnail.alt = '';
     button.append(thumbnail, title);
     button.onclick = () => show(index);

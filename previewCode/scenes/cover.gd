@@ -1,27 +1,33 @@
 extends Control
 
 const Assets := preload("res://previewCode/shared/game_assets.gd")
+const Gallery := preload("res://previewCode/shared/nexus_gallery.gd")
 const LIGHTS := {
   "slimed": Color("92e51a"), "wither": Color("e72876"), "beckon": Color("3cdacf"),
   "normality": Color("bd53fe"), "void": Color("ff3354"),
+  "burn": Color("ff681b"), "dazed": Color("2972ff"),
 }
 var assets := Assets.new()
 
 func _ready() -> void:
-  if not assets.mount(Assets.find_game_pack(), []):
-    push_error("Cannot render covers without the local game PCK.")
-    get_tree().quit(1)
-    return
-  var error := await render_cover(false)
-  if error == OK:
-    error = await render_cover(true)
+  var error := ERR_FILE_NOT_FOUND
+  if OS.get_cmdline_user_args().has("--nexus"):
+    var gallery := Gallery.new()
+    add_child(gallery)
+    if gallery.mount_game():
+      error = await render_cover("res://dist/nexus/header.png", Vector2i(1300, 372), banner)
+      if error == OK:
+        error = await gallery.render(create_stage(Vector2i(1920, 1080)), five_cards)
+  elif assets.mount(Assets.find_game_pack(), []):
+    error = await render_cover("res://workshop/image.png", Vector2i(960, 540), five_cards)
+    if error == OK:
+      error = await render_cover("res://assets/banner.png", Vector2i(1920, 550), banner)
   get_tree().quit(error)
 
 # Render at a fixed size so editor docking, window size and DPI do not affect the export.
-func render_cover(wide: bool) -> Error:
-  var size := Vector2i(1920, 400) if wide else Vector2i(960, 540)
+func create_stage(size: Vector2i) -> Control:
   var viewport := SubViewport.new()
-  viewport.size = size * 2
+  viewport.size = size
   viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
   add_child(viewport)
   var stage := Control.new()
@@ -36,28 +42,39 @@ func render_cover(wide: bool) -> Error:
   shade.size = stage.size
   shade.color = Color("09051e92")
   stage.add_child(shade)
+  return stage
 
-  if wide:
-    place(stage, "slimed", 244, 547, -8, 0.71)
-    place(stage, "wither", 596, 540, -4, 0.76)
-    place(stage, "beckon", 960, 540, 0, 0.79)
-    place(stage, "normality", 1324, 540, 4, 0.76)
-    place(stage, "void", 1676, 547, 8, 0.71)
-  else:
-    place(stage, "slimed", 324, 663, -23, 1.23)
-    place(stage, "void", 1596, 663, 23, 1.23)
-    place(stage, "wither", 584, 539, -11, 1.46)
-    place(stage, "normality", 1336, 539, 11, 1.46)
-    place(stage, "beckon", 960, 526, 0, 1.84)
-
+func render_cover(path: String, size: Vector2i, layout: Callable) -> Error:
+  var stage := create_stage(size * 2)
+  var viewport := stage.get_viewport()
+  layout.call(stage)
   await RenderingServer.frame_post_draw
   await RenderingServer.frame_post_draw
   var shot := viewport.get_texture().get_image()
-  viewport.queue_free()
   shot.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
-  return shot.save_png("res://assets/banner.png" if wide else "res://workshop/image.png")
+  viewport.queue_free()
+  return shot.save_png(path)
 
-func place(stage: Control, id: String, x: int, y: int, angle: float, zoom: float) -> void:
+# Nexus overlays the title on the lower left and the download buttons along the bottom.
+func banner(stage: Control) -> void:
+  place(stage, "slimed", 248, 492, -13, 0.65)
+  place(stage, "void", 1672, 492, 13, 0.65)
+  place(stage, "wither", 478, 480, -9, 0.73)
+  place(stage, "normality", 1442, 480, 9, 0.73)
+  place(stage, "dazed", 719, 487, -5, 0.79)
+  place(stage, "burn", 1201, 498, 5, 0.76)
+  place(stage, "beckon", 960, 496, 0, 0.90)
+
+func five_cards(stage: Control) -> Dictionary:
+  return {
+    "slimed": place(stage, "slimed", 323, 631, -20, 1.19),
+    "normality": place(stage, "normality", 1597, 631, 20, 1.19),
+    "dazed": place(stage, "dazed", 580, 529, -10, 1.52),
+    "burn": place(stage, "burn", 1340, 543, 10, 1.48),
+    "beckon": place(stage, "beckon", 960, 505, 0, 1.88),
+  }
+
+func place(stage: Control, id: String, x: int, y: int, angle: float, zoom: float) -> Node2D:
   var card := Node2D.new()
   card.position = Vector2(x, y)
   card.rotation_degrees = angle
@@ -111,3 +128,10 @@ func place(stage: Control, id: String, x: int, y: int, angle: float, zoom: float
     "void":
       portrait.position.x += 8
       frame.effect.pose(3.0, 1.73, true)
+    "burn":
+      portrait.position.x += 38
+      frame.effect.pose(2.5, 0.65, true)
+    "dazed":
+      portrait.position.x -= 30
+      frame.effect.pose(2.5, 0.55, true)
+  return frame.effect

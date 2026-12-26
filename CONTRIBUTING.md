@@ -73,7 +73,19 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 ## 生成封面
 
-用 **F6** 运行 [cover.tscn](preview/cover.tscn)，生成 [Steam 封面](workshop/image.png)（960 × 540，须小于 1 MiB）和 [README 横幅](assets/banner.png)（1920 × 400）。两套构图在 [cover.gd](previewCode/scenes/cover.gd) 中分别配置，新增卡牌不会自动加入封面。
+用 **F6** 运行 [cover.tscn](preview/cover.tscn)，生成[五卡静态备份](workshop/image.png)（960 × 540）和 [README 七卡横幅](assets/banner.png)（1920 × 550）。两套构图见 [cover.gd](previewCode/scenes/cover.gd)。
+
+用 `pnpm nexus:media --steam-cover` 从同一组原帧生成两站的动图。[工坊主封面](workshop/image.gif) 单独压到 1,000,000 字节以下。仅更新封面时，先用 `pnpm workshop:publish --cover-only --dry-run` 确认条目和文件，获准后用 `--cover-only --publish`。这条命令不会上传 Mod 包、修改文案或重设标签。完整发布也使用 GIF。
+
+## Nexus Mods 展示素材
+
+打开本地 [nexus/preview.html](nexus/preview.html) 查看页头、图库和英文说明，点击缩略图可放大。底部展开「查看 Nexus 简介和 BBCode」可取得两段文案。预览沿用单卡场景的模拟事件，英文卡名和描述从本机游戏加载。
+
+配置好 Godot、游戏 PCK 和 FFmpeg 后，运行 `pnpm nexus:media`。命令使用独立的 `cover.tscn -- --nexus` 分支重新渲染 [nexus/](nexus/) 下的 PNG 和 GIF。工作文件在 `dist/nexus/`，不覆盖工坊封面或 README 横幅，也不上传。
+
+- [Media](https://www.nexusmods.com/games/slaythespire2/mods/1734/edit/media) 的 Header 使用 `header.png`（1300 × 372）。图库按 01–04 顺序使用四张 GIF，再放[英文设置截图](workshop/asset/CardEffects-en.png)。`01-cover.png` 是 1920 × 1080 静态封面备选。每张图片需小于 8 MB。
+- [General](https://www.nexusmods.com/games/slaythespire2/mods/1734/edit/general) 的 Full description 使用 View source。预览底部的 BBCode 使用已发布的 Nexus 原图地址。重新上传后，更新预览中的 `published` 和设置截图链接，保存后在公开页核对三处动图和安装链接。
+- 正式版的自动发布只同步安装包、版本和更新日志。页头、图库和正文单独维护。
 
 ## 修改与验证
 

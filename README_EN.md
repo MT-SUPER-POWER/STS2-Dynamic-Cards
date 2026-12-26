@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/banner.png" width="100%" alt="Card art and frames for Slimed, Wither, Beckon, Normality and Void" />
+  <img src="assets/banner.png" width="100%" alt="Card art and frames for Slimed, Wither, Dazed, Beckon, Burn, Normality and Void" />
   <h2>STS2 Dynamic Cards</h2>
   <p>Animated artwork and frames for the original cards in Slay the Spire 2. Gameplay stays the same.</p>
   <p><a href="README.md">简体中文</a> · <b>English</b></p>
@@ -13,7 +13,7 @@
 Requires **public-beta** · **v0.115.0** or later.
 
 - **Steam**　[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&l=english) and enable Dynamic Cards in the in-game Mod menu.
-- **Manual**　Download the ZIP from [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) and extract the DLL, JSON, and PCK into `mods/Sts2DynamicCards/`.
+- **Manual**　Download the ZIP from [Nexus Mods](https://www.nexusmods.com/slaythespire2/mods/1734?tab=files) or [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) and extract the DLL, JSON, and PCK into `mods/Sts2DynamicCards/`. Skip this step if you subscribe on Steam Workshop.
 
 ## Card Effects
 

@@ -327,7 +327,7 @@ export async function publishUpdates({
       if (response[16]) throw new Error("Accept the Steam Workshop legal agreement, then update this item.");
     }
     for (const update of updates) {
-      const label = update.language ?? "模组内容";
+      const label = update.language ?? (update.contentPath ? "模组内容" : "预览图");
       console.log(`[Steam] 提交 ${label}`);
       const handle = BigInt(api.startUpdate(ugc, appId, itemId));
       if (handle === invalidUpdateHandle || handle === 0n) {

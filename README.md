@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/banner.png" width="100%" alt="黏液、凋萎、呼唤、凡庸与虚空的卡图和特效边框" />
+  <img src="assets/banner.png" width="100%" alt="黏液、凋萎、晕眩、呼唤、灼伤、凡庸和虚空的卡图与卡框" />
   <h2>动态卡牌 · STS2 Dynamic Cards</h2>
   <p>让《杀戮尖塔 2》的卡图和卡框随战斗变化。仅改变外观。</p>
   <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
@@ -13,7 +13,7 @@
 适用于 **public-beta** · **v0.115.0** 及以上版本。
 
 - **Steam**　[订阅创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404)，启动游戏后在 Mod 管理中启用「动态卡牌」。
-- **手动安装**　从 [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) 下载 ZIP，将 DLL、JSON 和 PCK 解压到游戏目录下的 `mods/Sts2DynamicCards/`。
+- **手动安装**　从 [Nexus Mods](https://www.nexusmods.com/slaythespire2/mods/1734?tab=files) 或 [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) 下载 ZIP，将 DLL、JSON 和 PCK 解压到游戏目录下的 `mods/Sts2DynamicCards/`。已订阅工坊的玩家无需重复安装。
 
 ## 动效设置
 

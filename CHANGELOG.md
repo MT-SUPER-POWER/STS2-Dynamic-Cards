@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Steam 创意工坊](workshop/image.gif) 和 [Nexus Mods](nexus/preview.html) 使用五卡动态封面。中英文 README 与 Nexus 页头展示全部七张牌。新增三组英文动图和说明页预览，游戏内动效保持不变。
+
 ## v0.3.0
 
 ### 动效设置
