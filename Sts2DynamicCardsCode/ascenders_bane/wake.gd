@@ -3,16 +3,17 @@ extends ColorRect
 const Shroud := preload("res://Sts2DynamicCards/ascenders_bane/shroud.gdshader")
 const CardEcho := preload("card_echo.gd")
 const BOUNDS := Rect2(-176, -244, 352, 488)
-# v0.115.0 moves the VFX after 0.2s and keeps it for up to 2s more.
-# Only the preview uses ANTICIPATION. The real card follows vanilla timing.
-const ANTICIPATION := 0.2
+# v0.115.0's quick VFX emits its final cloud and embers when it leaves
+# CardVfxContainer. Only this VFX instance waits for the smoke to close.
 const WRAP_TIME := 1.18
-const DURATION := 0.92
+const SEALED_TIME := 0.18
+const PUFF_TIME := WRAP_TIME + SEALED_TIME
+const DURATION := 1.1
 
 var released := false
 var age := 0.0
 var echo: CardEcho
-var _open_at := WRAP_TIME
+var _open_at := PUFF_TIME
 var _holder_id := 0
 var _start := 0.0
 var _hand_angle := 0.0
@@ -43,6 +44,13 @@ func _prepare_echo(rim: ShaderMaterial, surface: TextureRect, sky_speed: float) 
   echo.position = -position
   add_child(echo)
 
+func sync_puff(vfx: Node) -> void:
+  # CardPileCmd starts PlayAnimation without awaiting its visual timer.
+  # Leave other exhaust types and any longer delays from other mods alone.
+  var delay = vfx.get("_anticipationDuration")
+  if delay is float and delay > 0.0 and delay < PUFF_TIME:
+    vfx.set("_anticipationDuration", PUFF_TIME)
+
 # Quick exhaust first lives on the card, then the game reparents the VFX
 # and frees the card. No reference to the pooled view survives the move.
 func _enter_tree() -> void:
@@ -51,7 +59,7 @@ func _enter_tree() -> void:
     _holder_id = holder.get_instance_id()
   elif holder.get_instance_id() != _holder_id and not released:
     released = true
-    _open_at = maxf(age, WRAP_TIME)
+    _open_at = maxf(age, PUFF_TIME)
     if echo:
       echo.leave_hand()
     _preserve_angle.call_deferred()
@@ -73,7 +81,7 @@ func _process(delta: float) -> void:
     echo.advance(_start + age)
   if not released or age < _open_at:
     return
-  # Keep the centre sealed until the last strand has covered the echo.
+  # Leave the face covered until the stock puff has started.
   if echo:
     echo.hide()
     echo.queue_free()

@@ -1,7 +1,7 @@
 extends Node2D
 
-# Quick exhaust returns the real NCard to its pool after 0.2s. Keep only
-# the visible face under our coils. Never clone a card, a model or scripts.
+# Keep a stable face above the initial erosion until the cloud closes.
+# An early VFX handoff can recycle NCard before the last wisp arrives.
 var _sky: ShaderMaterial
 var _mist: ShaderMaterial
 var _sky_speed: float

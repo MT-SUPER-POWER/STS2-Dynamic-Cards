@@ -58,7 +58,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
-| [Ascender's Bane](assets/AscendersBane.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Wisps curl around the frame in opposite directions. When the card exhausts from your hand, they mingle and veil the card, then part from the center outward. [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
+| [Ascender's Bane](assets/AscendersBane.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Wisps curl in opposite directions and veil the card as it exhausts. After a brief pause, the center opens as the game's smoke and embers rise. The wisps slowly fade. [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |

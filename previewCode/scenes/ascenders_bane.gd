@@ -2,12 +2,13 @@ extends "res://previewCode/shared/single_card.gd"
 
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
 const HOLD := 5.0
-const ANTICIPATION := Bane.Wake.ANTICIPATION
-const REPLAY := Bane.Wake.WRAP_TIME + Bane.Wake.DURATION + 0.4
+const QUICK_VFX := "res://scenes/vfx/ui/card/vfx_card_exhaust_quick.tscn"
+static var quick_scene: PackedScene
 var frame := Bane.new()
 var age := 0.0
 var exhaust_age := -1.0
-var vfx: Node2D
+var vfx: Control
+var puff_time := 0.0
 var gaze := Vector2.ZERO
 var pointer := Vector2.ZERO
 var pointer_age := 10.0
@@ -15,18 +16,40 @@ var pointer_age := 10.0
 func _ready() -> void:
   if not mount_game():
     return
+  if not quick_scene:
+    _load_quick_scene()
   build_room("glory", ["00_a", "01_a", "02_b", "03_c"], Color("10091c94"))
   show_card("ascenders_bane", frame)
   frame.bind(card.get_node("%Portrait"))
   caption.visible = hint.visible
   reset_demo()
 
+func _load_quick_scene() -> void:
+  # Keep the installed scene's emitters and timing, with preview-only
+  # substitutes for the fields normally deserialized by the game.
+  var stand_ins := {
+    "Cards/NCardExhaustQuickVfx": """extends Control
+@export var _anticipationDuration: float
+@export var _anticipationParticlesContainer: Node2D
+@export var _particlesContainer: Node2D""",
+    "Utilities/NParticlesContainer": """extends Node2D
+@export var _particles: Array[GPUParticles2D]"""
+  }
+  for id in stand_ins:
+    var stub := GDScript.new()
+    stub.source_code = stand_ins[id]
+    stub.reload()
+    stub.take_over_path("res://src/Core/Nodes/Vfx/%s.cs" % id)
+    assets.stand_ins.append(stub)
+  quick_scene = load(QUICK_VFX)
+
 func layout_card() -> void:
   card.position = size * 0.5 - Vector2(0, 0 if not hint.visible else 50)
   card.scale = Vector2.ONE * (0.8 if hand_size else 1.62)
   caption.position = card.position + Vector2(-500, 249 * card.scale.y)
   if vfx and vfx.get_parent() == self:
-    vfx.transform = card.get_transform()
+    vfx.position = card.position
+    vfx.scale = card.scale
 
 func reset_demo() -> void:
   gaze = Vector2.ZERO
@@ -45,21 +68,31 @@ func exhaust() -> void:
   if vfx:
     return
   exhaust_age = 0.0
-  vfx = Node2D.new()
+  vfx = quick_scene.instantiate()
   card.get_node("%CardVfxContainer").add_child(vfx)
-  frame.begin_exhaust(vfx)
+  if effects:
+    frame.begin_exhaust(vfx)
+  puff_time = vfx.get("_anticipationDuration")
+  for particles in vfx.get("_anticipationParticlesContainer").get("_particles"):
+    particles.restart()
 
 func update_card(delta: float) -> String:
   age += delta
   pointer_age += delta
   if vfx:
     exhaust_age += delta
+    if is_instance_valid(frame.wake):
+      frame.wake.visible = effects
     # Mirror QuickVfx leaving the card. Only the preview hides the card.
-    if exhaust_age >= ANTICIPATION and vfx.get_parent() != self:
-      vfx.reparent(self)
+    if exhaust_age >= puff_time and vfx.get_parent() != self:
+      vfx.get("_anticipationParticlesContainer").hide()
+      vfx.reparent(self, false)
+      vfx.position = card.position
+      vfx.scale = card.scale
       card.hide()
-    vfx.visible = effects
-    if exhaust_age >= REPLAY:
+      for particles in vfx.get("_particlesContainer").get("_particles"):
+        particles.restart()
+    if exhaust_age >= puff_time + 2.0:
       draw_card()
   elif automatic and age >= HOLD:
     exhaust()

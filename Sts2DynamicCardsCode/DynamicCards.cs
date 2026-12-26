@@ -156,8 +156,9 @@ public static class DynamicCards
   }
 
   // v0.115.0: CardPileCmd uses the quick VFX when exhausting from hand,
-  // including Ethereal. Follow its move from CardVfxContainer to combat UI
-  // so the smoke can outlive the card. Recheck that reparent on updates.
+  // including Ethereal. Its unawaited PlayAnimation emits the final puff
+  // when it moves to combat UI. Recheck that handoff and the instance's
+  // exported _anticipationDuration before targeting a new game version.
   [HarmonyPatch(typeof(NCardExhaustQuickVfx), nameof(NCardExhaustQuickVfx.Create))]
   private static class BaneExhaustPatch
   {

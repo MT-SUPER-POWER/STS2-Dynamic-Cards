@@ -64,12 +64,14 @@ void fragment() {
     discard;
   }
 
-  // The card is gone before this radial motion starts. The opening stays
-  // clear as the remaining wisps spread outward.
-  float opening = smoothstep(.10,.95,dissolve);
+  // The stock puff and the centre opening start together after handoff.
+  float opening = smoothstep(0.,.94,dissolve);
   vec2 radial = local * vec2(1.,.74);
   float r = length(radial);
-  float spread = mix(-12.,232.,opening);
+  // Cross the feather at the origin with the first puffs. The expanding
+  // wake catches up smoothly without speeding up its outer edge.
+  float gap = smoothstep(0.,.02,dissolve) * (1. - smoothstep(.025,.28,dissolve));
+  float spread = mix(-9.,232.,opening) + 40. * dissolve * (1. - dissolve) + 13. * gap;
   float push = clamp(spread / max(45.,r),0.,1.);
   vec2 p = local * (1. - .47 * push);
   float x = clamp(p.x / 161.,-1.,1.);
@@ -89,11 +91,11 @@ void fragment() {
   alpha += .27 * min(a.x,b.x) * (1. - alpha);
   alpha *= smoothstep(0.,.23,cover);
   vec3 color = mist(light) * (.83 + .17 * depth);
-  float release = smoothstep(.06,.54,dissolve);
+  float release = smoothstep(.0,.54,dissolve);
   float outer = 1. - smoothstep(-6.,19.,mix(rim,r - 151.,release) - (38. + 44. * release) * n);
   float banner = rounded_box(local - vec2(0.,-165.),vec2(163.,41.),13.);
   float seal = (1. - smoothstep(1.,10.,min(rim,banner))) * smoothstep(.61,1.,cover);
-  alpha = max(alpha * outer, seal * (1. - smoothstep(.06,.23,dissolve)));
+  alpha = max(alpha * outer, seal * (1. - smoothstep(.0,.23,dissolve)));
 
   float front = r - spread + clamp(n * 62. + 23. * b.z,-r * .29,r * .29);
   float hollow = smoothstep(-10.,9.,front);

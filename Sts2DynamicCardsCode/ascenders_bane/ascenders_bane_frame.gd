@@ -64,6 +64,7 @@ func begin_exhaust(vfx: Node) -> void:
     return
   wake = Wake.new(rim, surface, SKY_SPEED)
   vfx.add_child(wake)
+  wake.sync_puff(vfx)
   hide()
 
 func cancel_exhaust() -> void:
