@@ -53,9 +53,10 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview slimed` | [slimed.tscn](preview/slimed.tscn) | 按住并左右晃动或上下颠动，观察胶滴的惯性和余摆。轻拉松手回弹，拉高松手断丝。 |
 | `pnpm preview void` | [void.tscn](preview/void.tscn) | 左键点击卡牌或按右键，观察碎屑绕转入涡后涡心泛起红光。 |
 | `pnpm preview burn` | [burn.tscn](preview/burn.tscn) | 左键点击卡牌或按右键，模拟回合末灼伤结算，看熔泡升温、火星迸出。 |
-| `pnpm preview toxic` | [toxic.tscn](preview/toxic.tscn) | 每 5 秒演示一轮。左键点牌或按右键可重播回合末弹牌、毒液沸腾与回落。预览会保留牌面，战斗中按原版时机离场。 |
+| `pnpm preview toxic` | [toxic.tscn](preview/toxic.tscn) | 默认手动。点牌或按 → 模拟回合末爆发。按住上拖，右侧圆点过线后松手或按 ← 模拟主动打出。拖回线下、拖动时右击或按 Esc 可撤回。 |
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 
+- 毒素演示中，主动打出会清除气泡、收拢毒液并熄灭卡框。牌消失后自动补回。空格开启两种动作交替播放，手动操作可接管。独立预览只模拟结算，不修改游戏。无提示录制可用 `pnpm preview toxic --clean`。
 - 空格切换自动和手动演示，V 切换原版和动效，R 重置演示。Wither、Normality、Ascender's Bane 和 Beckon 支持 H 在放大尺寸和手牌尺寸之间切换，始终只显示一张卡。
 - `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在独立预览里用拖动高度模拟出牌。战斗中，黏丝拉到 180 个卡牌局部坐标单位时开始断开，出牌结果仍由游戏决定。虚空预览可手动重播，游戏里每张虚空在抽到时独立触发。直接加入手牌时保持待机。

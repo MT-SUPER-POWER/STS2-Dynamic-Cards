@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CardPreview := preload("res://previewCode/shared/card_preview.gd")
+const ToxicPreview := preload("res://previewCode/scenes/toxic.gd")
 const SlimedPreview := preload("res://previewCode/scenes/slimed.gd")
 const VoidPreview := preload("res://previewCode/scenes/void.gd")
 const VoidFrame := VoidPreview.VoidFrame
@@ -593,38 +594,26 @@ func check_preview(preview, id: String) -> void:
       check_drag(preview)
     "void":
       check_void_draw(preview)
-    "burn", "dazed", "toxic":
+    "toxic":
+      check_toxic_preview(preview)
+    "burn", "dazed":
       var text: String = preview.card.get_node("%DescriptionLabel").text
-      assert(not text.contains("{"))
-      if id == "toxic":
-        assert(preview.card.get_node("%EnergyLabel").text == "1")
-        assert(text.contains("5") and text.contains(preview.keywords["EXHAUST.title"]))
-        assert(not text.contains(preview.keywords["UNPLAYABLE.title"]))
-      else:
-        assert(text.contains(preview.keywords["UNPLAYABLE.title"]))
-        assert(text.contains("2") if id == "burn" else text.contains(preview.keywords["ETHEREAL.title"]))
+      assert(text.contains(preview.keywords["UNPLAYABLE.title"]) and not text.contains("{"))
+      assert(text.contains("2") if id == "burn" else text.contains(preview.keywords["ETHEREAL.title"]))
       var peak: float = STATUS_PEAK[id]
-      var rest: Transform2D = preview.card.get_transform()
       assert(preview.frame.surge == 0.0)
       preview._process(2.0 + peak)
       assert(preview.frame.surge > 0.99)
-      if id == "toxic":
-        assert(preview.card.position.y < rest.origin.y and preview.card.scale.x > rest.get_scale().x)
-        preview._process(Toxic.DURATION - peak + 0.01)
-        assert(preview.card.get_transform().is_equal_approx(rest))
-      else:
-        preview._process(2.0)
+      preview._process(2.0)
       assert(preview.frame.surge == 0.0)
       click(preview, Vector2.ZERO, true)
       assert(preview.automatic)
       click(preview, preview.card.position, true)
       preview._process(peak)
       assert(preview.frame.surge > 0.99)
-      if id == "toxic":
-        assert(preview.card.position.y < rest.origin.y and preview.card.scale.x > rest.get_scale().x)
       click(preview, Vector2.ZERO, true, MOUSE_BUTTON_RIGHT)
-      preview._process(1.0 / 60.0 if id == "toxic" else 0.0)
-      assert(preview.frame.surge > 0.5 if id == "toxic" else preview.frame.surge == 0.0)
+      preview._process(0.0)
+      assert(preview.frame.surge == 0.0)
     "wither":
       preview._input(key_event(KEY_UP))
       preview._process(0.1)
@@ -660,7 +649,7 @@ func check_preview(preview, id: String) -> void:
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   preview._unhandled_key_input(key_event(KEY_R))
   preview._process(0.02)
-  assert(preview.automatic and preview.frame.visible and not preview.hand_size)
+  assert(preview.automatic == (id != "toxic") and preview.frame.visible and not preview.hand_size)
   if id == "slimed":
     assert(not preview.dragging and not preview.snapped)
     assert(preview.frame.tip_lag.is_zero_approx())
@@ -670,6 +659,102 @@ func check_preview(preview, id: String) -> void:
     assert(preview.frame.surge == 0.0)
   elif id == "wither":
     assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
+
+func check_toxic_preview(p: ToxicPreview) -> void:
+  var text: String = p.card.get_node("%DescriptionLabel").text
+  assert(p.card.get_node("%EnergyLabel").text == "1")
+  assert(text.contains("5") and text.contains(p.keywords["EXHAUST.title"]))
+  assert(not text.contains("{") and not text.contains(p.keywords["UNPLAYABLE.title"]))
+  var home := p.card.position
+  var rest := p.card.get_transform()
+  var fx := p.frame
+  var high := home - Vector2(0, p.PLAY_DISTANCE + 12.0)
+  p._process(6.0)
+  click(p, Vector2.ZERO, true)
+  click(p, Vector2.ZERO, false)
+  assert(not p.automatic and p.mode == p.Mode.READY and fx.speed == 1.0)
+  click(p, home, true)
+  p._process(0.06)
+  assert(not p.guide.visible and fx.surge == 0.0)
+  click(p, home + Vector2(3, 2), false)
+  assert(p.mode == p.Mode.BOIL)
+  var phase := fx.flow_clock
+  for tick in 56:
+    p._process(1.0 / 60.0)
+    assert(fx.flow_clock > phase)
+    assert(is_equal_approx(fx.rim.get_shader_parameter("phase"), fx.flow_clock))
+    if tick == 0:
+      assert(fx.speed > 6.0 and fx.surge > 0.7)
+    if tick == 6:
+      assert(fx.speed > 8.9 and fx.surge > 0.99)
+      assert(p.card.position.y < home.y and p.card.scale.x > rest.get_scale().x)
+    if tick == 43:
+      assert(fx.speed > 1.0 and fx.speed < 5.0)
+    phase = fx.flow_clock
+  assert(fx.speed == 1.0 and fx.surge == 0.0 and p.mode == p.Mode.READY)
+  assert(p.card.get_transform().is_equal_approx(rest))
+  # Pull short, return from above the line, cancel, and lose focus.
+  for reason in ["short", "back", "right", "focus", "held"]:
+    click(p, home, true)
+    if reason == "held":
+      p._process(p.TAP_TIME + 0.1)
+    elif reason == "short":
+      drag(p, home - Vector2(0, 44), 0.1)
+    else:
+      drag(p, high, 0.1)
+      assert(p.guide.visible and p.card.position.is_equal_approx(high))
+      if reason == "back":
+        drag(p, home, 0.1)
+      elif reason == "right":
+        click(p, high, true, MOUSE_BUTTON_RIGHT)
+      else:
+        assert(p.get_window().focus_exited.is_connected(p.cancel_drag))
+        p.cancel_drag()
+    click(p, p.card.position, false)
+    assert(p.mode == p.Mode.RETURN)
+    p._process(0.20)
+    assert(p.mode == p.Mode.READY and p.card.position.is_equal_approx(home))
+    assert(fx.surge == 0.0 and not fx.clearing)
+  for by_key in [false, true]:
+    if by_key:
+      p._unhandled_key_input(key_event(KEY_LEFT))
+    else:
+      click(p, home, true)
+      drag(p, home - Vector2(0, 320), 0.1)
+      assert(is_equal_approx(p.card.position.y, home.y - p.MAX_LIFT))
+      click(p, home - Vector2(0, 320), false)
+    p._process(0.05)
+    assert(p.mode == p.Mode.PLAY and not p.guide.visible)
+    assert(fx.clearing and fx.foam.material == fx.pop and fx.speed == 1.0)
+    assert(fx.surge == 0.0 and fx.portrait_fx.get_shader_parameter("drain") > 0.0)
+    p._process(0.21)
+    assert(not fx.foam.visible and fx.modulate.a == 0.0 and fx.surge == 0.0)
+    p._process(0.27)
+    assert(not p.card.visible)
+    p._process(p.RETRY)
+    assert(p.card.visible and p.card.modulate == Color.WHITE and p.mode == p.Mode.READY)
+    assert(fx.modulate.a == 1.0 and fx.foam.visible and fx.foam.material == fx.bubbles)
+    assert(not fx.clearing and p.card.get_transform().is_equal_approx(rest))
+  p._unhandled_key_input(key_event(KEY_RIGHT))
+  p._process(Toxic.PEAK)
+  assert(fx.speed > 8.9)
+  p._unhandled_key_input(key_event(KEY_LEFT))
+  p._process(0.52)
+  p._unhandled_key_input(key_event(KEY_R))
+  assert(p.mode == p.Mode.READY and p.card.visible and fx.flow_clock == 0.0)
+  assert(not fx.clearing and not p.automatic and fx.speed == 1.0)
+  p._unhandled_key_input(key_event(KEY_SPACE))
+  p._process(1.5)
+  assert(p.automatic and p.mode == p.Mode.BOIL)
+  p._process(1.0)
+  p._process(1.5)
+  assert(p.mode == p.Mode.PLAY)
+  p._unhandled_key_input(key_event(KEY_R))
+  click(p, home, true)
+  drag(p, high, 0.05)
+  p._unhandled_key_input(key_event(KEY_R))
+  click(p, high, false)
+  assert(p.mode == p.Mode.READY and not p.automatic and p.card.position.is_equal_approx(home))
 
 func check_void_draw(preview: VoidPreview) -> void:
   var abyss := preview.frame
@@ -705,8 +790,9 @@ func check_void_draw(preview: VoidPreview) -> void:
   preview._process(0.5)
   assert(abyss.pull > 0.0 and abyss.flash == 0.0)
 
-func drag(preview: SlimedPreview, point: Vector2, delta: float) -> void:
+func drag(preview, point: Vector2, delta: float) -> void:
   var motion := InputEventMouseMotion.new()
+  motion.button_mask = MOUSE_BUTTON_MASK_LEFT
   motion.position = preview.get_global_transform_with_canvas() * point
   preview._input(motion)
   preview._process(delta)
