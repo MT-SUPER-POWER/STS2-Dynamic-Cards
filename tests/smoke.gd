@@ -325,7 +325,9 @@ func check_regret_comparison() -> void:
   demo._process(.1)
   assert(demo.samples.size() == 3)
   var previous_cover := -1.0
+  var home_x := []
   for sample in demo.samples:
+    home_x.append(sample.card.position.x)
     assert(sample.fx.current == demo.frame.current)
     var orbit: Vector4 = sample.fx.shadows.ink.get_shader_parameter("motion")
     assert(orbit.y > previous_cover)
@@ -346,8 +348,14 @@ func check_regret_comparison() -> void:
     if i > 0:
       assert(sample.card.position.x > demo.samples[i-1].card.position.x)
   demo._process(.45)
-  for sample in demo.samples:
+  for i in 3:
+    var sample = demo.samples[i]
     assert(not sample.fx.shadows.visible)
+    assert(is_equal_approx(sample.card.position.x, home_x[i]))
+    assert(sample.card.rotation == 0.0 and sample.card.modulate.a == 1.0)
+  demo._process(2.0)
+  for sample in demo.samples:
+    assert(sample.fx.shadows.visible and not sample.fx.fragments.visible)
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(.1)
   for sample in demo.samples:
@@ -919,7 +927,7 @@ func check_preview(preview, id: String) -> void:
       assert(preview.frame.impact == 1.0)
       assert(preview.frame.grip == Regret.Grip.BIND and not preview.frame.fragments.visible)
       preview._process(.38)
-      assert(preview.card.position.x > home.origin.x and preview.card.modulate.a < 1.0)
+      assert(is_equal_approx(preview.card.position.x, home.origin.x) and preview.card.rotation == 0.0 and preview.card.modulate.a == 1.0)
       assert(not preview.frame.shadows.visible)
       preview._process(.4)
       assert(preview.card.get_transform().is_equal_approx(home) and preview.card.modulate.a == 1.0)

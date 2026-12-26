@@ -6,9 +6,8 @@ const DEMO := [1, 2, 4, 7, 5, 3, 1, 0, 3, 0, 4, 0]
 const COUNTS := [1, 3, 4]
 const TITLES := ["1 张   ·   单边拖拽", "2～3 张   ·   双边拉扯", "4 张及以上   ·   完全撕裂"]
 const TO_CENTER := 0.25
-const DISCARD := 0.20
-const EXIT := 0.54
 const RISE := 16.0
+const REFILL_SPEED := 3.0
 @export var compare := false
 
 class Sample:
@@ -52,7 +51,7 @@ func _ready() -> void:
 func reset_demo() -> void:
   step = 0
   cards = 1
-  remaining = 1.6
+  remaining = 1.1 if compare else 1.6
   slow = false
   phase = 0.0
   for sample in samples:
@@ -62,6 +61,7 @@ func reset_demo() -> void:
 func _lift(slow_motion: bool) -> void:
   slow = slow_motion
   for sample in samples:
+    sample.refill = 1.0
     sample.fx.lift(sample.count if compare else cards)
 
 func update_card(delta: float) -> String:
@@ -71,14 +71,14 @@ func update_card(delta: float) -> String:
     remaining -= dt
     if remaining <= 0.0 and compare:
       _lift(true)
-      remaining = 2.45
+      remaining = 2.55
     elif remaining <= 0.0:
       step = (step + 1) % DEMO.size()
       if DEMO[step] == 0:
         _lift(false)
       else:
         cards = DEMO[step]
-      remaining = 1.6 if step == 0 or DEMO[step] >= 4 else 1.15
+      remaining = 1.6 if step == 0 or DEMO[step] == 0 or DEMO[step] >= 4 else 1.15
   if compare:
     for i in samples.size():
       var sample := samples[i]
@@ -109,17 +109,19 @@ func _animate(sample: Sample, dt: float) -> void:
     # The burst records the raised card's transform before it leaves.
     view.position.y -= RISE
     fx.strike(sample.count)
-  if fx.struck and fx.elapsed + dt >= EXIT:
-    dt = fx.elapsed + dt - EXIT
+  if fx.struck and fx.elapsed + dt >= Regret.DURATION:
+    dt = fx.elapsed + dt - Regret.DURATION
+    var flow := fx.current
     sample.refill = 0.0
     fx.reset()
-  sample.refill = minf(1.0, sample.refill + dt * 6.0)
+    fx.current = flow
+  sample.refill = minf(1.0, sample.refill + dt * REFILL_SPEED)
   var aim := Regret.aim_at((pointer - home) / view.scale)
   fx.pose(phase, dt, sample.count, aim, effects)
   _preview_motion(sample, home)
 
-# Only the standalone preview simulates travel. In combat the game moves
-# the real card into Play and then sends it to the discard pile.
+# Only the standalone preview simulates raising the card. It stays in place
+# through the tear and shadow retraction instead of flying to Discard.
 func _preview_motion(sample: Sample, home: Vector2) -> void:
   var view := sample.card
   var fx := sample.fx
@@ -127,16 +129,13 @@ func _preview_motion(sample: Sample, home: Vector2) -> void:
   view.modulate.a = 1.0
   view.rotation = 0.0
   if not fx.resolving:
-    view.modulate.a = smoothstep(0.0, 1.0, sample.refill)
+    if sample.refill < 1.0:
+      fx.shadows.ink.set_shader_parameter("withdraw", 1.0 - smoothstep(0.0, 1.0, sample.refill))
     return
   if fx.lifting:
     view.position.y -= RISE * smoothstep(0.0, TO_CENTER, fx.elapsed)
     return
-  var fly := smoothstep(DISCARD, EXIT, fx.elapsed)
-  view.modulate.a = 1.0 - smoothstep(.22, .92, fly)
-  view.position += Vector2((100.0 if compare else 465.0) * fly, -RISE + 380.0 * fly * fly - 146.0 * fly)
-  view.scale *= 1.0 - .65 * fly
-  view.rotation = .5 * fly
+  view.position.y -= RISE * (1.0 - smoothstep(0.31, Regret.DURATION, fx.elapsed))
 
 func _input(event: InputEvent) -> void:
   if event is InputEventMouseMotion:
@@ -165,4 +164,5 @@ func _input(event: InputEvent) -> void:
     automatic = false
     if frame.resolving:
       frame.reset()
+      samples[0].refill = 1.0
     cards = clampi(cards + change, 1, 10)
