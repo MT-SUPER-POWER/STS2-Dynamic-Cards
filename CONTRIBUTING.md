@@ -53,6 +53,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview slimed` | [slimed.tscn](preview/slimed.tscn) | 按住并左右晃动或上下颠动，观察胶滴的惯性和余摆。轻拉松手回弹，拉高松手断丝。 |
 | `pnpm preview void` | [void.tscn](preview/void.tscn) | 左键点击卡牌或按右键，观察碎屑绕转入涡后涡心泛起红光。 |
 | `pnpm preview burn` | [burn.tscn](preview/burn.tscn) | 左键点击卡牌或按右键，模拟回合末灼伤结算，看熔泡升温、火星迸出。 |
+| `pnpm preview toxic` | [toxic.tscn](preview/toxic.tscn) | 每 5 秒演示一轮。左键点牌或按右键可重播回合末弹牌、毒液沸腾与回落。预览会保留牌面，战斗中按原版时机离场。 |
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 
 - 空格切换自动和手动演示，V 切换原版和动效，R 重置演示。Wither、Normality、Ascender's Bane 和 Beckon 支持 H 在放大尺寸和手牌尺寸之间切换，始终只显示一张卡。

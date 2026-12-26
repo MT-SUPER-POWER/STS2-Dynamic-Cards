@@ -1,6 +1,6 @@
 extends Node2D
 
-# Shared by the event-driven Burn and Dazed portraits. In the game surface is
+# Shared by the event-driven status portraits. In the game surface is
 # our own child. F6 uses the preview portrait directly for the vanilla toggle.
 static var _additive_material: CanvasItemMaterial
 static var _light_texture: Texture2D
