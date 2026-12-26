@@ -5,6 +5,7 @@
   "scripts": {
     "build": "dotnet build",
     "preview": "node scripts/preview.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
     "gif": "node scripts/steam-gif/index.mjs",
     "nexus:media": "node scripts/nexus-media.mjs",
     "test": "node --test tests/preview.test.mjs tests/nexus.test.mjs scripts/steam-gif/index.test.mjs && node scripts/verify.mjs",

@@ -29,8 +29,11 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 
 ## Card animations
 
-**Toxic preview**　Run `pnpm preview toxic`. Click the card to watch bubbles rise and pop in waves. Drag past the marker and release to draw the liquid into a single drop. Both sequences are exclusive to the standalone preview.
+Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 
+<p align="center">
+  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic at turn end and when played" /></a>
+</p>
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="Wither" /></a>
 </p>
@@ -66,12 +69,12 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |
 | [Burn](assets/Burn.mp4) | Blisters shed sparks as flames rise around the frame and along the bottom of the artwork. At turn end, each Burn in hand flares in sequence. |
-| Toxic ([unreleased](CHANGELOG.md#unreleased)) | A few bubbles drift up through the liquid. When Toxic lifts out of your hand at turn end, clusters of bubbles boil and burst around the symbol as the green rim brightens. |
+| [Toxic](assets/Toxic.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Keep it in hand at turn end and bubbles rise and pop as light races around the frame. Play it and the liquid gathers into a single drop as the frame goes dark. |
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 
 Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 
-[Offline combat footage](demo/)　[Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
+[Offline combat footage](demo/)　[Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
 
 ---
 

@@ -26,7 +26,8 @@ const VENTS := [
   Vector4(51, 169, 9, 34), Vector4(201, 168, 9, 36),
 ]
 
-static var _streams: MultiMesh
+static var _idle: MultiMesh
+static var _burst: MultiMesh
 var foam: MultiMeshInstance2D
 var bubbles := ShaderMaterial.new()
 
@@ -39,6 +40,24 @@ var froth := ShaderMaterial.new()
 var plume: MultiMeshInstance2D
 var edge: ColorRect
 var trail: ColorRect
+var _last_drain := -1.0
+
+# All copies share these two immutable meshes. In hand the renderer only
+# submits six quads. Four bubbles per vent are drawn only during a burst.
+static func _make_streams(vents: int, group_size: int) -> MultiMesh:
+  var mesh := MultiMesh.new()
+  mesh.transform_format = MultiMesh.TRANSFORM_2D
+  mesh.use_custom_data = true
+  mesh.mesh = QuadMesh.new()
+  mesh.instance_count = vents * group_size
+  mesh.custom_aabb = AABB(Vector3.ZERO, Vector3(250, 190, 1))
+  for i in vents:
+    var vent: Vector4 = VENTS[i]
+    for j in group_size:
+      var index := i * group_size + j
+      mesh.set_instance_transform_2d(index, Transform2D.IDENTITY)
+      mesh.set_instance_custom_data(index, Color(vent.x, vent.y, vent.z, vent.w))
+  return mesh
 
 func bind(target: TextureRect) -> void:
   setup(target, "toxic", Liquid, Rim)
@@ -54,31 +73,18 @@ func bind(target: TextureRect) -> void:
     add_child(trail)
   if not surface:
     return
-  # One immutable mesh for all copies. In bubbles.gdshader the first six
-  # instances drift continuously, then each vent feeds a cluster of four.
-  if not _streams:
-    _streams = MultiMesh.new()
-    _streams.transform_format = MultiMesh.TRANSFORM_2D
-    _streams.use_custom_data = true
-    _streams.mesh = QuadMesh.new()
-    _streams.instance_count = VENTS.size() * 4 + 6
-    _streams.custom_aabb = AABB(Vector3.ZERO, Vector3(250, 190, 1))
-    for i in _streams.instance_count:
-      var vent: Vector4 = VENTS[i if i < 6 else floori((i - 6) / 4.0)]
-      _streams.set_instance_transform_2d(i, Transform2D.IDENTITY)
-      _streams.set_instance_custom_data(i, Color(vent.x, vent.y, vent.z, vent.w))
+  if not _idle:
+    _idle = _make_streams(6, 1)
+    _burst = _make_streams(VENTS.size(), 4)
   foam = MultiMeshInstance2D.new()
-  foam.multimesh = _streams
+  foam.multimesh = _idle
   bubbles.shader = Bubbles
-  bubbles.set_shader_parameter("surge", 0.0)
   foam.material = bubbles
   surface.add_child(foam)
-  # Share the idle mesh and its vent positions, but time each burst
-  # bubble independently so the last ones can finish after the heat falls.
   froth.shader = Froth
   froth.set_shader_parameter("last_start", STOP_EMITTING / DURATION)
   plume = MultiMeshInstance2D.new()
-  plume.multimesh = foam.multimesh
+  plume.multimesh = _burst
   plume.material = froth
   plume.hide()
   foam.add_child(plume)
@@ -87,6 +93,7 @@ func bind(target: TextureRect) -> void:
 # Both the game overlay and single-card preview drive the same visual clock.
 # Only the host moves or frees the card. Never delay its normal exhaust.
 func present(clock: float, delta: float, boil_age: float, play_age: float, enabled: bool) -> void:
+  var was_clearing := clearing
   clearing = play_age >= 0.0
   var boiling := enabled and not clearing and boil_age < DURATION
   var heat := 0.0
@@ -94,9 +101,8 @@ func present(clock: float, delta: float, boil_age: float, play_age: float, enabl
     heat = (0.72 + 0.28 * smoothstep(0.0, PEAK, boil_age)) * (1.0 - smoothstep(0.39, DURATION, boil_age))
   var drain := clampf(play_age / CLEAR_TIME, 0.0, 1.0)
   if foam:
-    var shader := Drain if clearing else Liquid
-    if portrait_fx.shader != shader:
-      portrait_fx.shader = shader
+    if was_clearing != clearing:
+      portrait_fx.shader = Drain if clearing else Liquid
       foam.material = pop if clearing else bubbles
       _last_surge = -1.0
     foam.visible = enabled and play_age < 0.17
@@ -120,6 +126,10 @@ func present(clock: float, delta: float, boil_age: float, play_age: float, enabl
   if trail.visible:
     wake.set_shader_parameter("phase", flow_clock)
     wake.set_shader_parameter("heat", heat)
-  wake.set_shader_parameter("drain", drain)
-  edge.modulate.a = 1.0 - smoothstep(0.0, 0.51, drain)
-  modulate.a = 1.0 - smoothstep(0.59, 0.98, drain)
+  # Idle cards keep the same tint. Avoid two canvas invalidations per
+  # card per frame, but restore both values when a card returns to hand.
+  if drain != _last_drain:
+    _last_drain = drain
+    wake.set_shader_parameter("drain", drain)
+    edge.modulate.a = 1.0 - smoothstep(0.0, 0.51, drain)
+    modulate.a = 1.0 - smoothstep(0.59, 0.98, drain)

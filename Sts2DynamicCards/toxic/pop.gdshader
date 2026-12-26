@@ -26,9 +26,6 @@ void vertex() {
   split = smoothstep(0.0, 0.125, age - 0.008 * (id + 6.0));
   vec2 to_hub = vec2(125,92) - center;
   center += (0.60 * to_hub - 0.32 * vec2(-to_hub.y,to_hub.x)) * split * split;
-  if (id >= 0.0) {
-    radius = 0.0;
-  }
   local = (UV - 0.5) * 4.8;
   point = center + local * radius;
   VERTEX = point;

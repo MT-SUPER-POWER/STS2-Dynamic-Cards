@@ -57,7 +57,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview toxic` | [toxic.tscn](preview/toxic.tscn) | 默认手动。点牌或按 → 模拟回合末爆发。按住上拖，右侧圆点过线后松手或按 ← 模拟主动打出。拖回线下、拖动时右击或按 Esc 可撤回。 |
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 
-- 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。卡牌随后自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
+- 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。战斗中按原版时机移牌和消耗，只有预览会自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
 - 空格切换自动和手动演示，V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane 和 Beckon 支持 H 在放大尺寸和手牌尺寸之间切换，始终只显示一张卡。
 - `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在独立预览里用拖动高度模拟出牌。战斗中，黏丝拉到 180 个卡牌局部坐标单位时开始断开，出牌结果仍由游戏决定。虚空预览可手动重播，游戏里每张虚空在抽到时独立触发。直接加入手牌时保持待机。
@@ -97,6 +97,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 运行时代码和资产分别在 [Sts2DynamicCardsCode/](Sts2DynamicCardsCode/) 和 [Sts2DynamicCards/](Sts2DynamicCards/)。只改视觉表现，保持玩法、随机数、存档和网络状态不变。游戏 PCK 挂载和替身脚本仅供独立预览，`preview/` 与 `previewCode/` 不参与 Mod 导出。
 - 先运行 `dotnet build` 编译并导出到 `dist/Sts2DynamicCards/`，再运行 `pnpm test` 检查命令参数、导出包、场景和模拟状态。Godot 冒烟测试日志在 `dist/smoke.log`。
 - 关闭游戏，把 `dist/Sts2DynamicCards/` 整个目录复制到游戏的 `mods/` 下，重启后启用。v0.115.0 对同 ID、同版本的包优先加载本地包。测试后将本地包移出 `mods/` 即可恢复订阅版。
+- 执行 `pnpm benchmark` 对已导出的 PCK 跑图形化同屏测试。需要本机游戏资源和 GPU，数据保存到 `dist/benchmark.json`。场景与统计口径见[性能报告](docs/benchmark-v0.4.0.md)。
 - 实机检查 Harmony 加载、未解锁卡面、节点复用、回合重置和呼唤结算。抽牌和直接加入手牌都应触发晕眩。多张灼伤应随各自的结算逐张爆燃。
 - 检查进阶之灾时，按 H 切到手牌大小，再按 → 模拟虚无。上方烟缕向右，下方烟缕向左。烟雾用 1.18 秒遮住牌面，停留 0.18 秒。中央打开时才应看见原版灰烟与火星，彩烟用 1.1 秒向外散开。移牌时位置和角度应保持连续。若虚无未触发，不应仅因回合结束就播放消散。
 - v0.115.0 的手牌快速消耗特效独立播放。启用进阶之灾的卡框动效后，仅该牌这次特效的 `_anticipationDuration` 从 0.2 秒延长至 1.36 秒。原版在这段等待后回收卡牌视图并发射粒子。更新游戏版本时，核对 `NCardExhaustQuickVfx.PlayAnimation` 的顺序及其他卡牌的默认时序。预览中可先按 V 再按 → 对照原版。

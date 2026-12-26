@@ -1,8 +1,35 @@
 # 离线战斗录像
 
-[黏液](#黏液--slimed) · [虚空](#虚空--void) · [灼伤](#灼伤--burn) · [晕眩](#晕眩--dazed)
+[毒素留手](#toxic-turn-end) · [主动打出毒素](#toxic-play) · [进阶之灾](#ascenders-bane) · [黏液](#黏液--slimed) · [虚空](#虚空--void) · [灼伤](#灼伤--burn) · [晕眩](#晕眩--dazed)
 
 预览自动循环，点击画面可打开 MP4 原片（1080p，60 fps）。
+
+<a id="toxic-turn-end"></a>
+## 毒素 · 回合结束
+
+把毒素留在手里。它弹起时，气泡沿标志两侧上浮，卡框流光加速。生命值从 80 降到 75，毒素进入弃牌堆。
+
+<p align="center">
+  <a href="toxic/turn-end.mp4"><img src="toxic/turn-end.webp" width="736" alt="回合末毒素弹出并造成 5 点伤害" /></a>
+</p>
+
+<a id="toxic-play"></a>
+## 毒素 · 主动打出
+
+主动打出同样的牌，能量从 3 降到 2，生命值仍为 80。毒液收成一滴，卡框熄灭，随后毒素进入消耗堆。
+
+<p align="center">
+  <a href="toxic/play.mp4"><img src="toxic/play.webp" width="736" alt="花费 1 点能量打出毒素，绿光熄灭并消耗" /></a>
+</p>
+
+<a id="ascenders-bane"></a>
+## 进阶之灾 · 虚无消耗
+
+看手牌区右侧。回合结束，其他牌飞入弃牌堆，进阶之灾被云烟盖住。中央打开时，原版消耗烟雾和火星从中升起。
+
+<p align="center">
+  <a href="ascenders_bane/exhaust.mp4"><img src="ascenders_bane/exhaust.webp" width="736" alt="进阶之灾在回合末因虚无消耗" /></a>
+</p>
 
 ## 黏液 · Slimed
 
@@ -59,4 +86,4 @@
 
 ---
 
-战斗录像来自《杀戮尖塔 2》v0.115.0 离线战斗。脚本安排抽牌、拖牌和结束回合，游戏负责结算。虚空和晕眩的预览放大了手牌区，原片保留完整画面。查看[全部单卡动效](../README.md#卡牌动效)。
+战斗录像来自《杀戮尖塔 2》v0.115.0 离线战斗。脚本安排测试手牌和出牌时机，游戏负责结算。部分动图放大局部，MP4 保留完整画面。查看[全部单卡动效](../README.md#卡牌动效)。

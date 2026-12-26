@@ -13,9 +13,8 @@ varying float wobble;
 varying float leader;
 
 void vertex() {
-  // The first six quads belong to the quiet layer. Each remaining group
-  // shares one vent, with three smaller bubbles trailing its large one.
-  float id = float(INSTANCE_ID) - 6.0;
+  // Four quads share each vent. Smaller bubbles follow the leader.
+  float id = float(INSTANCE_ID);
   float vent = floor(id / 4.0);
   float child = mod(id, 4.0);
   leader = child == 0.0 ? 1.0 : 0.0;
@@ -59,7 +58,7 @@ void vertex() {
   center = clamp(center, vec2(7, 21) + radius, vec2(243, 172) - radius);
   float squeeze = smoothstep(0.48, 0.71, life) * size;
   vec2 axis = vec2(1.0 + 0.13 * squeeze + 0.07 * wobble, 1.0 + 0.13 * roll - 0.11 * squeeze);
-  if (id < 0.0 || clock >= 1.0) {
+  if (clock >= 1.0) {
     radius = 0.0;
   }
   local = (UV - 0.5) * (2.5 + 2.0 * split);

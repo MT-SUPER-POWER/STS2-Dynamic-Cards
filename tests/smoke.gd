@@ -476,6 +476,7 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       assert(active.effect.froth.get_shader_parameter("progress") == 0.0)
       assert(active.effect.froth != idle.effect.froth)
       assert(active.effect.foam.multimesh == idle.effect.foam.multimesh)
+      assert(active.effect.plume.multimesh == idle.effect.plume.multimesh)
       assert(active.effect.bubbles != idle.effect.bubbles)
       assert(not idle.effect.plume.visible and not idle.effect.clearing)
     active._process(peak)
@@ -820,7 +821,8 @@ func check_toxic_preview(p: ToxicPreview) -> void:
   click(p, Vector2.ZERO, true)
   click(p, Vector2.ZERO, false)
   assert(not p.automatic and p.mode == p.Mode.READY and fx.speed == 1.0)
-  assert(not fx.plume.visible and fx.plume.multimesh == fx.foam.multimesh)
+  assert(not fx.plume.visible and fx.foam.multimesh.instance_count == 6)
+  assert(fx.plume.multimesh.instance_count == Toxic.VENTS.size() * 4)
   var last_birth: float = fx.froth.get_shader_parameter("last_start")
   assert(last_birth > 0.0 and last_birth < 0.5)
   click(p, home, true)
@@ -835,7 +837,7 @@ func check_toxic_preview(p: ToxicPreview) -> void:
     assert(is_equal_approx(fx.rim.get_shader_parameter("phase"), fx.flow_clock))
     if tick == 0:
       assert(fx.speed > 6.0 and fx.surge > 0.7)
-      assert(fx.plume.is_visible_in_tree() and fx.bubbles.get_shader_parameter("surge") == 0.0)
+      assert(fx.plume.is_visible_in_tree() and fx.foam.material == fx.bubbles)
       assert(fx.froth.get_shader_parameter("progress") < last_birth)
     if tick == 6:
       assert(fx.speed > 8.9 and fx.surge > 0.99)
