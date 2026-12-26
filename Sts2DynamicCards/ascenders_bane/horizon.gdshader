@@ -8,28 +8,11 @@ uniform vec2 gaze;
 uniform float phase;
 uniform float settling;
 uniform bool frame_only;
+uniform bool wrapping;
 varying vec4 tint;
 
 void vertex() {
   tint = COLOR;
-}
-
-vec4 over(vec4 back, vec4 front) {
-  float a = back.a * (1. - front.a);
-  return vec4((back.rgb * a + front.rgb * front.a) / max(.0001, a + front.a), a + front.a);
-}
-
-// The two separate wisps above the name move at different depths.
-vec4 streamer(vec2 p, float seed, float wind) {
-  vec2 drift = (p + vec2(wind * 25.,phase * 4.)) / vec2(22.,13.);
-  float n = facets(drift) * .69 + facets(drift * 2.1) * .38;
-  float u = p.x / 115.;
-  float width = max(0.,1. - abs(u)) * (6.2 + 3.2 * sin(8. * u + seed + wind));
-  float y = p.y + u * (10. - seed * 1.2) + 3. * sin(5. * u + wind * .79 + seed) + n * 8.;
-  float edge = width * (.92 + n) - abs(y);
-  float lit = .34 + .35 * y / max(width, 1.) + n;
-  float alpha = .67 * smoothstep(-1.2,.7,edge) + .22 * smoothstep(-6.,2.,edge);
-  return vec4(mist(lit),alpha * (1. - smoothstep(.66,1.,abs(u))));
 }
 
 // The two banks pass each other, turning behind the bevel at each end.
@@ -95,17 +78,14 @@ void fragment() {
   vec2 local = (UV - .5) * bounds;
   vec2 q = abs(local) - vec2(110.,170.);
   float d = length(max(q,vec2(0.))) + min(max(q.x,q.y),0.) - 35.;
-  vec2 p = local - gaze * vec2(1.,1.2);
-  p.y -= 5. * settling;
-  p.x *= 1. - settling * .012;
+  vec2 p = rim_point(local,gaze,settling);
   float x = abs(p.x);
   if (d > 25. || (d < -21. && (p.y < -111. || (p.y > 26. && p.y < 142.) || frame_only))) {
     discard;
   }
   vec4 col = vec4(0.);
-  if (p.y < -179.) {
-    col = streamer(p + vec2(32. + 14. * sin(phase * .52),215.),1.1,phase);
-    col = over(col,streamer(p + vec2(-38. - 16. * cos(phase * .44),205.),4.2,-.83 * phase));
+  if (!wrapping && p.y < -179.) {
+    col = streamers(p,phase,0.,0.);
   }
   if (p.y < 33.) {
     vec4 upper = current(p,-21.,40.,-.163,.32,d);

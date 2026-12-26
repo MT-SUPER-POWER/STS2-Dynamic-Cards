@@ -7,6 +7,8 @@ uniform vec2 bounds;
 uniform float phase;
 uniform float cover;
 uniform float dissolve;
+uniform bool released;
+uniform vec3 start_pose;
 varying vec4 tint;
 
 void vertex() {
@@ -60,25 +62,22 @@ vec3 bank(vec2 p, float longitude, float depth, float direction, float time) {
 void fragment() {
   vec2 local = (UV - .5) * bounds;
   float rim = rounded_box(local,vec2(145.,205.),35.);
-  if (rim > 25. || cover <= .001) {
+  if (rim > 25. || (cover <= .001 && local.y > -175.)) {
     discard;
   }
 
   // The stock puff and the centre opening start together after handoff.
-  float opening = smoothstep(0.,.94,dissolve);
+  float opening = 1. - pow(1. - dissolve, 2.);
   vec2 radial = local * vec2(1.,.74);
   float r = length(radial);
-  // Cross the feather at the origin with the first puffs. The expanding
-  // wake catches up smoothly without speeding up its outer edge.
-  float gap = smoothstep(0.,.02,dissolve) * (1. - smoothstep(.025,.28,dissolve));
-  float spread = mix(-9.,232.,opening) + 40. * dissolve * (1. - dissolve) + 13. * gap;
+  float spread = released ? mix(10.,222.,opening) : -10.;
   float push = clamp(spread / max(45.,r),0.,1.);
   vec2 p = local * (1. - .47 * push);
   float x = clamp(p.x / 161.,-1.,1.);
   float longitude = asin(x) * 127.;
   float depth = sqrt(max(0.,1. - x * x));
-  // Keep the wisps readable during the shorter turn-end animation.
-  float time = .68 * cover + .31 * dissolve;
+  // Let the existing wisps drift at the same speed through the stock puff.
+  float time = .31 * cover + .26 * dissolve;
   vec2 twist = vec2(-radial.y,radial.x) * (.29 * push);
   vec3 a = bank(p + twist,longitude + twist.x,depth,1.,time);
   vec3 b = bank(p - twist,longitude - twist.x,depth,-1.,time);
@@ -92,11 +91,19 @@ void fragment() {
   alpha += .27 * min(a.x,b.x) * (1. - alpha);
   alpha *= smoothstep(0.,.23,cover);
   vec3 color = mist(light) * (.83 + .17 * depth);
-  float release = smoothstep(.0,.54,dissolve);
+  float release = smoothstep(.0,.32,dissolve);
   float outer = 1. - smoothstep(-6.,19.,mix(rim,r - 151.,release) - (38. + 44. * release) * n);
   float banner = rounded_box(local - vec2(0.,-165.),vec2(163.,41.),13.);
-  float seal = (1. - smoothstep(1.,10.,min(rim,banner))) * smoothstep(.61,1.,cover);
-  alpha = max(alpha * outer, seal * (1. - smoothstep(.0,.23,dissolve)));
+  float seal = (1. - smoothstep(1.,10.,min(rim,banner))) * smoothstep(.59,.9,cover);
+  alpha = max(alpha * outer, seal);
+
+  // The stock VFX moves above adjacent cards at release. Keep the face
+  // veiled until then and leave only loose folds over the native smoke.
+  if (released) {
+    float wisps = smoothstep(.09,.68,light + .36 * n);
+    float feather = 1. - smoothstep(92.,194.,r - n * 95.);
+    alpha *= (.22 + .65 * wisps) * feather;
+  }
 
   float front = r - spread + clamp(n * 62. + 23. * b.z,-r * .29,r * .29);
   float hollow = smoothstep(-10.,9.,front);
@@ -105,5 +112,16 @@ void fragment() {
   float drift = 1. - smoothstep(.38,.98,dissolve + n * .21);
   float opening_mask = mix(hollow,billows,.41 * smoothstep(.16,.4,dissolve));
   alpha *= opening_mask * drift * (1. - smoothstep(12.,25.,rim));
-  COLOR = vec4(color,alpha) * tint;
+  float haze = smoothstep(.0,.56,dissolve);
+  color = mix(color, vec3(.29,.26,.30), .24 * smoothstep(.7,1.,cover) + .5 * haze);
+  alpha *= 1. - .44 * haze;
+  vec4 col = vec4(color,alpha);
+  if (local.y < -124. && dissolve < .34) {
+    vec3 pose = start_pose * (1. - cover);
+    vec2 cap = rim_point(local,pose.xy,pose.z);
+    vec4 curls = streamers(cap,phase,cover,dissolve);
+    curls.a *= (1. - smoothstep(11.,25.,rim)) * (1. - .44 * pose.z);
+    col = over(col,curls);
+  }
+  COLOR = col * tint;
 }

@@ -34,6 +34,8 @@ func bind(target: TextureRect) -> void:
     rim.shader = Horizon
     rim.set_shader_parameter("bounds", Wake.BOUNDS.size)
     rim.set_shader_parameter("phase", 0.0)
+    rim.set_shader_parameter("gaze", Vector2.ZERO)
+    rim.set_shader_parameter("settling", 0.0)
     rim.set_shader_parameter("frame_only", not surface)
     rim.set_shader_parameter("smoke", load("res://images/vfx/noise_cloud_seamless.png"))
     var edge := ColorRect.new()
@@ -44,7 +46,7 @@ func bind(target: TextureRect) -> void:
     add_child(edge)
 
 func pose(clock: float, gaze: Vector2, age: float, enabled: bool) -> void:
-  visible = enabled and show_frame and not is_instance_valid(wake)
+  visible = enabled and show_frame
   if surface and (surface.material == portrait_fx) != enabled:
     surface.material = portrait_fx if enabled else original_material
     surface.texture = artwork if enabled else original
@@ -58,14 +60,14 @@ func pose(clock: float, gaze: Vector2, age: float, enabled: bool) -> void:
     rim.set_shader_parameter("phase", clock)
     rim.set_shader_parameter("gaze", gaze)
     rim.set_shader_parameter("settling", settling)
+    rim.set_shader_parameter("wrapping", is_instance_valid(wake))
 
 func begin_exhaust(vfx: Node) -> void:
   if not show_frame or is_instance_valid(wake):
     return
-  wake = Wake.new(rim, surface, SKY_SPEED)
+  wake = Wake.new(rim, vfx.get("_anticipationDuration"))
+  rim.set_shader_parameter("wrapping", true)
   vfx.add_child(wake)
-  wake.sync_puff(vfx)
-  hide()
 
 func cancel_exhaust() -> void:
   if is_instance_valid(wake) and not wake.released:

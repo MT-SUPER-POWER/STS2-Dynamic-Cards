@@ -25,10 +25,10 @@
 <a id="ascenders-bane"></a>
 ## 进阶之灾 · 虚无消耗
 
-留意最右侧的进阶之灾。第 1.25 秒结束回合，其他牌飞入弃牌堆，进阶之灾保持原来的倾角和大小。约半秒后，云烟从中央散开，原版灰烟和火星升起。
+看手牌右侧的晕眩、进阶之灾和虚空。第 1.2 秒结束回合，三张牌依次转正、消耗。中间的进阶之灾被轻烟裹住，随原版灰烟和火星一起散开。
 
 <p align="center">
-  <a href="ascenders_bane/exhaust.mp4"><img src="ascenders_bane/exhaust.webp" width="736" alt="进阶之灾在回合末因虚无消耗" /></a>
+  <a href="ascenders_bane/exhaust.mp4"><img src="ascenders_bane/exhaust.webp" width="736" alt="晕眩、进阶之灾和虚空在回合末依次消耗" /></a>
 </p>
 
 ## 黏液 · Slimed
