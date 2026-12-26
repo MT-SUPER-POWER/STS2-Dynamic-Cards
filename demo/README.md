@@ -25,7 +25,7 @@
 <a id="ascenders-bane"></a>
 ## 进阶之灾 · 虚无消耗
 
-看手牌区右侧。回合结束，其他牌飞入弃牌堆，进阶之灾被云烟盖住。中央打开时，原版消耗烟雾和火星从中升起。
+留意最右侧的进阶之灾。第 1.25 秒结束回合，其他牌飞入弃牌堆，进阶之灾保持原来的倾角和大小。约半秒后，云烟从中央散开，原版灰烟和火星升起。
 
 <p align="center">
   <a href="ascenders_bane/exhaust.mp4"><img src="ascenders_bane/exhaust.webp" width="736" alt="进阶之灾在回合末因虚无消耗" /></a>

@@ -64,7 +64,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
 | Regret ([unreleased](CHANGELOG.md#unreleased)) | Shadows climb from the figure’s feet over the frame, tightening as your hand grows and loosening as you play cards. When Regret lifts at turn end, the shadows snap tight and the figure sinks. Run `pnpm preview regret` to try it. |
-| [Ascender's Bane](assets/AscendersBane.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Wisps curl in opposite directions and veil the card as it exhausts. After a brief pause, the center opens as the game's smoke and embers rise. The wisps slowly fade. [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
+| [Ascender's Bane](assets/AscendersBane.mp4) ([unreleased](CHANGELOG.md#unreleased)) | The card keeps its angle and size as it leaves your hand. Wisps wrap around it in opposite directions. Half a second later, they part at the center as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |

@@ -77,7 +77,8 @@ void fragment() {
   float x = clamp(p.x / 161.,-1.,1.);
   float longitude = asin(x) * 127.;
   float depth = sqrt(max(0.,1. - x * x));
-  float time = cover + .45 * dissolve;
+  // Keep the wisps readable during the shorter turn-end animation.
+  float time = .68 * cover + .31 * dissolve;
   vec2 twist = vec2(-radial.y,radial.x) * (.29 * push);
   vec3 a = bank(p + twist,longitude + twist.x,depth,1.,time);
   vec3 b = bank(p - twist,longitude - twist.x,depth,-1.,time);

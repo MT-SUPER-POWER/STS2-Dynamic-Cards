@@ -578,7 +578,8 @@ func check_bane(preview: CardPreview, scene: PackedScene) -> void:
   # before the game frees the card. The second card never leaves hand.
   var vfx := Control.new()
   card.get_node("%CardVfxContainer").add_child(vfx)
-  card.rotation = 0.16
+  card.rotation = deg_to_rad(9.0)
+  card.scale = Vector2.ONE * 0.8
   first.exhaust_from_hand(vfx)
   first.exhaust_from_hand(vfx)
   var wake: Bane.Wake = first.effect.wake
@@ -595,13 +596,22 @@ func check_bane(preview: CardPreview, scene: PackedScene) -> void:
   # must not cut the wrap short.
   wake._process(0.1)
   var at_transfer: float = wake.material.get_shader_parameter("cover")
-  assert(at_transfer > cover and at_transfer < 0.25 and not wake.released)
+  assert(is_equal_approx(at_transfer, 0.2 / Bane.Wake.WRAP_TIME))
+  assert(at_transfer > cover and at_transfer < 0.5 and not wake.released)
+  assert(is_equal_approx(Bane.Wake.PUFF_TIME, 0.5))
+  assert(is_equal_approx(Bane.Wake.PUFF_TIME + Bane.Wake.DURATION, 1.14))
   var echo := wake.echo
   assert(is_instance_valid(echo) and echo.visible and not first.effect.visible)
   wake.set_process(false)
+  var hand_pose := wake.get_global_transform()
   vfx.reparent(preview)
+  # QuickVfx restores the card's scale on the new parent, but not its angle.
+  vfx.scale = card.scale
   await process_frame
-  assert(is_equal_approx(wake.get_global_transform().get_rotation(), card.rotation))
+  var puff_pose := wake.get_global_transform()
+  assert(is_equal_approx(puff_pose.get_rotation(), hand_pose.get_rotation()))
+  assert(puff_pose.get_scale().is_equal_approx(hand_pose.get_scale()))
+  assert((puff_pose * wake.pivot_offset).is_equal_approx(hand_pose * wake.pivot_offset))
   assert(wake.released and wake.visible and wake.material.get_shader_parameter("dissolve") == 0.0)
   assert(wake.material.get_shader_parameter("cover") == at_transfer and echo.visible)
   for part in echo.find_children("*", "Control", true, false):

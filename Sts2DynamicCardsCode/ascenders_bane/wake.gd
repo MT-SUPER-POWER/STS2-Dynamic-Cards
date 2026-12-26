@@ -5,10 +5,10 @@ const CardEcho := preload("card_echo.gd")
 const BOUNDS := Rect2(-176, -244, 352, 488)
 # v0.115.0's quick VFX emits its final cloud and embers when it leaves
 # CardVfxContainer. Only this VFX instance waits for the smoke to close.
-const WRAP_TIME := 1.18
-const SEALED_TIME := 0.18
+const WRAP_TIME := 0.44
+const SEALED_TIME := 0.06
 const PUFF_TIME := WRAP_TIME + SEALED_TIME
-const DURATION := 1.1
+const DURATION := 0.64
 
 var released := false
 var age := 0.0

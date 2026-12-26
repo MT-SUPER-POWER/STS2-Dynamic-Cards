@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.UI;
@@ -9,6 +10,7 @@ using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using VoidCard = MegaCrit.Sts2.Core.Models.Cards.Void;
@@ -174,6 +176,35 @@ public static class DynamicCards
         AttachedFrame(card)?.Call("regret_returned");
       if (card.Model is Dazed or AscendersBane && LocalContext.IsMine(card.Model) && !card.IsQueuedForDeletion())
         AttachedFrame(card)?.Call("status_triggered");
+    }
+  }
+
+  // v0.115.0: MoveCardNodeToNewPileBeforeTween keeps only GlobalPosition
+  // when it removes NHandCardHolder. Capture the basis before that removal
+  // and restore it only on this departing view. OnReturnedFromPool resets
+  // both properties. Recheck the parent swap and pool reset on updates.
+  [HarmonyPatch(typeof(CardPileCmd), "MoveCardNodeToNewPileBeforeTween")]
+  private static class BaneHandPosePatch
+  {
+    private static void Prefix(NCard cardNode, PileType newPileType, out Transform2D? __state)
+    {
+      __state = null;
+      if (newPileType != PileType.Exhaust || cardNode.Model is not AscendersBane bane ||
+          cardNode.GetParent() is not NHandCardHolder || !LocalContext.IsMine(bane) ||
+          AttachedFrame(cardNode) == null || !CardOptions.Current.Active("ascenders_bane").HasFlag(Layers.Frame))
+        return;
+      __state = cardNode.GetGlobalTransform();
+    }
+
+    private static void Postfix(NCard cardNode, Transform2D? __state)
+    {
+      if (__state is not { } hand || cardNode.GetParent() is not CanvasItem parent ||
+          parent is NHandCardHolder || !cardNode.IsInsideTree()) return;
+      var ui = parent.GetGlobalTransform();
+      if (Mathf.IsZeroApprox(ui.Determinant()) || Mathf.IsZeroApprox(hand.Determinant())) return;
+      var pose = ui.AffineInverse() * hand;
+      cardNode.Rotation = pose.Rotation;
+      cardNode.Scale = pose.Scale;
     }
   }
 
