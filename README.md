@@ -60,6 +60,7 @@
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
 | [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |
+| 悔恨（[未发布](CHANGELOG.md#unreleased)） | 黑影从脚下攀上卡框，随手牌增多缠紧，出牌时松开。回合末弹起时，黑影猛地收紧，人物随之一沉。运行 `pnpm preview regret` [交互预览](CONTRIBUTING.md#按英文卡牌-id-运行)。 |
 | [进阶之灾](assets/AscendersBane.mp4)（[未发布](CHANGELOG.md#unreleased)） | 两股轻烟贴框反向绕行。消耗时，云烟交错盖住牌面，稍停片刻。中央打开的同时，原版灰烟和火星升起，余烟缓缓散尽。[四倍慢放](assets/AscendersBane-slow.mp4) |
 | [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |

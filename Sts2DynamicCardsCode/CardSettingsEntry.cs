@@ -74,7 +74,7 @@ internal partial class CardSettingsScreen : NSubmenu
     ModelDb.Card<Wither>(), ModelDb.Card<Normality>(), ModelDb.Card<Beckon>(),
     ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(),
     ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>(),
-    ModelDb.Card<Toxic>()
+    ModelDb.Card<Toxic>(), ModelDb.Card<Regret>()
   ];
   private readonly List<Action> refresh = new();
   private Control content = null!;
@@ -240,7 +240,7 @@ internal partial class CardSettingsScreen : NSubmenu
     button.UniqueNameInOwner = false;
     button.Name = name;
     button.FocusNeighborTop = button.FocusNeighborLeft = button.FocusNeighborRight = button.FocusNeighborBottom = "";
-    Put(button, x, 888, 320, 64);
+    Put(button, x, FirstRow + (cards.Length + 1) * RowHeight + 10, 320, 64);
     button.MouseFilter = MouseFilterEnum.Stop;
     button.Ready += () => button.GetNode<MegaLabel>("Label").SetTextAutoSize(text);
     button.Released += _ => { action(); Changed(); };

@@ -2,6 +2,7 @@ extends Node2D
 
 const Wither := preload("wither/wither_frame.gd")
 const Normality := preload("normality/normality_frame.gd")
+const Regret := preload("regret/regret_frame.gd")
 const AscendersBane := preload("ascenders_bane/ascenders_bane_frame.gd")
 const Beckon := preload("beckon/beckon_frame.gd")
 const Slimed := preload("slimed/slimed_frame.gd")
@@ -27,6 +28,7 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
   match kind:
     "wither": effect = Wither.new()
     "normality": effect = Normality.new()
+    "regret": effect = Regret.new()
     "ascenders_bane": effect = AscendersBane.new()
     "beckon": effect = Beckon.new()
     "slimed": effect = Slimed.new()
@@ -67,12 +69,22 @@ func card_drawn() -> void:
     age = 0.0
 
 func status_triggered() -> void:
+  if effect is Regret:
+    age = 0.0
+    # A draw can land after the last periodic sample, just before turn end.
+    effect.resolve(read_state.call())
+    return
   if effect is StatusFrame or effect is AscendersBane:
     age = 0.0
     # The play-pile tween callback runs after _process. Draw the first
     # boiling clusters on that same frame, even in instant mode.
     if effect is Toxic:
       effect.present(clock, 0.0, 0.0, -1.0, true)
+
+func regret_returned() -> void:
+  if effect is Regret:
+    effect.reset()
+    until_sample = 0.0
 
 func toxic_played() -> void:
   if effect is Toxic and not effect.clearing and not is_queued_for_deletion():
@@ -146,7 +158,9 @@ func _process(delta: float) -> void:
         age = 0.0
       state = value
     until_sample = 0.05
-  if effect is Beckon:
+  if effect is Regret:
+    effect.pose(clock, delta, state, true)
+  elif effect is Beckon:
     var aim := ((get_local_mouse_position() - Beckon.EYE) / 123.0).limit_length()
     gaze = gaze.lerp(aim, 1.0 - exp(-delta * 10.5))
     effect.pose(clock, gaze, state == 1, state == 2, age, true)

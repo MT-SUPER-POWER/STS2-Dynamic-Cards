@@ -34,7 +34,7 @@ public static class DynamicCards
     }
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -44,11 +44,25 @@ public static class DynamicCards
   private static readonly Func<Normality, int> Plays =
     AccessTools.MethodDelegate<Func<Normality, int>>(AccessTools.PropertyGetter(typeof(Normality), "CardsPlayedThisTurn"));
 
+  // v0.115.0: Regret.BeforeSideTurnEnd captures the hand before Ethereal
+  // and earlier copies leave it. If the private getter changes, use the live hand.
+  private static readonly Func<Regret, int>? RegretSnapshot =
+    AccessTools.PropertyGetter(typeof(Regret), "CardsInHand")?.CreateDelegate<Func<Regret, int>>();
+
+  private static int RegretCount(Regret card)
+  {
+    if (!LocalContext.IsMine(card) || card.Pile is not { Type: PileType.Hand or PileType.Play } pile)
+      return 0;
+    if (RegretSnapshot?.Invoke(card) is int saved and > 0) return saved;
+    return pile.Type == PileType.Hand ? pile.Cards.Count : 0;
+  }
+
   private static int ReadState(CardModel model) => model switch
   {
     Wither w => Level(w),
     Normality n when n.IsMutable && n.CombatState != null && n.Pile?.Type == PileType.Hand
       => Math.Min(3, Plays(n)),
+    Regret r => RegretCount(r),
     Beckon b when Cues.TryGetValue(b, out var cue) && Time.GetTicksMsec() - cue.Start < 2360
       => cue.Action,
     _ => 0
@@ -66,6 +80,7 @@ public static class DynamicCards
   {
     Wither => "wither",
     Normality => "normality",
+    Regret => "regret",
     Beckon => "beckon",
     Slimed => "slimed",
     VoidCard => "void",
@@ -87,7 +102,7 @@ public static class DynamicCards
     var frame = scene!.Instantiate<Node2D>();
     Frames.Add(card, frame);
     card.OverlayContainer.AddChild(frame);
-    var sample = model is Wither or Normality or Beckon ? Callable.From(() => ReadState(model)) : default;
+    var sample = model is Wither or Normality or Regret or Beckon ? Callable.From(() => ReadState(model)) : default;
     frame.Call("bind_card", kind, card.GetNode<TextureRect>("%Portrait"), sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
   }
@@ -146,7 +161,7 @@ public static class DynamicCards
   }
 
   // v0.115.0: Dazed and AscendersBane have no draw hook. NPlayerHand.Add receives the actual
-  // view for both draws and direct additions. Clear any previous Toxic cue
+  // view for both draws and direct additions. Clear any previous Toxic or Regret cue
   // if an effect returns its view to hand. Recheck holder timing on updates.
   [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand.Add))]
   private static class HandPatch
@@ -155,6 +170,8 @@ public static class DynamicCards
     {
       if (card.Model is Toxic toxic && LocalContext.IsMine(toxic) && !card.IsQueuedForDeletion())
         AttachedFrame(card)?.Call("toxic_returned");
+      if (card.Model is Regret regret && LocalContext.IsMine(regret) && !card.IsQueuedForDeletion())
+        AttachedFrame(card)?.Call("regret_returned");
       if (card.Model is Dazed or AscendersBane && LocalContext.IsMine(card.Model) && !card.IsQueuedForDeletion())
         AttachedFrame(card)?.Call("status_triggered");
     }
@@ -196,15 +213,15 @@ public static class DynamicCards
   // Its wait includes earlier cards. Observe the original tasks without
   // awaiting or replacing them. Recheck the private signature on updates.
   private sealed record TurnEndWindow(Task Wait, Task Resolution);
-  private static readonly ConditionalWeakTable<Toxic, TurnEndWindow> ToxicWindows = new();
+  private static readonly ConditionalWeakTable<CardModel, TurnEndWindow> TurnEndWindows = new();
 
   [HarmonyPatch(typeof(CombatManager), "ResolveTurnEndCardEffects")]
-  private static class ToxicHeldPatch
+  private static class TurnEndHeldPatch
   {
     private static void Postfix(CardModel card, Task waitTask, Task __result)
     {
-      if (card is Toxic toxic && LocalContext.IsMine(toxic) && !__result.IsCompleted)
-        ToxicWindows.AddOrUpdate(toxic, new(waitTask, __result));
+      if (card is Toxic or Regret && LocalContext.IsMine(card) && !__result.IsCompleted)
+        TurnEndWindows.AddOrUpdate(card, new(waitTask, __result));
     }
   }
 
@@ -213,17 +230,17 @@ public static class DynamicCards
   // also visit this container, so consume only this model's active window.
   // Recheck the tween callback and await order if pile animations change.
   [HarmonyPatch(typeof(NCombatUi), nameof(NCombatUi.AddToPlayContainer))]
-  private static class ToxicLiftPatch
+  private static class TurnEndLiftPatch
   {
     private static void Postfix(NCard card)
     {
-      if (card.Model is not Toxic toxic || !ToxicWindows.TryGetValue(toxic, out var window)) return;
+      if (card.Model is not { } model || !TurnEndWindows.TryGetValue(model, out var window)) return;
       if (window.Resolution.IsCompleted)
       {
-        ToxicWindows.Remove(toxic);
+        TurnEndWindows.Remove(model);
         return;
       }
-      if (window.Wait.IsCompletedSuccessfully && ToxicWindows.Remove(toxic))
+      if (window.Wait.IsCompletedSuccessfully && TurnEndWindows.Remove(model))
         AttachedFrame(card)?.Call("status_triggered");
     }
   }

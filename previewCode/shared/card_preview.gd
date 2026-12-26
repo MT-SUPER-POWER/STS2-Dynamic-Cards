@@ -42,7 +42,7 @@ func make_card(parent: Control, id: String) -> Control:
   var card := deck.instantiate() as Control
   parent.add_child(card)
   var is_wither := id == "wither"
-  var is_curse := id in ["normality", "ascenders_bane"]
+  var is_curse := id in ["normality", "ascenders_bane", "regret"]
   var pool := "curse" if is_curse else "status"
   var frame_color := "curse" if is_curse else "colorless"
   var banner := load("res://materials/cards/banners/card_banner_%s_mat.tres" % pool)
@@ -79,6 +79,10 @@ func make_card(parent: Control, id: String) -> Control:
   if id == "ascenders_bane":
     set_text(card, "[gold]%s。\n%s。\n%s。[/gold]" % [
       keywords["ETERNAL.title"], keywords["UNPLAYABLE.title"], keywords["ETHEREAL.title"]])
+  elif id == "regret":
+    description.add_theme_font_size_override("normal_font_size", 18)
+    var text: String = strings["REGRET.description"].replace("如果", "如果\n").replace("失去", "\n失去")
+    set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + text)
   elif id == "slimed":
     set_text(card, strings["SLIMED.description"] + "\n[gold]" + keywords["EXHAUST.title"] + "[/gold]。")
   elif id == "burn":

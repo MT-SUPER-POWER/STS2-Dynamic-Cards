@@ -9,7 +9,8 @@ const Burn := preload("res://Sts2DynamicCardsCode/burn/burn_frame.gd")
 const Toxic := preload("res://Sts2DynamicCardsCode/toxic/toxic_frame.gd")
 const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
-const CARDS := ["wither", "normality", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed"]
+const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
+const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
@@ -41,6 +42,7 @@ func run() -> void:
   var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
   assert(scene)
   await check_layers(preview, scene)
+  await check_regret(preview, scene)
   for id in states:
     var card := preview.make_card(preview, id)
     var portrait: TextureRect = card.get_node("%Portrait")
@@ -90,7 +92,7 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: nine packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, independent copies, pool cleanup and single-card previews")
+  print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, regret, independent copies, pool cleanup and single-card previews" % CARDS.size())
   quit()
 
 func check_layers(preview: Node, scene: PackedScene) -> void:
@@ -111,6 +113,17 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
+      if id == "regret":
+        layer.status_triggered()
+        layer._process(Regret.PEAK)
+        var fx = layer.effect
+        assert(fx.impact == 1.0 and fx.shadows.is_visible_in_tree())
+        if frame_only:
+          assert(fx.shadows.get_parent() == fx and fx.shadows.ink.get_shader_parameter("frame_only"))
+          assert(fx.artwork == null and fx.rim != null)
+        else:
+          assert(fx.shadows.get_parent() == layer.surface and fx.shadows.ink.get_shader_parameter("art_only"))
+          assert(fx.rim == null and fx.artwork.resource_path.ends_with("/curse/regret.png"))
       if id == "toxic":
         layer.status_triggered()
         layer._process(Toxic.PEAK)
@@ -161,6 +174,60 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       await process_frame
       assert(portrait.get_child_count() == count and other.get_parent() == portrait)
     card.queue_free()
+
+func check_regret(preview: CardPreview, scene: PackedScene) -> void:
+  var hand := [1]
+  var copies := []
+  for i in 2:
+    var card := preview.make_card(preview, "regret")
+    var layer = scene.instantiate()
+    card.get_node("%OverlayContainer").add_child(layer)
+    layer.bind_card("regret", card.get_node("%Portrait"), func(): return hand[0])
+    layer.set_process(false)
+    layer._process(0.05)
+    copies.append(layer)
+  var first = copies[0].effect
+  var other = copies[1].effect
+  assert(first.shadows.mesh == other.shadows.mesh and first.shadows.ink != other.shadows.ink)
+  assert(first.tension == 0.0 and first.cards == 1)
+  var previous := 0.0
+  for size in range(2, 11):
+    hand[0] = size
+    copies[0]._process(1.0)
+    assert(first.cards == size and first.tension > previous and first.tension < 1.0)
+    previous = first.tension
+  hand[0] = 4
+  copies[0]._process(0.06)
+  assert(first.tension > 0.5 and first.tension < previous)
+  for layer in copies:
+    layer._process(1.2)
+    assert(layer.effect.tension == 0.5)
+  # The final draw and lift can fit inside a single 50 ms sampling interval.
+  hand[0] = 5
+  copies[0].status_triggered()
+  hand[0] = 0
+  copies[0]._process(Regret.PEAK)
+  assert(first.cards == 5 and first.impact == 1.0 and other.impact == 0.0)
+  var motion: Vector3 = first.shadows.ink.get_shader_parameter("motion")
+  assert(motion.y == 1.0 and motion.z > 8.0)
+  assert(first.portrait_fx.get_shader_parameter("motion") == motion)
+  assert(first.rim.get_shader_parameter("motion") == motion)
+  copies[1].status_triggered()
+  copies[1]._process(Regret.PEAK)
+  assert(other.cards == 4) # Fall back to the last hand if the snapshot is unavailable.
+  hand[0] = 1
+  copies[0].regret_returned()
+  copies[0]._process(0.01)
+  assert(not first.resolving and first.tension == 0.0 and other.impact == 1.0)
+  copies[1]._process(Regret.DURATION)
+  assert(other.impact == 0.0 and not other.resolving)
+  var shadow = first.shadows
+  for layer in copies:
+    layer.detach()
+    assert(not layer.surface.visible and not layer.read_state.is_valid())
+    layer.get_parent().get_owner().queue_free()
+  await process_frame
+  assert(not is_instance_valid(shadow))
 
 func attach_status(card: Control, scene: PackedScene, kind: String):
   var portrait: TextureRect = card.get_node("%Portrait")
@@ -608,7 +675,7 @@ func check_preview(preview, id: String) -> void:
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
   assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic"]))
-  var rarity := "curse" if id in ["normality", "ascenders_bane"] else "status"
+  var rarity := "curse" if id in ["normality", "ascenders_bane", "regret"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
     "ascenders_bane":
@@ -685,6 +752,21 @@ func check_preview(preview, id: String) -> void:
         preview._input(key_event(KEY_RIGHT))
         preview._process(0.5)
         assert(preview.frame.count == count)
+    "regret":
+      assert(preview.card.get_node("%TypeLabel").text == "诅咒")
+      assert(preview.card.get_node("%DescriptionLabel").get_parsed_text().contains("手牌数量"))
+      assert(preview.cards == 1 and preview.frame.tension == 0.0)
+      preview._input(key_event(KEY_LEFT))
+      assert(preview.cards == 1)
+      click(preview, preview.card.position, true)
+      preview._input(key_event(KEY_RIGHT))
+      preview._process(0.2)
+      assert(preview.cards == 3 and preview.frame.tension > 0.0)
+      click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
+      assert(preview.cards == 2)
+      preview._input(key_event(KEY_ENTER))
+      preview._process(Regret.PEAK)
+      assert(preview.frame.impact == 1.0)
     "beckon":
       click(preview, preview.card.position, true)
       preview._process(0.22)
@@ -697,6 +779,10 @@ func check_preview(preview, id: String) -> void:
   preview._unhandled_key_input(key_event(KEY_V))
   preview._process(0.02)
   assert(not preview.frame.visible)
+  if id == "regret":
+    assert(not preview.frame.shadows.is_visible_in_tree())
+    assert(preview.frame.surface.texture == preview.frame.original)
+    assert(preview.frame.surface.material == preview.frame.original_material)
   if id == "toxic":
     assert(not preview.frame.foam.visible)
   if id in ["slimed", "void", "beckon", "burn", "toxic", "dazed", "ascenders_bane"]:
@@ -709,6 +795,8 @@ func check_preview(preview, id: String) -> void:
   preview._unhandled_key_input(key_event(KEY_R))
   preview._process(0.02)
   assert(preview.automatic == (id != "toxic") and preview.frame.visible and not preview.hand_size)
+  if id == "regret":
+    assert(preview.cards == 1 and preview.frame.impact == 0.0 and preview.frame.tension == 0.0)
   if id == "slimed":
     assert(not preview.dragging and not preview.snapped)
     assert(preview.frame.tip_lag.is_zero_approx())
