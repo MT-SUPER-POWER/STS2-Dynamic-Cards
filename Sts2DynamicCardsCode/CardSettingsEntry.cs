@@ -65,14 +65,15 @@ internal static class CardSettingsEntry
 // Godot exporter try to resolve the game's NSubmenu without the game loaded.
 internal partial class CardSettingsScreen : NSubmenu
 {
-  private const int RowHeight = 74;
-  private const int FirstRow = 258;
+  private const int RowHeight = 64;
+  private const int FirstRow = 242;
   private static readonly int[] Columns = [1010, 1220, 1420];
   private static string T(string zh, string en) => CardSettingsEntry.Text(zh, en);
   private readonly CardOptions options = CardOptions.Current;
   private readonly CardModel[] cards = [
     ModelDb.Card<Wither>(), ModelDb.Card<Normality>(), ModelDb.Card<Beckon>(),
-    ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(), ModelDb.Card<Dazed>()
+    ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(),
+    ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>()
   ];
   private readonly List<Action> refresh = new();
   private Control content = null!;
@@ -153,7 +154,7 @@ internal partial class CardSettingsScreen : NSubmenu
     if (index < 0 || selected == index) return;
     ReleasePreview();
     selected = index;
-    highlight.Position = new Vector2(601, FirstRow + (index+1)*RowHeight - 5);
+    highlight.Position = new Vector2(601, FirstRow + (index+1)*RowHeight);
     preview = NCard.Create(cards[index]);
     if (preview == null) return;
     content.AddChild(preview);
@@ -192,7 +193,7 @@ internal partial class CardSettingsScreen : NSubmenu
     AddLayer(id, index, y, Layers.Frame, Columns[1]);
     if (model is Wither) LabelAt("—", Columns[2]-50, y, 100, true);
     else AddLayer(id, index, y, Layers.Art, Columns[2]);
-    Divider(y+68);
+    Divider(y+RowHeight-2);
   }
 
   private void AddLayer(string? id, int index, int y, Layers layer, int x)

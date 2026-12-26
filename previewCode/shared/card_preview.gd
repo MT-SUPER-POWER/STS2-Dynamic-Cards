@@ -42,7 +42,7 @@ func make_card(parent: Control, id: String) -> Control:
   var card := deck.instantiate() as Control
   parent.add_child(card)
   var is_wither := id == "wither"
-  var is_curse := id == "normality"
+  var is_curse := id in ["normality", "ascenders_bane"]
   var pool := "curse" if is_curse else "status"
   var frame_color := "curse" if is_curse else "colorless"
   var banner := load("res://materials/cards/banners/card_banner_%s_mat.tres" % pool)
@@ -76,7 +76,10 @@ func make_card(parent: Control, id: String) -> Control:
   description.add_theme_font_override("bold_font", assets.bold)
   if not is_wither:
     card.get_node("%Portrait").texture = load("res://images/atlases/card_atlas.sprites/%s/%s.tres" % [pool, id])
-  if id == "slimed":
+  if id == "ascenders_bane":
+    set_text(card, "[gold]%s。\n%s。\n%s。[/gold]" % [
+      keywords["ETERNAL.title"], keywords["UNPLAYABLE.title"], keywords["ETHEREAL.title"]])
+  elif id == "slimed":
     set_text(card, strings["SLIMED.description"] + "\n[gold]" + keywords["EXHAUST.title"] + "[/gold]。")
   elif id == "burn":
     var damage: String = strings["BURN.description"].replace("{Damage:diff()}", "2")

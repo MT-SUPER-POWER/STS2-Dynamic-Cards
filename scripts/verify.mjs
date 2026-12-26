@@ -71,7 +71,7 @@ export function verify(folder) {
   assert(json.equals(readFileSync(join(folder, name + '.json'))), 'Stale manifest');
   for (const dir of [name, name + 'Code']) {
     for (const file of readdirSync(join(root, dir), {recursive: true})) {
-      if (!/\.(gd|gdshader|tscn)$/.test(file)) continue;
+      if (!/\.(gd|gdshader|gdshaderinc|tscn)$/.test(file)) continue;
       const key = dir + '/' + file.replaceAll('\\', '/');
       assert(pack.has(key) || pack.has(key + '.remap'), 'Missing ' + key);
     }

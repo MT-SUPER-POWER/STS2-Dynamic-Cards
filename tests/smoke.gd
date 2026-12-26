@@ -6,6 +6,7 @@ const VoidPreview := preload("res://previewCode/scenes/void.gd")
 const VoidFrame := VoidPreview.VoidFrame
 const Burn := preload("res://Sts2DynamicCardsCode/burn/burn_frame.gd")
 const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
+const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
 var frames := {}
@@ -20,7 +21,7 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  for id in ["wither", "normality", "beckon", "slimed", "void", "burn", "dazed"]:
+  for id in ["wither", "normality", "ascenders_bane", "beckon", "slimed", "void", "burn", "dazed"]:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -70,6 +71,7 @@ func run() -> void:
   var eye = frames.beckon.surface
   await check_runtime_status(preview, scene)
   await check_status_events(preview, scene)
+  await check_bane(preview, scene)
   for frame in frames.values():
     frame.detach()
     assert(not frame.visible)
@@ -84,11 +86,11 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: seven packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, dazed, independent copies, pool cleanup and single-card previews")
+  print("PASS: eight packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, dazed, ascenders_bane, independent copies, pool cleanup and single-card previews")
   quit()
 
 func check_layers(preview: Node, scene: PackedScene) -> void:
-  for id in ["wither", "normality", "beckon", "slimed", "void", "burn", "dazed"]:
+  for id in ["wither", "normality", "ascenders_bane", "beckon", "slimed", "void", "burn", "dazed"]:
     var card: Control = preview.make_card(preview, id)
     var portrait: TextureRect = card.get_node("%Portrait")
     var other := TextureRect.new()
@@ -105,6 +107,16 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
+      if id == "ascenders_bane":
+        var vfx := Control.new()
+        card.get_node("%CardVfxContainer").add_child(vfx)
+        layer.exhaust_from_hand(vfx)
+        if frame_only:
+          assert(layer.effect.rim.get_shader_parameter("frame_only"))
+          assert(layer.effect.wake.material.shader == Bane.Wake.Shroud)
+        else:
+          assert(vfx.get_child_count() == 0)
+        vfx.queue_free()
       if id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
         assert(layer.effect.border.is_visible_in_tree() == frame_only)
@@ -392,6 +404,84 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
   card.queue_free()
   other.queue_free()
 
+func check_bane(preview: CardPreview, scene: PackedScene) -> void:
+  assert(Bane.aim_at(Vector2(150,0)) == Vector2.RIGHT)
+  assert(Bane.aim_at(Vector2(-150,0)) == Vector2.LEFT)
+  assert(Bane.aim_at(Vector2(0,440)).is_zero_approx())
+  var card := preview.make_card(preview, "ascenders_bane")
+  var other := preview.make_card(preview, "ascenders_bane")
+  var first = attach_status(card, scene, "ascenders_bane")
+  var second = attach_status(other, scene, "ascenders_bane")
+  assert(first.effect.artwork.resource_path.ends_with("/curse/ascenders_bane.png"))
+  assert(first.effect.rim != second.effect.rim and first.effect.settling == 0.0)
+  first.status_triggered()
+  first._process(0.1)
+  assert(first.effect.settling > 0.9 and second.effect.settling == 0.0)
+  first._process(Bane.SETTLE_TIME - 0.1)
+  assert(first.effect.settling == 0.0)
+  assert(first.effect.rim.get_shader_parameter("gaze") == first.effect.portrait_fx.get_shader_parameter("gaze"))
+  var rim_time: float = first.effect.rim.get_shader_parameter("phase")
+  var sky_time: float = first.effect.portrait_fx.get_shader_parameter("phase")
+  assert(sky_time > 0.0 and sky_time < rim_time and is_equal_approx(sky_time, rim_time * Bane.SKY_SPEED))
+  assert(first.effect.rim.get_shader_parameter("smoke") is Texture2D)
+  card.scale = Vector2.ZERO
+  first._process(0.08)
+  assert(first.gaze.is_finite())
+  card.scale = Vector2.ONE
+
+  # The quick VFX starts inside CardVfxContainer and leaves it just
+  # before the game frees the card. The second card never leaves hand.
+  var vfx := Control.new()
+  card.get_node("%CardVfxContainer").add_child(vfx)
+  first.exhaust_from_hand(vfx)
+  first.exhaust_from_hand(vfx)
+  var wake: Bane.Wake = first.effect.wake
+  assert(vfx.get_child_count() == 1 and not wake.released and not second.effect.wake)
+  assert(wake.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+  assert(wake.material != first.effect.rim)
+  assert(wake.size == wake.material.get_shader_parameter("bounds"))
+  assert(wake.size == first.effect.get_child(0).size and wake.position == -wake.size * 0.5)
+  assert(wake.material.get_shader_parameter("smoke") == first.effect.rim.get_shader_parameter("smoke"))
+  wake._process(0.1)
+  var cover: float = wake.material.get_shader_parameter("cover")
+  assert(wake.visible and not wake.released and cover > 0.0 and cover < 1.0)
+  wake._process(Bane.Wake.ANTICIPATION - 0.1)
+  assert(wake.material.get_shader_parameter("cover") == 1.0 and not wake.released)
+  # Even a delayed reparent must never open a hole onto a live card.
+  wake._process(0.3)
+  assert(wake.material.get_shader_parameter("dissolve") == 0.0 and not wake.released)
+  vfx.reparent(preview)
+  assert(wake.released and wake.visible and wake.material.get_shader_parameter("dissolve") == 0.0)
+  first.detach()
+  card.free()
+  wake._process(Bane.Wake.DURATION * 0.5)
+  assert(is_equal_approx(wake.material.get_shader_parameter("dissolve"), 0.5))
+  assert(not wake.is_queued_for_deletion())
+  wake._process(Bane.Wake.DURATION * 0.5)
+  assert(wake.is_queued_for_deletion())
+
+  var cancelled := Control.new()
+  other.get_node("%CardVfxContainer").add_child(cancelled)
+  second.exhaust_from_hand(cancelled)
+  var pending: Bane.Wake = second.effect.wake
+  second.detach()
+  assert(pending.is_queued_for_deletion() and not pending.visible)
+  await process_frame
+  await process_frame
+  assert(not is_instance_valid(wake) and not is_instance_valid(pending))
+  assert(vfx.get_child_count() == 0 and cancelled.get_child_count() == 0)
+  # Instant mode can move the quick VFX without an anticipation frame.
+  var immediate = attach_status(other, scene, "ascenders_bane")
+  immediate.exhaust_from_hand(cancelled)
+  var fast: Bane.Wake = immediate.effect.wake
+  cancelled.reparent(preview)
+  assert(fast.released and fast.material.get_shader_parameter("cover") == 1.0)
+  assert(fast.material.get_shader_parameter("dissolve") == 0.0)
+  immediate.detach()
+  cancelled.queue_free()
+  other.queue_free()
+  vfx.queue_free()
+
 func click(preview, point: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
   var event := InputEventMouseButton.new()
   event.button_index = button
@@ -411,9 +501,22 @@ func check_preview(preview, id: String) -> void:
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
   assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed"]))
-  var rarity := "curse" if id == "normality" else "status"
+  var rarity := "curse" if id in ["normality", "ascenders_bane"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
+    "ascenders_bane":
+      var text: String = preview.card.get_node("%DescriptionLabel").text
+      for word in ["ETERNAL", "UNPLAYABLE", "ETHEREAL"]:
+        assert(text.contains(preview.keywords[word + ".title"]))
+      assert(preview.frame.settling == 1.0)
+      preview._process(Bane.SETTLE_TIME)
+      assert(preview.frame.settling == 0.0)
+      click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
+      preview._process(preview.ANTICIPATION)
+      assert(not preview.card.visible and preview.frame.wake.released)
+      preview._input(key_event(KEY_LEFT))
+      preview._process(0.05)
+      assert(preview.card.visible and preview.frame.settling > 0.9 and not preview.vfx)
     "slimed":
       check_held_slime(preview)
       check_drag(preview)
@@ -461,9 +564,9 @@ func check_preview(preview, id: String) -> void:
   preview._unhandled_key_input(key_event(KEY_V))
   preview._process(0.02)
   assert(not preview.frame.visible)
-  if id in ["slimed", "void", "beckon", "burn", "dazed"]:
+  if id in ["slimed", "void", "beckon", "burn", "dazed", "ascenders_bane"]:
     assert(preview.frame.surface.texture == preview.frame.original)
-  if id in ["slimed", "void", "burn", "dazed"]:
+  if id in ["slimed", "void", "burn", "dazed", "ascenders_bane"]:
     assert(preview.frame.surface.material == preview.frame.original_material)
   else:
     assert(preview.card.scale.x < 1.0)

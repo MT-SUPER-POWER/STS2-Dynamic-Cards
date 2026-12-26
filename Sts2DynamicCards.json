@@ -2,7 +2,7 @@
   "id": "Sts2DynamicCards",
   "name": "STS2 Dynamic Cards",
   "author": "Momo",
-  "description": "凋萎、凡庸、呼唤、黏液、虚空、灼伤与晕眩的动态卡框。Animated frames for Wither, Normality, Beckon, Slimed, Void, Burn and Dazed.",
+  "description": "为凋萎、凡庸、进阶之灾、呼唤、黏液、虚空、灼伤和晕眩添加动态卡框与卡图。Animated frames and artwork for Wither, Normality, Ascender's Bane, Beckon, Slimed, Void, Burn and Dazed.",
   "version": "v0.3.0",
   "min_game_version": "0.115.0",
   "has_dll": true,

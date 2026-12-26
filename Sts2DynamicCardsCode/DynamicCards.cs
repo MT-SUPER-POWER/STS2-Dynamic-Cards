@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using VoidCard = MegaCrit.Sts2.Core.Models.Cards.Void;
 
 namespace Sts2DynamicCards;
@@ -32,7 +33,7 @@ public static class DynamicCards
     }
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -69,6 +70,7 @@ public static class DynamicCards
     VoidCard => "void",
     Burn => "burn",
     Dazed => "dazed",
+    AscendersBane => "ascenders_bane",
     _ => null
   };
 
@@ -141,15 +143,28 @@ public static class DynamicCards
     }
   }
 
-  // v0.115.0: Dazed has no draw hook. NPlayerHand.Add receives the actual
+  // v0.115.0: Dazed and AscendersBane have no draw hook. NPlayerHand.Add receives the actual
   // view for both draws and direct additions. Recheck holder timing on updates.
   [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand.Add))]
-  private static class DazedHandPatch
+  private static class HandPatch
   {
     private static void Postfix(NCard card)
     {
-      if (card.Model is Dazed dazed && LocalContext.IsMine(dazed) && !card.IsQueuedForDeletion())
+      if (card.Model is Dazed or AscendersBane && LocalContext.IsMine(card.Model) && !card.IsQueuedForDeletion())
         AttachedFrame(card)?.Call("status_triggered");
+    }
+  }
+
+  // v0.115.0: CardPileCmd uses the quick VFX when exhausting from hand,
+  // including Ethereal. Follow its move from CardVfxContainer to combat UI
+  // so the smoke can outlive the card. Recheck that reparent on updates.
+  [HarmonyPatch(typeof(NCardExhaustQuickVfx), nameof(NCardExhaustQuickVfx.Create))]
+  private static class BaneExhaustPatch
+  {
+    private static void Postfix(NCard cardNode, NCardExhaustQuickVfx? __result)
+    {
+      if (__result != null && cardNode.Model is AscendersBane bane && LocalContext.IsMine(bane))
+        AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result);
     }
   }
 

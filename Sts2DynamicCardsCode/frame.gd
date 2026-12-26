@@ -2,6 +2,7 @@ extends Node2D
 
 const Wither := preload("wither/wither_frame.gd")
 const Normality := preload("normality/normality_frame.gd")
+const AscendersBane := preload("ascenders_bane/ascenders_bane_frame.gd")
 const Beckon := preload("beckon/beckon_frame.gd")
 const Slimed := preload("slimed/slimed_frame.gd")
 const VoidFrame := preload("void/void_frame.gd")
@@ -25,6 +26,7 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
   match kind:
     "wither": effect = Wither.new()
     "normality": effect = Normality.new()
+    "ascenders_bane": effect = AscendersBane.new()
     "beckon": effect = Beckon.new()
     "slimed": effect = Slimed.new()
     "void": effect = VoidFrame.new()
@@ -52,6 +54,8 @@ func detach() -> void:
   read_state = Callable()
   dragging = false
   hide()
+  if effect is AscendersBane:
+    effect.cancel_exhaust()
   if is_instance_valid(surface):
     surface.hide()
     surface.queue_free()
@@ -61,8 +65,12 @@ func card_drawn() -> void:
     age = 0.0
 
 func status_triggered() -> void:
-  if effect is StatusFrame:
+  if effect is StatusFrame or effect is AscendersBane:
     age = 0.0
+
+func exhaust_from_hand(vfx: Node) -> void:
+  if effect is AscendersBane:
+    effect.begin_exhaust(vfx)
 
 func begin_drag() -> void:
   if not effect is Slimed or is_zero_approx(global_transform.determinant()):
@@ -103,6 +111,13 @@ func _process(delta: float) -> void:
     return
   if effect is StatusFrame:
     effect.pose(clock, age, true)
+    return
+  if effect is AscendersBane:
+    var aim := Vector2.ZERO
+    if not is_zero_approx(global_transform.determinant()):
+      aim = AscendersBane.aim_at(get_local_mouse_position())
+    gaze = gaze.lerp(aim, 1.0 - exp(-delta * 7.0))
+    effect.pose(clock, gaze, age, true)
     return
   until_sample -= delta
   if until_sample <= 0.0:
