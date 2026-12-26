@@ -20,24 +20,26 @@ vec4 over(vec4 back, vec4 front) {
 }
 
 // The two separate wisps above the name move at different depths.
-vec4 streamer(vec2 p, float seed, float n) {
+vec4 streamer(vec2 p, float seed, float wind) {
+  vec2 drift = (p + vec2(wind * 25.,phase * 4.)) / vec2(22.,13.);
+  float n = facets(drift) * .69 + facets(drift * 2.1) * .38;
   float u = p.x / 115.;
-  float width = max(0.,1. - abs(u)) * (6.2 + 3.2 * sin(8. * u + seed + phase));
-  float y = p.y + u * (10. - seed * 1.2) + 3. * sin(5. * u + phase * .79 + seed) + n * 8.;
+  float width = max(0.,1. - abs(u)) * (6.2 + 3.2 * sin(8. * u + seed + wind));
+  float y = p.y + u * (10. - seed * 1.2) + 3. * sin(5. * u + wind * .79 + seed) + n * 8.;
   float edge = width * (.92 + n) - abs(y);
   float lit = .34 + .35 * y / max(width, 1.) + n;
   float alpha = .67 * smoothstep(-1.2,.7,edge) + .22 * smoothstep(-6.,2.,edge);
   return vec4(mist(lit),alpha * (1. - smoothstep(.66,1.,abs(u))));
 }
 
-// Distance along a closed loop in card units. The near bank travels right
-// across the card, turns over its edge and returns left behind the card.
+// The two banks pass each other, turning behind the bevel at each end.
 vec4 current(vec2 p, float height, float bend, float tilt, float seed, float d) {
   float x = abs(p.x);
+  float direction = height < 0. ? 1. : -1.;
   // Turn just outside the 145-unit bevel. Keep the long vertical sweep
   // behind the card independent of the much narrower horizontal bend.
   float span = 152. - bend;
-  float slope = tilt * p.x + 5. * sin(p.x * .025 - phase * .75 + seed);
+  float slope = tilt * p.x + 5. * sin(p.x * .025 - direction * phase * .75 + seed);
   float stretch = 1.40 + .82 * step(0.,height) + .25 * sin(phase * .64 + seed + p.x * .012);
   float h = (p.y - height - slope) / stretch + bend;
   vec2 q = vec2(max(0.,x - span), h);
@@ -63,7 +65,7 @@ vec4 current(vec2 p, float height, float bend, float tilt, float seed, float d) 
     along = h < 0. ? half_loop - x : x;
   }
   float angle = sign(p.x) * along * PI / half_loop;
-  float drift = angle - phase * .49 + seed;
+  float drift = angle - phase * direction * (height < 0. ? .49 : .41) + seed;
   float swell = .5 + .5 * sin(drift * 3. + 1.1 * sin(drift * 2.));
   float curl = sin(drift * 5. + phase * .69);
   vec2 flow = vec2(cos(drift),sin(drift));
@@ -102,10 +104,8 @@ void fragment() {
   }
   vec4 col = vec4(0.);
   if (p.y < -179.) {
-    vec2 wind = (p + vec2(phase * 25.,phase * 4.)) / vec2(22.,13.);
-    float n = facets(wind) * .69 + facets(wind * 2.1) * .38;
-    col = streamer(p + vec2(32. + 14. * sin(phase * .52),215.),1.1,n);
-    col = over(col,streamer(p + vec2(-38. - 16. * cos(phase * .44),205.),4.2,-n));
+    col = streamer(p + vec2(32. + 14. * sin(phase * .52),215.),1.1,phase);
+    col = over(col,streamer(p + vec2(-38. - 16. * cos(phase * .44),205.),4.2,-.83 * phase));
   }
   if (p.y < 33.) {
     vec4 upper = current(p,-21.,40.,-.163,.32,d);
