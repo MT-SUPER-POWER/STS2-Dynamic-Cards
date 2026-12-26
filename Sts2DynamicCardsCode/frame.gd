@@ -72,7 +72,17 @@ func status_triggered() -> void:
     # The play-pile tween callback runs after _process. Draw the first
     # boiling clusters on that same frame, even in instant mode.
     if effect is Toxic:
-      effect.pose(clock, age, true)
+      effect.present(clock, 0.0, 0.0, -1.0, true)
+
+func toxic_played() -> void:
+  if effect is Toxic and not effect.clearing and not is_queued_for_deletion():
+    age = 0.0
+    effect.present(clock, 0.0, Toxic.DURATION, 0.0, true)
+
+func toxic_returned() -> void:
+  if effect is Toxic:
+    age = Toxic.DURATION
+    effect.present(clock, 0.0, age, -1.0, true)
 
 func exhaust_from_hand(vfx: Node) -> void:
   if effect is AscendersBane:
@@ -114,6 +124,9 @@ func _process(delta: float) -> void:
     return
   if effect is VoidFrame:
     effect.pose(clock, age if age < VoidFrame.DURATION else -1.0, true)
+    return
+  if effect is Toxic:
+    effect.present(clock, delta, age, age if effect.clearing else -1.0, true)
     return
   if effect is StatusFrame:
     effect.pose(clock, age, true)

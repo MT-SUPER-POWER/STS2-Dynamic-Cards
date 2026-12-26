@@ -1,6 +1,6 @@
 extends "res://previewCode/shared/single_card.gd"
 
-const DemoFrame := preload("res://previewCode/toxic/demo_frame.gd")
+const Toxic := preload("res://Sts2DynamicCardsCode/toxic/toxic_frame.gd")
 const PLAY_DISTANCE := 104.0
 const MAX_LIFT := 138.0
 const SLOP := 10.0
@@ -12,7 +12,7 @@ const MINT := Color("c8ffbb")
 const GOLD := Color("ffdf94")
 
 enum Mode { READY, PRESSED, DRAG, RETURN, BOIL, PLAY }
-var frame := DemoFrame.new()
+var frame := Toxic.new()
 var mode := Mode.READY
 var age := 0.0
 var origin := Vector2.ZERO
@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
       if age > TAP_TIME:
         _enter(Mode.DRAG)
     Mode.BOIL:
-      if age >= DemoFrame.DURATION:
+      if age >= Toxic.DURATION:
         _enter(Mode.READY)
     Mode.PLAY:
       if age >= RETRY:
@@ -102,7 +102,7 @@ func _present(delta: float) -> void:
       travel *= pow(1.0 - age / 0.18, 3.0)
       status = "已撤回"
     Mode.BOIL:
-      lift = (1.0 - pow(1.0 - minf(age / 0.25, 1.0), 3.0)) * (1.0 - smoothstep(0.45, DemoFrame.DURATION, age))
+      lift = (1.0 - pow(1.0 - minf(age / 0.25, 1.0), 3.0)) * (1.0 - smoothstep(0.45, Toxic.DURATION, age))
       travel.y -= 50.0 * lift
       scale_factor += 0.27 * lift
       status = "回合结束  ·  受到 5 点伤害"
@@ -110,12 +110,12 @@ func _present(delta: float) -> void:
     Mode.PLAY:
       lift = 1.0 - smoothstep(LEAVE, DEAL, age)
       color = GOLD
-      status = "主动打出  ·  消耗 1 点能量" if age < DemoFrame.CLEAR_TIME else "毒素已消耗"
+      status = "主动打出  ·  消耗 1 点能量" if age < Toxic.CLEAR_TIME else "毒素已消耗"
       if age < DEAL:
         play_age = age
         # A keyboard play starts on the table. A drag starts exactly at release.
-        var depart := smoothstep(DemoFrame.CLEAR_TIME, LEAVE, age)
-        travel.y -= (28.0 + 28.0 * depart) * smoothstep(0.0, 0.26, age)
+        var depart := smoothstep(Toxic.CLEAR_TIME, LEAVE, age)
+        travel.y -= (28.0 + 28.0 * depart) * smoothstep(0.0, Toxic.CLEAR_TIME, age)
         travel.y = maxf(travel.y, -MAX_LIFT)
         scale_factor *= 1.0 - 0.24 * depart
         card.modulate = Color.WHITE.lerp(Color(0.14, 0.25, 0.21, 0.0), depart)
@@ -126,7 +126,7 @@ func _present(delta: float) -> void:
         card.modulate.a = deal
   card.position = home + travel
   card.scale = Vector2.ONE * scale_factor
-  frame.present(clock, delta, age if mode == Mode.BOIL else DemoFrame.DURATION, play_age, effects)
+  frame.present(clock, delta, age if mode == Mode.BOIL else Toxic.DURATION, play_age, effects)
   atmosphere.set_shader_parameter("phase", clock)
   atmosphere.set_shader_parameter("lift", lift)
   guide.visible = hint.visible and mode == Mode.DRAG

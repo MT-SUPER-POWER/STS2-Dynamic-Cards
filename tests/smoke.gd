@@ -122,6 +122,19 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
           assert(layer.surface.material.get_shader_parameter("surge") > 0.99)
           assert(layer.surface.texture.resource_path.ends_with("/toxic.png"))
           assert(layer.effect.foam.get_parent() == layer.surface and layer.effect.foam.is_visible_in_tree())
+          assert(layer.effect.plume.visible)
+        layer.toxic_played()
+        layer._process(0.12)
+        assert(layer.effect.clearing and layer.effect.surge == 0.0)
+        if frame_only:
+          assert(layer.effect.wake.get_shader_parameter("drain") > 0.4)
+          assert(layer.surface == null and layer.effect.plume == null)
+        else:
+          assert(layer.effect.portrait_fx.get_shader_parameter("drain") > 0.4)
+          assert(not layer.effect.plume.visible and not layer.effect.visible)
+        layer.toxic_returned()
+        layer._process(0.02)
+        assert(not layer.effect.clearing and layer.effect.speed == 1.0)
       if id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
         assert(layer.effect.border.is_visible_in_tree() == frame_only)
@@ -392,11 +405,12 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
     active.status_triggered()
     if kind == "toxic":
       # The tween callback can arrive after _process. No extra frame of latency.
-      assert(active.effect.bubbles.get_shader_parameter("surge") > 0.7)
-      assert(active.effect.bubbles.get_shader_parameter("elapsed") == 0.0)
+      assert(active.effect.plume.visible and active.effect.speed > 6.0)
+      assert(active.effect.froth.get_shader_parameter("progress") == 0.0)
+      assert(active.effect.froth != idle.effect.froth)
       assert(active.effect.foam.multimesh == idle.effect.foam.multimesh)
       assert(active.effect.bubbles != idle.effect.bubbles)
-      assert(idle.effect.bubbles.get_shader_parameter("surge") == 0.0)
+      assert(not idle.effect.plume.visible and not idle.effect.clearing)
     active._process(peak)
     idle._process(peak)
     assert(active.effect.surge > 0.99 and idle.effect.surge == 0.0)
@@ -415,7 +429,10 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       assert(burn.portrait_fx.get_shader_parameter("beats") == burn.beats)
       assert(idle.effect.rim.get_shader_parameter("surge") == 0.0)
     elif kind == "toxic":
-      for shader in [active.effect.portrait_fx, active.effect.rim, active.effect.bubbles]:
+      assert(active.effect.speed > 8.9)
+      assert(is_equal_approx(active.effect.wake.get_shader_parameter("phase"), active.effect.flow_clock))
+      assert(is_equal_approx(active.effect.rim.get_shader_parameter("phase"), active.effect.flow_clock))
+      for shader in [active.effect.portrait_fx, active.effect.bubbles]:
         assert(is_equal_approx(shader.get_shader_parameter("phase"), active.clock))
       # The second copy can pop while the first is still cooling down.
       var fade := (Toxic.DURATION - peak) * 0.5
@@ -424,10 +441,24 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       idle._process(1.0 / 60.0)
       assert(idle.effect.surge > 0.5 and active.effect.surge > 0.0)
       active._process(fade)
-      for shader in [active.effect.portrait_fx, active.effect.rim, active.effect.bubbles]:
-        assert(shader.get_shader_parameter("surge") == 0.0)
-      for shader in [idle.effect.portrait_fx, idle.effect.rim, idle.effect.bubbles]:
-        assert(shader.get_shader_parameter("surge") > 0.5)
+      assert(not active.effect.plume.visible and idle.effect.plume.visible)
+      assert(active.effect.speed == 1.0 and idle.effect.speed > 6.0)
+      active.toxic_played()
+      active._process(0.10)
+      assert(active.effect.clearing and active.effect.foam.material == active.effect.pop)
+      assert(not idle.effect.clearing and idle.effect.foam.material == idle.effect.bubbles)
+      assert(active.effect.surge == 0.0 and active.effect.wake.get_shader_parameter("heat") == 0.0)
+      var drain: float = active.effect.portrait_fx.get_shader_parameter("drain")
+      assert(drain > 0.0 and drain < 1.0)
+      active.toxic_played()
+      active._process(0.02)
+      assert(active.effect.portrait_fx.get_shader_parameter("drain") > drain)
+      active._process(Toxic.CLEAR_TIME)
+      assert(not active.effect.foam.visible and active.effect.modulate.a == 0.0)
+      assert(active.effect.portrait_fx.get_shader_parameter("drain") == 1.0)
+      active.toxic_returned()
+      assert(active.effect.speed == 1.0 and active.effect.surge == 0.0 and active.effect.foam.visible)
+      assert(active.effect.modulate.a == 1.0 and active.effect.portrait_fx.shader == Toxic.Liquid)
     elif kind == "dazed":
       assert(is_equal_approx(active.effect.turn, PI))
       # The helmet and the arcs crossing the bevel share motion even at peak tilt.

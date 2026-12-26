@@ -3,6 +3,13 @@ extends "res://Sts2DynamicCardsCode/status_frame.gd"
 const Liquid := preload("res://Sts2DynamicCards/toxic/liquid.gdshader")
 const Bubbles := preload("res://Sts2DynamicCards/toxic/bubbles.gdshader")
 const Rim := preload("res://Sts2DynamicCards/toxic/rim.gdshader")
+const Drain := preload("res://Sts2DynamicCards/toxic/drain.gdshader")
+const Pop := preload("res://Sts2DynamicCards/toxic/pop.gdshader")
+const Wake := preload("res://Sts2DynamicCards/toxic/wake.gdshader")
+const Froth := preload("res://Sts2DynamicCards/toxic/froth.gdshader")
+const CLEAR_TIME := 0.26
+const STOP_EMITTING := 0.40
+
 const PEAK := 0.10
 const DURATION := 0.88
 
@@ -23,8 +30,28 @@ static var _streams: MultiMesh
 var foam: MultiMeshInstance2D
 var bubbles := ShaderMaterial.new()
 
+var flow_clock := 0.0
+var speed := 1.0
+var clearing := false
+var wake := ShaderMaterial.new()
+var pop := ShaderMaterial.new()
+var froth := ShaderMaterial.new()
+var plume: MultiMeshInstance2D
+var edge: ColorRect
+var trail: ColorRect
+
 func bind(target: TextureRect) -> void:
   setup(target, "toxic", Liquid, Rim)
+  if show_frame:
+    wake.shader = Wake
+    edge = get_child(0)
+    trail = ColorRect.new()
+    trail.position = edge.position
+    trail.size = edge.size
+    trail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    trail.material = wake
+    trail.hide()
+    add_child(trail)
   if not surface:
     return
   # One immutable mesh for all copies. In bubbles.gdshader the first six
@@ -43,19 +70,56 @@ func bind(target: TextureRect) -> void:
   foam = MultiMeshInstance2D.new()
   foam.multimesh = _streams
   bubbles.shader = Bubbles
+  bubbles.set_shader_parameter("surge", 0.0)
   foam.material = bubbles
   surface.add_child(foam)
+  # Share the idle mesh and its vent positions, but time each burst
+  # bubble independently so the last ones can finish after the heat falls.
+  froth.shader = Froth
+  froth.set_shader_parameter("last_start", STOP_EMITTING / DURATION)
+  plume = MultiMeshInstance2D.new()
+  plume.multimesh = foam.multimesh
+  plume.material = froth
+  plume.hide()
+  foam.add_child(plume)
+  pop.shader = Pop
 
-func pose(clock: float, age: float, enabled: bool) -> void:
-  # Prime the first wave immediately and keep boiling through the 250 ms
-  # lift and the short damage pause. Never hold the game card on screen.
-  var elapsed := minf(age, DURATION)
-  var heat := (0.72 + 0.28 * smoothstep(0.0, PEAK, elapsed)) * (1.0 - smoothstep(0.39, DURATION, elapsed))
-  update_layers(clock, heat, enabled)
+# Both the game overlay and single-card preview drive the same visual clock.
+# Only the host moves or frees the card. Never delay its normal exhaust.
+func present(clock: float, delta: float, boil_age: float, play_age: float, enabled: bool) -> void:
+  clearing = play_age >= 0.0
+  var boiling := enabled and not clearing and boil_age < DURATION
+  var heat := 0.0
+  if boiling:
+    heat = (0.72 + 0.28 * smoothstep(0.0, PEAK, boil_age)) * (1.0 - smoothstep(0.39, DURATION, boil_age))
+  var drain := clampf(play_age / CLEAR_TIME, 0.0, 1.0)
   if foam:
-    foam.visible = enabled
-    bubbles.set_shader_parameter("phase", clock)
-    bubbles.set_shader_parameter("elapsed", elapsed)
-    bubbles.set_shader_parameter("surge", heat)
-  if enabled and show_frame:
-    rim.set_shader_parameter("elapsed", elapsed)
+    var shader := Drain if clearing else Liquid
+    if portrait_fx.shader != shader:
+      portrait_fx.shader = shader
+      foam.material = pop if clearing else bubbles
+      _last_surge = -1.0
+    foam.visible = enabled and play_age < 0.17
+    plume.visible = boiling
+    if boiling:
+      froth.set_shader_parameter("progress", boil_age / DURATION)
+    if clearing:
+      portrait_fx.set_shader_parameter("drain", drain)
+      pop.set_shader_parameter("released_at", clock - play_age)
+      pop.set_shader_parameter("age", play_age)
+    else:
+      bubbles.set_shader_parameter("phase", clock)
+  update_layers(clock, heat, enabled)
+  # Integrate the rate so the fluid keeps going forward as the rim slows.
+  speed = 1.0 + 8.0 * heat
+  flow_clock += delta * speed
+  if not show_frame or not enabled:
+    return
+  rim.set_shader_parameter("phase", flow_clock)
+  trail.visible = boiling or (clearing and drain < 1.0)
+  if trail.visible:
+    wake.set_shader_parameter("phase", flow_clock)
+    wake.set_shader_parameter("heat", heat)
+  wake.set_shader_parameter("drain", drain)
+  edge.modulate.a = 1.0 - smoothstep(0.0, 0.51, drain)
+  modulate.a = 1.0 - smoothstep(0.59, 0.98, drain)

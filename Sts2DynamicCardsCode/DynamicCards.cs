@@ -146,12 +146,15 @@ public static class DynamicCards
   }
 
   // v0.115.0: Dazed and AscendersBane have no draw hook. NPlayerHand.Add receives the actual
-  // view for both draws and direct additions. Recheck holder timing on updates.
+  // view for both draws and direct additions. Clear any previous Toxic cue
+  // if an effect returns its view to hand. Recheck holder timing on updates.
   [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand.Add))]
   private static class HandPatch
   {
     private static void Postfix(NCard card)
     {
+      if (card.Model is Toxic toxic && LocalContext.IsMine(toxic) && !card.IsQueuedForDeletion())
+        AttachedFrame(card)?.Call("toxic_returned");
       if (card.Model is Dazed or AscendersBane && LocalContext.IsMine(card.Model) && !card.IsQueuedForDeletion())
         AttachedFrame(card)?.Call("status_triggered");
     }
@@ -172,13 +175,18 @@ public static class DynamicCards
   }
 
   // v0.115.0: CardModel.OnPlayWrapper returns a Task before the card leaves
-  // play. AutoPlay bypasses NCardPlay. Recheck the pile and flags on updates.
+  // play. For manual Toxic, AddDuringManualCardPlay has put the real view
+  // in Play before the normal 0.30 s wait and exhaust. End-of-turn damage
+  // bypasses this hook. Recheck the first await and pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
   private static class PlayedPatch
   {
     private static void Postfix(CardModel __instance, bool isAutoPlay, bool skipCardPileVisuals)
     {
       if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(1, Time.GetTicksMsec()));
+      if (__instance is Toxic toxic && !isAutoPlay && !skipCardPileVisuals &&
+          LocalContext.IsMine(toxic) && toxic.Pile?.Type == PileType.Play)
+        AttachedFrame(NCard.FindOnTable(toxic))?.Call("toxic_played");
       if (__instance is Slimed && isAutoPlay && !skipCardPileVisuals && LocalContext.IsMine(__instance))
         AttachedFrame(NCard.FindOnTable(__instance))?.Call("finish_play", true);
     }
