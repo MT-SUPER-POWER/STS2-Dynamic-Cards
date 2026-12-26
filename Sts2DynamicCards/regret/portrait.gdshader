@@ -2,6 +2,8 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform vec4 motion;
+uniform vec2 tug; // ankle drag, opposing pull
+uniform sampler2D mist : repeat_enable, filter_linear;
 varying vec4 tint;
 
 void vertex() {
@@ -20,6 +22,18 @@ void fragment() {
   float torso = (1. - smoothstep(-65.,6.,p.y)) * (1. - away);
   vec2 sample_at = p - vec2(-.36,1.) * motion.z * torso;
   sample_at.y += away * (3.5 - 2. * pull) * sin(p.x * .036 + motion.x * 1.25);
+
+  // At one card the ankle skids left while the shoulders counterbalance.
+  // At two or three the sword arm and hip pull apart without breaking.
+  float heel = smoothstep(-66.,3.,p.y) * (1. - smoothstep(10.,60.,p.x));
+  float lean = smoothstep(-84.,-40.,p.y);
+  float strain = 1. - smoothstep(40.,102.,abs(p.x));
+  sample_at.x += (24. * heel - 6. * torso) * tug.x * (1. - away);
+  sample_at.y -= 3. * heel * tug.x * (1. - away);
+  float planted = 1. - smoothstep(-39.,7.,p.y);
+  float twist = strain * planted * tug.y;
+  sample_at.x -= mix(15.,-12.,lean) * twist;
+  sample_at.y += mix(4.,-3.,lean) * twist;
 
   // A fault from helmet to hip opens between the opposing grips.
   // The upper and lower halves separate along the painted facets.
@@ -52,5 +66,23 @@ void fragment() {
   vec3 opening = mix(vec3(.027,.036,.081),vec3(.068,.128,.166),smoothstep(-113.,-32.,p.y));
   paint.rgb = mix(opening,paint.rgb,smoothstep(-.3,.3,gap));
   paint.rgb += vec3(.28,.54,.68) * break_light;
+  // Dark mist layered directly over the painting. Cold light catches
+  // the thin crests so they read against the blue-black background.
+  vec2 wind = vec2(.052,.021) * motion.x;
+  vec2 sky = UV * vec2(1.18,1.76);
+  float billow = texture(mist,sky - wind).r - .5;
+  float wisp = texture(mist,sky * vec2(1.8,2.3) + wind + vec2(0.,billow * .32)).r - .5;
+  float curl = texture(mist,sky * vec2(3.2,4.8) - wind * 1.7 + vec2(.1,wisp * .25)).r - .5;
+  float folds = billow * .27 + wisp * .14 + curl * .055;
+  float front = UV.y - .75 + .11 * (UV.x - .5) + folds;
+  float back = UV.y - .48 - .22 * (UV.x - .5) - folds * .78;
+  float rim = (1. - smoothstep(.0,.082,abs(front + .051))) * (.75 + wisp * .56);
+  float drift = (1. - smoothstep(.0,.13,abs(back))) * (.5 + billow);
+  float dense = smoothstep(-.05,.05,front) * (1. - smoothstep(.07,.24,front));
+  float haze = clamp(.6 * dense + .34 * drift + .12 * pull,0.,.8);
+  float low = smoothstep(.54,.80,UV.y);
+  float through = 1. - armour * (.91 - .50 * low);
+  paint.rgb = mix(paint.rgb,vec3(.009,.008,.026),haze * through);
+  paint.rgb += vec3(.117,.14,.185) * (rim + .72 * drift) * through;
   COLOR = paint * tint;
 }

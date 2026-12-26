@@ -9,6 +9,8 @@ const RELEASE := 0.20
 const DURATION := 0.68
 const GATHER := 0.22
 
+enum Grip { ANKLE, BIND, TEAR }
+
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
@@ -19,6 +21,11 @@ var rim: ShaderMaterial
 var shadows := Shadows.new()
 var fragments: Fragments
 var cards := 0
+var grip: Grip:
+  get:
+    if cards <= 1:
+      return Grip.ANKLE
+    return Grip.BIND if cards <= 3 else Grip.TEAR
 var tension := 0.0
 var impact := 0.0
 var elapsed := DURATION
@@ -38,6 +45,7 @@ func bind(target: TextureRect) -> void:
     original_material = surface.material
     artwork = load("res://images/packed/card_portraits/curse/regret.png")
     portrait_fx.shader = Portrait
+    portrait_fx.set_shader_parameter("mist", load("res://images/vfx/noise_cloud_seamless.png"))
     surface.texture = artwork
     surface.material = portrait_fx
   if show_frame:
@@ -80,24 +88,35 @@ func reset() -> void:
   swell = 0.0
   current = 0.0
 
-func lift(snapshot: int) -> void:
+func _lock_hand(snapshot: int) -> void:
   if snapshot > 0:
     cards = clampi(snapshot, 1, 10)
-  lifting = true
-  struck = false
+  # A last-moment discard must not carry the previous grip into the hit.
+  tension = pressure_for(cards)
   withdrawal = 0.0
   elapsed = 0.0
 
+func lift(snapshot: int) -> void:
+  _lock_hand(snapshot)
+  lifting = true
+  struck = false
+
 func strike(snapshot: int) -> void:
-  if snapshot > 0:
-    cards = clampi(snapshot, 1, 10)
+  _lock_hand(snapshot)
   lifting = false
   struck = true
-  withdrawal = 0.0
-  elapsed = 0.0
-  if fragments and show_frame:
+  if grip == Grip.TEAR and fragments and show_frame:
     # Keep the point of impact as the card starts to rotate toward Discard.
     fragments.global_transform = global_transform
+
+# The mesh's three poses are at 0 (heel), .5 (waist) and 1 (shoulders).
+# The live hand drives interpolation, the saved count decides the hit.
+static func pressure_for(count: int) -> float:
+  if count <= 1:
+    return 0.0
+  if count <= 3:
+    return .38 if count == 2 else .5
+  return .84 + .025 * (count - 4)
 
 static func aim_at(point: Vector2) -> Vector2:
   var offset := point / Vector2(150,211)
@@ -109,9 +128,9 @@ func pose(clock: float, delta: float, count: int, aim: Vector2, enabled: bool) -
   if surface and (surface.material == portrait_fx) != enabled:
     surface.material = portrait_fx if enabled else original_material
     surface.texture = artwork if enabled else original
-  # Regret counts itself. Let the first few draws have the greatest effect.
+  # Regret counts itself.
   var held := cards if resolving and cards > 0 else clampi(count, 1, 10)
-  var target := (held - 1.0) / (held + 2.0)
+  var target := pressure_for(held)
   if cards == 0:
     tension = target
   else:
@@ -134,25 +153,34 @@ func pose(clock: float, delta: float, count: int, aim: Vector2, enabled: bool) -
   withdrawal = clampf((elapsed - PEAK) / (RELEASE - PEAK), 0.0, 1.0) if struck else 0.0
   shadows.visible = enabled and withdrawal < 1.0
   if fragments:
-    fragments.visible = enabled and struck and elapsed < Fragments.DURATION
+    fragments.visible = enabled and struck and grip == Grip.TEAR and elapsed < Fragments.DURATION
     if fragments.visible:
       fragments.spray.set_shader_parameter("age", elapsed)
   if not enabled:
     return
   reach = reach.lerp(Vector2.ZERO if resolving else aim, 1.0 - exp(-delta * 10.0))
   swell *= exp(-delta * 4.5)
-  current += delta * (1.0 + 0.65 * tension + 2.5 * absf(swell) + 3.1 * gather)
-  var pull := lerpf(tension, 1.0, gather)
+  current += delta * (1.35 + 3.1 * gather)
+  var limit := float(grip) * .5
+  var pull := lerpf(tension, limit, gather)
   var breath := sin(clock * 2.25) * (1.0 - pull)
-  var sink := 6.5 * gather + 2.2 * pull + breath * 1.35
+  var sink := (2.0 + 4.5 * limit) * gather + 2.2 * pull + breath * 1.35
   # A short rebound as the opposing grips separate.
   var recoil := sin(PI * smoothstep(PEAK, 0.225, elapsed))
-  var motion := Vector4(current, pull, sink, impact * (1.0 - .19 * recoil))
+  var force := impact * (1.0 - .19 * recoil)
+  var tug := Vector2.ZERO
+  if grip == Grip.ANKLE:
+    tug.x = force
+  elif grip == Grip.BIND:
+    tug.y = force * (.76 if held == 2 else 1.0)
+  var motion := Vector4(current, pull, sink, force if grip == Grip.TEAR else 0.0)
   if surface:
     portrait_fx.set_shader_parameter("motion", motion)
+    portrait_fx.set_shader_parameter("tug", tug)
   if rim:
     rim.set_shader_parameter("motion", motion)
   shadows.ink.set_shader_parameter("motion", motion)
+  shadows.ink.set_shader_parameter("tug", tug)
   shadows.ink.set_shader_parameter("reach", reach)
   shadows.ink.set_shader_parameter("swell", swell)
   shadows.ink.set_shader_parameter("withdraw", withdrawal)

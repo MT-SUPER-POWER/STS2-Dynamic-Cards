@@ -63,7 +63,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
-| Regret ([unreleased](CHANGELOG.md#unreleased)) | Shadows weave around the frame, reach toward your cursor and tighten as your hand grows. When Regret pauses in the center at turn end, they pull the figure apart and retreat as shards fly toward you. Run `pnpm preview regret` and press Shift + Enter for slow motion. |
+| Regret ([unreleased](CHANGELOG.md#unreleased)) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
 | [Ascender's Bane](assets/AscendersBane.mp4) ([unreleased](CHANGELOG.md#unreleased)) | The card keeps its angle and size as it leaves your hand. Wisps wrap around it in opposite directions. Half a second later, they part at the center as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
@@ -72,7 +72,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | [Toxic](assets/Toxic.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Keep it in hand at turn end and bubbles surge across the card, roll up both sides of the frame and burst at the top. Play it and the liquid gathers into a single drop as the frame goes dark. |
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 
-Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
+Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 
 [Offline combat footage](demo/)　[Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
 

@@ -26,6 +26,7 @@ test('each card opens its own scene', () => {
 test('scene options follow the Godot user argument separator', () => {
   assert.deepEqual(previewArgs(['wither', '--wither=38']).slice(1), ['--', '--wither=38']);
   assert.deepEqual(previewArgs(['void', '--', '--clean']).slice(1), ['--', '--clean']);
+  assert.deepEqual(previewArgs(['regret', '--compare', '--clean']), ['res://preview/regret.tscn', '--', '--compare', '--clean']);
 });
 
 test('reject non-card scenes, paths, aliases and invalid arguments', () => {
@@ -33,5 +34,6 @@ test('reject non-card scenes, paths, aliases and invalid arguments', () => {
     assert.throws(() => previewArgs([name]), /Unknown card/);
   }
   assert.throws(() => previewArgs(['normality', '--wither=38']), /Unsupported/);
+  assert.throws(() => previewArgs(['normality', '--compare']), /Unsupported/);
   assert.throws(() => previewArgs(['wither', '--wither=x']), /Unsupported/);
 });

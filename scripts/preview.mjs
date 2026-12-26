@@ -15,6 +15,7 @@ export function previewArgs([name, ...args]) {
   if (!cards.includes(card)) throw new Error(`Unknown card "${name}". Available cards: ${cards.join(', ')}`);
   if (args[0] === '--') args.shift();
   for (const arg of args) {
+    if (card === 'regret' && arg === '--compare') continue;
     if (arg === '--clean' || (card === 'wither' && /^--wither=\d+$/.test(arg))) continue;
     throw new Error(`Unsupported argument "${arg}" for ${card}. Run pnpm preview --help for usage.`);
   }
@@ -27,7 +28,7 @@ function preview(args) {
   if (!args.length || ['--list', '--help', '-h'].includes(args[0])) {
     console.log('Usage: pnpm preview <card> [--clean]');
     console.log('Cards:', cards.join(', '));
-    console.log('Examples: pnpm preview beckon | pnpm preview wither --wither=38');
+    console.log('Examples: pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview regret --compare');
     return;
   }
   const sceneArgs = previewArgs(args);

@@ -43,6 +43,7 @@ func run() -> void:
   assert(scene)
   await check_layers(preview, scene)
   await check_regret(preview, scene)
+  check_regret_comparison()
   for id in states:
     var card := preview.make_card(preview, id)
     var portrait: TextureRect = card.get_node("%Portrait")
@@ -109,7 +110,7 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         continue
       var layer = scene.instantiate()
       card.get_node("%OverlayContainer").add_child(layer)
-      layer.bind_card(id, portrait, func(): return 3, frame_only, not frame_only)
+      layer.bind_card(id, portrait, func(): return 4 if id == "regret" else 3, frame_only, not frame_only)
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
@@ -213,10 +214,10 @@ func check_regret(preview: CardPreview, scene: PackedScene) -> void:
     previous = first.tension
   hand[0] = 4
   copies[0]._process(0.06)
-  assert(first.tension > 0.5 and first.tension < previous)
+  assert(first.tension > Regret.pressure_for(4) and first.tension < previous)
   for layer in copies:
     layer._process(1.2)
-    assert(layer.effect.tension == 0.5)
+    assert(layer.effect.tension == Regret.pressure_for(4))
   # The final draw and lift can fit inside a single 50 ms sampling interval.
   hand[0] = 5
   copies[0].status_triggered()
@@ -263,6 +264,32 @@ func check_regret(preview: CardPreview, scene: PackedScene) -> void:
   copies[1]._process(Regret.DURATION)
   assert(other.impact == 0.0 and not other.resolving)
   assert(not other.shadows.visible and not other.fragments.visible)
+  # Change the number at lift-off before the next state poll, then
+  # simulate the hand emptying while this copy travels to the centre.
+  for count in [4, 3, 1, 2, 10]:
+    var layer = copies[1]
+    hand[0] = count
+    layer.status_triggered()
+    layer._process(Regret.GATHER)
+    hand[0] = 0
+    layer.regret_strike()
+    layer._process(Regret.PEAK)
+    var pose: Vector4 = other.shadows.ink.get_shader_parameter("motion")
+    var tug: Vector2 = other.shadows.ink.get_shader_parameter("tug")
+    assert(other.cards == count and other.portrait_fx.get_shader_parameter("tug") == tug)
+    assert(other.fragments.visible == (count >= 4))
+    if count == 1:
+      assert(other.grip == Regret.Grip.ANKLE and pose.y == 0.0 and tug == Vector2.RIGHT)
+    elif count <= 3:
+      assert(other.grip == Regret.Grip.BIND and pose.y == 0.5 and tug.x == 0.0)
+      assert(is_equal_approx(tug.y, .76 if count == 2 else 1.0))
+    else:
+      assert(other.grip == Regret.Grip.TEAR and pose.y == 1.0 and tug == Vector2.ZERO)
+    assert(pose.w == (1.0 if count >= 4 else 0.0))
+    layer._process(Regret.RELEASE)
+    assert(not other.shadows.visible)
+    layer.regret_returned()
+  hand[0] = 1
   # A cancelled lift never tears. An instant hit may arrive without a lift.
   copies[0].status_triggered()
   copies[0]._process(Regret.DURATION)
@@ -278,6 +305,7 @@ func check_regret(preview: CardPreview, scene: PackedScene) -> void:
   assert(first.reach.is_finite() and first.impact == 0.0)
   var shadow = first.shadows
   var burst = other.fragments
+  hand[0] = 4
   copies[1].regret_strike()
   copies[1]._process(Regret.PEAK)
   assert(burst.visible)
@@ -288,6 +316,43 @@ func check_regret(preview: CardPreview, scene: PackedScene) -> void:
   assert(not burst.visible)
   await process_frame
   assert(not is_instance_valid(shadow) and not is_instance_valid(burst))
+
+func check_regret_comparison() -> void:
+  var demo = load("res://preview/regret.tscn").instantiate()
+  demo.compare = true
+  root.add_child(demo)
+  demo.set_process(false)
+  demo._process(.1)
+  assert(demo.samples.size() == 3)
+  var previous_cover := -1.0
+  for sample in demo.samples:
+    assert(sample.fx.current == demo.frame.current)
+    var orbit: Vector4 = sample.fx.shadows.ink.get_shader_parameter("motion")
+    assert(orbit.y > previous_cover)
+    previous_cover = orbit.y
+    var mist: Texture2D = sample.fx.portrait_fx.get_shader_parameter("mist")
+    assert(mist.resource_path.ends_with("/noise_cloud_seamless.png"))
+  click(demo, demo.samples[1].card.position, true)
+  demo._process(.5)
+  assert(not demo.automatic and demo.slow)
+  for sample in demo.samples:
+    assert(sample.fx.lifting and sample.fx.impact == 0.0)
+  demo._process(.64)
+  for i in 3:
+    var sample = demo.samples[i]
+    assert(sample.fx.cards == [1,3,4][i] and sample.fx.grip == i)
+    assert(sample.fx.current == demo.frame.current)
+    assert(sample.fx.impact == 1.0 and sample.fx.fragments.visible == (i == 2))
+    if i > 0:
+      assert(sample.card.position.x > demo.samples[i-1].card.position.x)
+  demo._process(.45)
+  for sample in demo.samples:
+    assert(not sample.fx.shadows.visible)
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(.1)
+  for sample in demo.samples:
+    assert(sample.fx.shadows.visible and not sample.fx.fragments.visible)
+  demo.free()
 
 func attach_status(card: Control, scene: PackedScene, kind: String):
   var portrait: TextureRect = card.get_node("%Portrait")
@@ -860,7 +925,7 @@ func check_preview(preview, id: String) -> void:
       assert(preview.frame.lifting and preview.frame.impact == 0.0)
       preview._process(preview.TO_CENTER - Regret.GATHER + Regret.PEAK)
       assert(preview.frame.impact == 1.0)
-      assert(preview.frame.fragments.global_transform.is_equal_approx(preview.frame.global_transform))
+      assert(preview.frame.grip == Regret.Grip.BIND and not preview.frame.fragments.visible)
       preview._process(.38)
       assert(preview.card.position.x > home.origin.x and preview.card.modulate.a < 1.0)
       assert(not preview.frame.shadows.visible)
@@ -877,7 +942,7 @@ func check_preview(preview, id: String) -> void:
       preview._process(.16)
       assert(preview.frame.withdrawal > 0.0 and preview.frame.withdrawal < 1.0)
       preview._process(.16)
-      assert(not preview.frame.shadows.visible and preview.frame.fragments.visible)
+      assert(not preview.frame.shadows.visible and not preview.frame.fragments.visible)
     "beckon":
       click(preview, preview.card.position, true)
       preview._process(0.22)

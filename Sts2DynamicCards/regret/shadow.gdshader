@@ -3,6 +3,7 @@ render_mode unshaded;
 
 // x: current clock, y: grip, z: shoulder displacement, w: outward pull.
 uniform vec4 motion;
+uniform vec2 tug;
 uniform vec2 reach;
 uniform float swell;
 uniform float withdraw;
@@ -49,10 +50,13 @@ vec2 rail(float distance, out vec2 normal) {
 vec4 orbit(vec2 uv, float id, float fork) {
   float u = uv.x;
   float time = motion.x;
-  float speed = id == 2. ? -123. : (id == 1. ? 103. : 82.);
+  // Both sides stay active. Longer, wider strips progressively close
+  // the gaps between successive arcs without changing the orbit speed.
+  float cover = motion.y;
+  float speed = mix(94.,-78.,fork);
   float phase = time * .95 + id * 2.75;
-  float tail = (285. + id * 31. + 80. * motion.y) * (1. - .28 * fork);
-  float s = time * speed + id * 427. + sign(speed) * ((u - .5) * tail - fork * 41.);
+  float tail = mix(218.,521.,cover) * (1. - .22 * fork);
+  float s = time * speed + id * 336.55 + sign(speed) * ((u - .5) * tail - fork * 41.);
   vec2 n;
   vec2 p = rail(s,n);
   float curl = sin(u * 9.5 + phase + .65 * sin(time * 1.3 + u * 5.));
@@ -61,9 +65,9 @@ vec4 orbit(vec2 uv, float id, float fork) {
   float bell = sin(PI * u);
   float pinch = smoothstep(.24,1.,abs(fold));
   float chase = attraction(p);
-  float radius = 4. + fold * (11. + 4. * motion.y) + 4. * curl;
-  radius += chase * 14. + swell * 4. + fork * 7. * cos(u * 8. + phase);
-  float width = bell * (6.2 + 6.2 * pinch + 4. * motion.y + 5. * chase);
+  float radius = 5. - 3. * cover + fold * (9. + 6. * cover) + 4. * curl;
+  radius += chase * 14. + fork * 7. * cos(u * 8. + phase);
+  float width = bell * ((7. + 6.6 * pinch) * (.50 + .94 * cover) + 5. * chase);
   width *= (1. - .59 * fork) * (.78 + .22 * sin(u * 8.7 + phase));
   // Part of each loop disappears behind the card, then crosses the bevel.
   float back = smoothstep(-.5,.4,cos(twist));
@@ -89,23 +93,19 @@ void vertex() {
     float outer = smoothstep(21.,124.,abs(VERTEX.x));
     float wave = motion.x * 1.72 + UV.x * 7.4 + VERTEX.x * .013;
     float chase = attraction(VERTEX) * outer;
-    // A moving bend travels from the rail to the figure. At impact
-    // the ends bite, straighten, and pull in opposite directions.
-    float drift = outer * (1. - .83 * motion.y);
+    // A moving bend travels from the rail to the figure.
+    float drift = outer * (1. - .83 * motion.y + .35 * abs(swell));
     VERTEX.y += (8. * sin(wave) + 4. * cos(wave * 1.67)) * drift;
     VERTEX.x += 5.2 * cos(wave * .73) * drift;
     VERTEX += chase * reach * 21.;
     VERTEX.y += (1. - outer) * motion.z * .78 * (1. - smoothstep(-38.,8.,VERTEX.y));
     VERTEX += CUSTOM1.xy * motion.w * (1. - .73 * outer);
-    // Uncurl the hooked tips first, then reel the entire arm back
-    // through its own side of the frame, keeping its outer bend anchored.
+    VERTEX += vec2(-24.,3.) * tug.x * (1. - outer);
+    VERTEX += CUSTOM1.xy * tug.y * (1. - outer);
+    // Reel each continuous band back through its own side of the frame.
     float side = sign(CUSTOM1.x);
-    float loose = smoothstep(.0,.34,withdraw) * CUSTOM1.w;
-    VERTEX += loose * UV.x * vec2(9. * side, 1.4 * CUSTOM1.y);
     float retract = smoothstep(.04,.94,withdraw);
-    float rail_y = CUSTOM1.y < 0. ? -124. : -4.;
-    // Bend the palm and fingers together so the tips don't fold through
-    // each other when their spread contracts.
+    float rail_y = CUSTOM1.y < 0. ? -124. : mix(41.,-4.,wrap);
     float curl = sin(retract * PI) * (1. - outer * .75);
     VERTEX.y += curl * (CUSTOM1.y * 2. + 5. * sin(VERTEX.x * .04));
     VERTEX.x = mix(VERTEX.x,side * 161.,retract);
@@ -131,7 +131,7 @@ void fragment() {
   }
   vec2 d = abs(position + vec2(0.,73.)) - vec2(119.,88.);
   if (art_only && max(d.x,d.y) > 0.) discard;
-  if (frame_only) edge *= smoothstep(0.,9.,max(d.x,d.y));
+  if (frame_only && strand < .5) discard;
   ink = mix(ink,highlight * light,shine);
   edge *= 1. - smoothstep(.74,1.,withdraw);
   COLOR *= vec4(ink,edge);

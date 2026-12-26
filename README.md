@@ -63,7 +63,7 @@
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
 | [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |
-| 悔恨（[未发布](CHANGELOG.md#unreleased)） | 黑影绕过卡框，向鼠标探去。手牌越多，缠得越紧。回合末牌停在中央时，黑影撕开人物，随后缩回框外，碎片从裂口迎面飞出。运行 `pnpm preview regret`，按 Shift + 回车[慢放结算](CONTRIBUTING.md#按英文卡牌-id-运行)。 |
+| 悔恨（[未发布](CHANGELOG.md#unreleased)） | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [进阶之灾](assets/AscendersBane.mp4)（[未发布](CHANGELOG.md#unreleased)） | 消耗时保留手牌的倾角和大小。两股轻烟贴框反向绕行，约半秒后从中央散开，原版灰烟与火星同时升起。[实战录像](demo/#ascenders-bane) · [四倍慢放](assets/AscendersBane-slow.mp4) |
 | [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
@@ -72,7 +72,7 @@
 | [毒素](assets/Toxic.mp4)（[未发布](CHANGELOG.md#unreleased)） | 回合末留在手中，气泡从牌底涌起，沿两侧卡框翻卷到牌顶，逐颗破裂。主动打出时，毒液向中心收成一滴，卡框熄灭。 |
 | [晕眩](assets/Dazed.mp4) | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
 
-同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
+同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [悔恨三档结算](assets/Regret-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 
 [离线战斗录像](demo/)　[毒素留手](demo/#toxic-turn-end) · [主动打出毒素](demo/#toxic-play) · [进阶之灾消耗](demo/#ascenders-bane) · [黏液提牌断丝](demo/#黏液--slimed) · [连续抽到两张虚空](demo/#虚空--void) · [两张灼伤依次爆燃](demo/#灼伤--burn) · [晕眩入手时蓝蝶加速](demo/#晕眩--dazed)
 
