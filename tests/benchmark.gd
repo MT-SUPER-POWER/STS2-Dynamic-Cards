@@ -6,10 +6,10 @@ const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 const STEP := 1.0 / 60.0
 const WARMUP := 30
 const SAMPLES := 90
-const CARDS := ["wither", "normality", "beckon", "slimed", "void", "burn", "dazed", "ascenders_bane", "toxic"]
-const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust"]
+const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "void", "burn", "dazed", "ascenders_bane", "toxic"]
+const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear"]
 const MIX := ["dazed", "dazed", "dazed", "dazed", "dazed", "slimed", "slimed", "burn", "burn", "void"]
-const MIX_NEW := ["toxic_boil", "toxic_play", "toxic", "bane_exhaust", "ascenders_bane", "dazed", "burn", "slimed", "void", "beckon"]
+const MIX_NEW := ["regret_tear", "regret", "toxic_boil", "toxic_play", "bane_exhaust", "ascenders_bane", "dazed", "burn", "slimed", "void"]
 
 var stage := CardPreview.new()
 var scene: PackedScene
@@ -59,6 +59,7 @@ func spawn(kind: String, slot: int) -> void:
     "vanilla": id = "burn"
     "toxic_boil", "toxic_play": id = "toxic"
     "bane_exhaust": id = "ascenders_bane"
+    "regret_tear": id = "regret"
   var card := stage.make_card(stage, id)
   card.position = Vector2(196 + 382 * (slot % 5), 275 + 534 * floorf(slot / 5.0))
   card.scale = Vector2.ONE * 0.87
@@ -67,7 +68,7 @@ func spawn(kind: String, slot: int) -> void:
     return
   var f = scene.instantiate()
   card.get_node("%OverlayContainer").add_child(f)
-  f.bind_card(id, card.get_node("%Portrait"), func(): return 2)
+  f.bind_card(id, card.get_node("%Portrait"), func(): return 5 if id == "regret" else 2)
   f.set_process(false)
   f._process(0.0)
   frames.append(f)
@@ -92,6 +93,10 @@ func animate(tick: int) -> void:
         if tick % 24 == 22: f.toxic_returned()
       "void":
         if tick % 60 == 0: f.card_drawn()
+      "regret_tear":
+        if tick % 48 == 0: f.status_triggered()
+        if tick % 48 == 12: f.regret_strike()
+        if tick % 48 == 44: f.regret_returned()
     f._process(STEP)
   for wake in wakes:
     wake._process(STEP)

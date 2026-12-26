@@ -5,5 +5,5 @@
   "tags": ["Cosmetics", "Cards"],
   "minBranch": "public-beta",
   "maxBranch": "public-beta",
-  "changeNote": "v0.3.0 · 新增游戏内动效设置。卡框和卡图可全局或按单卡开关，支持仅卡框模式、即时预览与自动保存。无需 BaseLib。\nConfigure frames and artwork globally or per card in Settings → General → Dynamic Cards. Includes a frames-only option, live previews and autosave. No BaseLib required.\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.3.0"
+  "changeNote": "v0.4.0 · 新增悔恨、毒素与进阶之灾三张卡牌的动态卡框与卡图，共支持十张原版卡牌。三张新卡均可在游戏内「动效设置」中单独开关卡框与卡图。\nAdded animated frames and artwork for Regret, Toxic, and Ascender's Bane (10 original cards total). Toggle frames and artwork per card in Settings → General → Dynamic Cards.\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.4.0"
 }

@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.4.0
 
 - **悔恨（Regret）**　薄雾掠过立绘，卡框两侧的黑影随手牌增多逐渐加密。回合末按手牌总数（含悔恨）表现三种动作。只剩 1 张时单边拖拽脚踝，2～3 张时从两侧拉扯肩腰，4 张及以上时黑带撕开人物，碎片从裂口迎面飞出。三档结算后黑带都会收回。卡框与卡图可独立开关。运行 `pnpm preview regret --compare` 同屏对比，或点击中英文首页的[三档动图](workshop/asset/Regret-stages.gif)观看[高清录像](assets/Regret-stages.mp4)。
 
 - **毒素（Toxic）**　回合末留在手中的毒素弹起时，绿光沿卡框加速流动，气泡从牌底涌上整张牌，沿两侧卡框翻卷、逐颗破裂。主动打出时，毒液向标志中心收成一滴，卡框熄灭，随后衔接原版消耗动画。 [半速演示](assets/Toxic.mp4)分别标注两种触发条件。
 - **进阶之灾（Ascender's Bane）**　两缕薄云在牌顶错身而过，时聚时散。消耗时顺着两侧卷入牌面，随原版灰烟与火星散开。多张虚无牌同回合消耗时，转正、放大和移走牌面均沿用原版时序。
-- 两张新卡均支持单独开关卡框与卡图。可用 `pnpm preview toxic` 或 `pnpm preview ascenders_bane` 预览。
-- 新增毒素与进阶之灾的[离线战斗录像](demo/)。毒素的待机和爆发气泡分开绘制，详见[九卡渲染测试](docs/benchmark-v0.4.0.md)。
+- 三张新卡均支持单独开关卡框与卡图。可用 `pnpm preview regret`、`pnpm preview toxic` 或 `pnpm preview ascenders_bane` 预览。
+- 新增毒素与进阶之灾的[离线战斗录像](demo/)。毒素的待机和爆发气泡分开绘制，详见[十卡渲染测试](docs/benchmark-v0.4.0.md)。
 - [Steam 创意工坊](workshop/image.gif) 和 [Nexus Mods](nexus/preview.html) 使用五卡动态封面。中英文 README 与 Nexus 页头展示 v0.3.0 的七张牌。新增三组英文动图和说明页预览。
 
 ## v0.3.0
