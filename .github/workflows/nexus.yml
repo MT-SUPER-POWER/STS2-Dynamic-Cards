@@ -1,0 +1,183 @@
+name: Publish to Nexus Mods
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to publish (e.g. v0.2.1)
+        required: true
+        type: string
+      dry_run:
+        description: Download, verify, and preview metadata without uploading
+        required: false
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub Release tag to publish (e.g. v0.2.1)
+        required: true
+        type: string
+      dry_run:
+        description: Download, verify, and preview metadata without uploading
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+          NEXUSMODS_FILE_ID: ${{ vars.NEXUSMODS_FILE_ID }}
+          NEXUSMODS_MOD_ID: ${{ vars.NEXUSMODS_MOD_ID }}
+        run: |
+          missing=()
+          [[ -n "$NEXUSMODS_API_KEY" ]] || missing+=("secret NEXUSMODS_API_KEY")
+          [[ -n "$NEXUSMODS_FILE_ID" ]] || missing+=("variable NEXUSMODS_FILE_ID")
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "mode=dry-run" >> "$GITHUB_OUTPUT"
+            echo "::notice::Dry run enabled; archive and metadata will be verified without uploading to Nexus Mods."
+          elif (( ${#missing[@]} > 0 )); then
+            msg="Missing Nexus Mods configuration: $(IFS=', '; echo "${missing[*]}")."
+            if [[ "$EVENT_NAME" == "workflow_call" ]]; then
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              echo "mode=skipped" >> "$GITHUB_OUTPUT"
+              echo "::notice::$msg Skipping automatic Nexus Mods upload until configured."
+              {
+                echo "### Nexus Mods Publish Skipped"
+                echo ""
+                echo "$msg"
+                echo ""
+                echo "Configure \`NEXUSMODS_API_KEY\` (Repository Secret) and \`NEXUSMODS_FILE_ID\` (Repository Variable), optionally \`NEXUSMODS_MOD_ID\` for changelogs, then re-run via **Actions -> Publish to Nexus Mods**."
+              } >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::$msg"
+              exit 1
+            fi
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "mode=upload" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout tag for changelog
+        if: steps.config.outputs.mode != 'skipped'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download and verify release ZIP
+        id: prepare
+        if: steps.config.outputs.mode != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          NEXUSMODS_MOD_ID: ${{ vars.NEXUSMODS_MOD_ID }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "::error::Expected a release tag such as v0.2.1, got '$TAG'"
+            exit 1
+          fi
+
+          archive="Sts2DynamicCards-$TAG.zip"
+          nexus_version="${TAG#v}"
+
+          rm -rf release-assets
+          mkdir -p release-assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets \
+            --pattern "$archive" --pattern "$archive.sha256"
+
+          (
+            cd release-assets
+            sha256sum --check "$archive.sha256"
+            unzip -tq "$archive"
+            diff -u <(printf '%s\n' Sts2DynamicCards.{dll,json,pck}) <(unzip -Z1 "$archive" | sort)
+          )
+
+          changelog=""
+          if [[ -n "$NEXUSMODS_MOD_ID" ]]; then
+            changelog="$(node -e '
+              const fs = require("fs");
+              const tag = process.argv[1];
+              if (!fs.existsSync("CHANGELOG.md")) process.exit(0);
+              const text = fs.readFileSync("CHANGELOG.md", "utf8").replace(/\r\n/g, "\n");
+              const sections = text.split(/^##\s+/m).slice(1);
+              const section = sections.find((s) => s.split("\n", 1)[0].trim() === tag);
+              if (section) {
+                const nl = section.indexOf("\n");
+                if (nl !== -1) process.stdout.write(section.slice(nl + 1).trim());
+              }
+            ' "$TAG")"
+
+            if [[ -z "$changelog" ]]; then
+              changelog="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body' || true)"
+            fi
+          fi
+
+          {
+            echo "tag=$TAG"
+            echo "version=$nexus_version"
+            echo "archive=release-assets/$archive"
+          } >> "$GITHUB_OUTPUT"
+
+          marker="EOF_CHANGELOG_$(date +%s)_$$"
+          {
+            echo "changelog<<$marker"
+            if [[ -n "$changelog" ]]; then
+              printf '%s\n' "$changelog"
+            fi
+            echo "$marker"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Nexus Mods Release Package"
+            echo ""
+            echo "- Tag: \`$TAG\`"
+            echo "- Nexus Version: \`$nexus_version\`"
+            echo "- Archive: \`$archive\` (SHA-256 & contents verified)"
+            echo "- Sync Changelog: $([[ -n "$NEXUSMODS_MOD_ID" && -n "$changelog" ]] && echo "yes" || echo "no")"
+            echo "- Mode: \`${{ steps.config.outputs.mode }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to Nexus Mods
+        id: upload
+        if: steps.config.outputs.ready == 'true'
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ vars.NEXUSMODS_FILE_ID }}
+          mod_id: ${{ vars.NEXUSMODS_MOD_ID }}
+          filename: ${{ steps.prepare.outputs.archive }}
+          version: ${{ steps.prepare.outputs.version }}
+          display_name: STS2 Dynamic Cards
+          description: Animated card frames and art for Slay the Spire 2 (public-beta v0.115.0+). Extract into mods/Sts2DynamicCards/.
+          category: main
+          archive_existing_version: 'true'
+          allow_mod_manager_download: 'true'
+          primary_mod_manager_download: 'true'
+          update_mod_version: 'true'
+          changelog: ${{ steps.prepare.outputs.changelog }}
+
+      - name: Record uploaded version ID
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          {
+            echo "- Nexus File Version ID: \`${{ steps.upload.outputs.version_id }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -85,4 +85,4 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 对照[离线战斗录像](demo/)检查黏液和虚空。轻拉黏液再取消，确认黏丝回弹。继续提牌时，黏丝应在松手前断开，回拖和打出都不应再次拉丝。将两张不同的虚空放到抽牌堆顶，一次抽两张，确认每张都绕转并亮起一次。
 - 提交时写清做过哪些验证，勿加入本机配置、游戏文件、产物或用户数据。代码统一用两个空格缩进，见 [.editorconfig](.editorconfig)。
 
-[构建与发布](.github/workflows/build.yml) 在推送和 PR 时构建 ZIP，也可手动运行。推送 `vX.Y.Z` 标签会创建 GitHub Release，带后缀的版本发布为预发布版。Steam 工坊单独更新，见[发布流程](.agents/skills/sts2-workshop-release/SKILL.md)。
+[构建与发布](.github/workflows/build.yml) 在推送和 PR 时构建 ZIP，也可手动运行。推送 `vX.Y.Z` 标签会创建 GitHub Release，带后缀的版本发布为预发布版。正式版发布后会自动调用 [Nexus Mods 发布](.github/workflows/nexus.yml) 复用同一份校验过的 ZIP 同步上传（也可手动指定 `tag` 并开启 `dry_run` 预览校验）；需先在仓库配置 Secret `NEXUSMODS_API_KEY`、Variable `NEXUSMODS_FILE_ID`（以及用于同步更新日志的可选 Variable `NEXUSMODS_MOD_ID`），未配置时自动触发会安全跳过，不影响 GitHub Release。Steam 工坊单独更新，见[发布流程](.agents/skills/sts2-workshop-release/SKILL.md)。

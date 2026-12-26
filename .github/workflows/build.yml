@@ -83,3 +83,11 @@ jobs:
             --title "STS2 Dynamic Cards $GITHUB_REF_NAME" --generate-notes \
             --notes '将 ZIP 解压至游戏目录下的 `mods/Sts2DynamicCards/`。已订阅工坊时请勿重复安装。' \
             "${flags[@]}" "$archive" "$archive.sha256"
+
+  nexus:
+    needs: release
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    uses: ./.github/workflows/nexus.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
