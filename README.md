@@ -15,6 +15,18 @@
 - **Steam**　[订阅创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404)，启动游戏后在 Mod 管理中启用「动态卡牌」。
 - **手动安装**　从 [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) 下载 ZIP，将 DLL、JSON 和 PCK 解压到游戏目录下的 `mods/Sts2DynamicCards/`。
 
+## 动效设置（开发版）
+
+在主菜单打开「设置 → 游戏设置」，向下滚动到「动态卡牌 → 动效设置」。无需 BaseLib。把鼠标移到卡名上即可预览，修改会自动保存。
+
+<p align="center">
+  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览晕眩，右侧分别设置全局和单卡的卡框与卡图" /></a>
+</p>
+
+- **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。
+- **单独调整**　直接点某张牌的「卡框」或「卡图」即可单独设置，两项都取消就关闭这张牌的动效。凋萎只有卡框动效。
+- **跟随全局**　重新勾选即可取消该牌的单独设置。「启用动效」总开关会保留你的选择。
+
 ## 卡牌动效
 
 <p align="center">
