@@ -36,6 +36,9 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
   <a href="assets/Normality.mp4"><img src="workshop/asset/Normality.gif" width="640" alt="Normality" /></a>
 </p>
 <p align="center">
+  <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="Ascender's Bane" /></a>
+</p>
+<p align="center">
   <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="640" alt="Beckon" /></a>
 </p>
 <p align="center">
@@ -51,10 +54,11 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
   <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="Dazed" /></a>
 </p>
 
-| Card · [v0.3.0](CHANGELOG.md#v030) | Animation |
+| Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
 | [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
+| [Ascender's Bane](assets/AscendersBane.mp4) ([unreleased](CHANGELOG.md#unreleased)) | Smoke curls around the frame. When the card exhausts from your hand, the smoke wraps it in coils. Once the card is gone, the coils part from the center outward. [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |
