@@ -51,7 +51,7 @@ func _draw() -> void:
     _spark(pos, size, sin(seed + life * 9.0) * 0.61)
   # A few cinders peel away as the two largest blisters subside, then
   # drift across the gold bevel into the rising sparks at the sides.
-  for i in 8:
+  for i in (8 if surface else 0):
     var left := i % 2 == 0
     var beat := beats.x if left else beats.y
     var seed := i * 2.4
@@ -64,7 +64,7 @@ func _draw() -> void:
     pos.y -= (13.0 + 9.0 * cos(seed)) * sin(life * PI) + 5.0 * sin(seed + life * 8.0)
     var span := (1.25 + .62 * sin(seed)) * sin(life * PI) * smoothstep(-153.0,-132.0,pos.y)
     _spark(pos, span, (1.0 if left else -1.0) + .41 * cos(seed + life * 6.0))
-  if elapsed < DURATION:
+  if surface and elapsed < DURATION:
     # Fan out from the two largest blisters, fading before reaching the banner.
     for i in 21:
       var u := clampf((elapsed - i % 4 * 0.037) / 0.68, 0.0, 1.0)

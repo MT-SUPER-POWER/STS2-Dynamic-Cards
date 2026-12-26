@@ -38,6 +38,7 @@ var gates := Vector2.ZERO
 var eye := ShaderMaterial.new()
 var tide := ShaderMaterial.new()
 var surface: TextureRect
+var show_frame := true
 var original: Texture2D
 var artwork: Texture2D
 var bubble: Texture2D
@@ -104,15 +105,16 @@ func bind(portrait: TextureRect) -> void:
   size_along = _shared_size_along
   gates = _shared_gates
   surface = portrait
-  original = portrait.texture
+  original = portrait.texture if portrait else null
   artwork = _shared_artwork
   bubble = _shared_bubble
   light = _shared_light
   star = _shared_star
   _head_positions.resize(SOULS)
   eye.shader = EyeShader
-  portrait.texture = artwork
-  portrait.material = eye
+  if portrait:
+    portrait.texture = artwork
+    portrait.material = eye
   tide.shader = TideShader
   tide.set_shader_parameter("waves", _shared_waves)
   tide.set_shader_parameter("tide", _shared_tide)
@@ -129,8 +131,8 @@ func bind(portrait: TextureRect) -> void:
   add_child(halo)
 
 func pose(time: float, aim: Vector2, played: bool, held: bool, age: float, enabled: bool) -> void:
-  if visible != enabled or (surface.material == eye) != enabled:
-    visible = enabled
+  visible = enabled and show_frame
+  if surface and (surface.material == eye) != enabled:
     surface.material = eye if enabled else null
     surface.texture = artwork if enabled else original
   if not enabled:
@@ -162,6 +164,8 @@ func pose(time: float, aim: Vector2, played: bool, held: bool, age: float, enabl
   eye.set_shader_parameter("blink", lid)
   eye.set_shader_parameter("flare", flare)
   eye.set_shader_parameter("released", release)
+  if not show_frame:
+    return
   tide.set_shader_parameter("phase", time)
   tide.set_shader_parameter("heartbeat", heartbeat)
   tide.set_shader_parameter("pull", draw_in * (1.0 - smoothstep(0.97, 1.59, age)))
@@ -186,7 +190,7 @@ func _soul_pos(index: int, depth: float) -> Vector2:
   var d := s - depth * (83.0 + 19.0 * sin(seed))
   var drift := 2.8 + (6.7 + depth * 4.0) * sin(clock * 4.1 - depth * 6.5 + seed)
   var p := _current(d, drift)
-  if inhale_age >= 0:
+  if surface and inhale_age >= 0:
     # Pick a route once, at turn end. Slide around the edge first, then spiral
     # into the eye at staggered intervals without crossing the rules text.
     var origin := _distance(index, clock - inhale_age)
@@ -311,6 +315,8 @@ func _swim(i: int, alpha: float) -> void:
       _tail_indices.append(m + 2)
 
 func _shine() -> void:
+  if not surface:
+    return
   var core := 0.08 + 0.16 * heartbeat + 0.28 * flare
   var brightness := core * aperture * (1.0 - release)
   var size := Vector2(170,135) * (0.8 + 0.74 * flare)

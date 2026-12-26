@@ -20,7 +20,7 @@ var gaze := Vector2.ZERO
 var dragging := false
 var snapped := false
 
-func bind_card(kind: String, portrait: TextureRect, sample: Callable) -> void:
+func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame := true, show_art := true) -> void:
   read_state = sample
   match kind:
     "wither": effect = Wither.new()
@@ -30,14 +30,20 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable) -> void:
     "void": effect = VoidFrame.new()
     "burn": effect = Burn.new()
     "dazed": effect = Dazed.new()
-  if effect is Beckon or effect is Slimed or effect is VoidFrame or effect is StatusFrame:
-    # Keep the game's texture, blur material and pooled node untouched.
-    surface = TextureRect.new()
-    surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    surface.stretch_mode = portrait.stretch_mode
-    surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    portrait.add_child(surface)
-    surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+  if effect is Normality:
+    effect.show_frame = show_frame
+    effect.show_art = show_art
+  elif not effect is Wither:
+    # With artwork off, never add a child to the game's (possibly reskinned) portrait.
+    if show_art:
+      surface = TextureRect.new()
+      surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+      surface.stretch_mode = portrait.stretch_mode
+      surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+      portrait.add_child(surface)
+      surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    effect.show_frame = show_frame
+    effect.visible = show_frame
     effect.bind(surface)
   add_child(effect)
 

@@ -15,6 +15,18 @@ Requires **public-beta** · **v0.115.0** or later.
 - **Steam**　[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&l=english) and enable Dynamic Cards in the in-game Mod menu.
 - **Manual**　Download the ZIP from [Releases](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases) and extract the DLL, JSON, and PCK into `mods/Sts2DynamicCards/`.
 
+## Card Effects (development build)
+
+From the main menu, open **Settings → General** and scroll down to **Dynamic Cards → Card Effects**. Hover over a card name to preview it. Changes save automatically. No BaseLib required.
+
+<p align="center">
+  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Dazed preview and global and per-card controls for frames and artwork" /></a>
+</p>
+
+- **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
+- **Per card** — Click **Frame** or **Artwork** on a card's row to override the global settings. Clear both to turn off that card's effects. Wither has frame effects only.
+- **Use global** — Check this to remove the override. The **Enable effects** switch preserves your choices.
+
 ## Card animations
 
 <p align="center">

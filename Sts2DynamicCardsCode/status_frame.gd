@@ -6,6 +6,7 @@ static var _additive_material: CanvasItemMaterial
 static var _light_texture: Texture2D
 
 var surface: TextureRect
+var show_frame := true
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
@@ -18,9 +19,10 @@ var _last_surge := -1.0
 
 func setup(target: TextureRect, id: String, portrait_shader: Shader, rim_shader: Shader) -> void:
   surface = target
-  original = surface.texture
-  original_material = surface.material
-  artwork = load("res://images/packed/card_portraits/status/%s.png" % id)
+  if surface:
+    original = surface.texture
+    original_material = surface.material
+    artwork = load("res://images/packed/card_portraits/status/%s.png" % id)
   if _light_texture == null:
     _light_texture = load("res://images/vfx/light.png")
   if _additive_material == null:
@@ -30,6 +32,7 @@ func setup(target: TextureRect, id: String, portrait_shader: Shader, rim_shader:
   material = _additive_material
   portrait_fx.shader = portrait_shader
   rim.shader = rim_shader
+  rim.set_shader_parameter("frame_only", not surface)
   var edge := ColorRect.new()
   edge.size = Vector2(416, 544)
   edge.position = -edge.size * 0.5
@@ -39,8 +42,8 @@ func setup(target: TextureRect, id: String, portrait_shader: Shader, rim_shader:
   add_child(edge)
 
 func update_layers(clock: float, strength: float, enabled: bool) -> void:
-  if visible != enabled or (surface.material == portrait_fx) != enabled:
-    visible = enabled
+  visible = enabled and show_frame
+  if surface and (surface.material == portrait_fx) != enabled:
     surface.material = portrait_fx if enabled else original_material
     surface.texture = artwork if enabled else original
   if not enabled:
@@ -53,7 +56,8 @@ func update_layers(clock: float, strength: float, enabled: bool) -> void:
     _last_surge = surge
     portrait_fx.set_shader_parameter("surge", surge)
     rim.set_shader_parameter("surge", surge)
-  queue_redraw()
+  if show_frame:
+    queue_redraw()
 
 func glow(at: Vector2, radius: float, color: Color) -> void:
   var half := Vector2.ONE * radius

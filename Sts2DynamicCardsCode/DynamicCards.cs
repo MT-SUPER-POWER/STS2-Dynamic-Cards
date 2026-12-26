@@ -30,6 +30,7 @@ public static class DynamicCards
       GD.PushError($"[Sts2DynamicCards] Could not load {Path}");
       return;
     }
+    CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
     GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed");
   }
@@ -56,32 +57,35 @@ public static class DynamicCards
   [HarmonyPatch(typeof(NCard), "Reload")]
   private static class ReloadPatch
   {
-    private static void Postfix(NCard __instance)
-    {
-      Detach(__instance);
-      if (__instance.Model is not { } model || __instance.Visibility != ModelVisibility.Visible ||
-        !__instance.IsNodeReady())
-        return;
-      var kind = model switch
-      {
-        Wither => "wither",
-        Normality => "normality",
-        Beckon => "beckon",
-        Slimed => "slimed",
-        VoidCard => "void",
-        Burn => "burn",
-        Dazed => "dazed",
-        _ => null
-      };
-      if (kind is null)
-        return;
+    private static void Postfix(NCard __instance) => Refresh(__instance);
+  }
 
-      var frame = scene!.Instantiate<Node2D>();
-      Frames.Add(__instance, frame);
-      __instance.OverlayContainer.AddChild(frame);
-      var sample = model is Wither or Normality or Beckon ? Callable.From(() => ReadState(model)) : default;
-      frame.Call("bind_card", kind, __instance.GetNode<TextureRect>("%Portrait"), sample);
-    }
+  internal static string? Kind(CardModel model) => model switch
+  {
+    Wither => "wither",
+    Normality => "normality",
+    Beckon => "beckon",
+    Slimed => "slimed",
+    VoidCard => "void",
+    Burn => "burn",
+    Dazed => "dazed",
+    _ => null
+  };
+
+  internal static void Refresh(NCard card)
+  {
+    Detach(card);
+    if (card.Model is not { } model || card.Visibility != ModelVisibility.Visible ||
+        !card.IsNodeReady() || Kind(model) is not { } kind) return;
+    var layers = CardOptions.Current.Active(kind);
+    if (layers == Layers.None) return;
+
+    var frame = scene!.Instantiate<Node2D>();
+    Frames.Add(card, frame);
+    card.OverlayContainer.AddChild(frame);
+    var sample = model is Wither or Normality or Beckon ? Callable.From(() => ReadState(model)) : default;
+    frame.Call("bind_card", kind, card.GetNode<TextureRect>("%Portrait"), sample,
+      layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
   }
 
   // WARNING: v0.115.0 NCard.OnFreedToPool only clears the game's own overlay.
