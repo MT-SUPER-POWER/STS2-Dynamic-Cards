@@ -1,0 +1,46 @@
+name: 新卡牌动效 / 视觉改进 · Card VFX Idea
+description: 提议新的动态卡牌特效，或优化现有卡牌的视觉表现 · Suggest a new card animation or polish an existing one
+title: "[Card] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本 Mod 仅调整原版卡牌的视觉表现，不改动玩法、随机数、存档或联机状态。
+        This mod only changes visuals for vanilla cards and never alters gameplay, RNG, saves, or multiplayer state.
+
+  - type: input
+    id: card
+    attributes:
+      label: 目标卡牌 · Card(s)
+      description: 请填写卡牌中文名、英文 ID 或卡牌系列 · Card name, English ID, or archetype
+      placeholder: "例：Wound / 伤口，Normality / 凡庸，猎人毒牌系列"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 建议类型 · Category
+      options:
+        - 新卡牌动效 · New card VFX
+        - 现有卡牌视觉改进 · Polish existing card VFX
+        - 一类卡牌 / 流派系列 · Card archetype / series
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: 动效构想与触发时机 · Visual idea & trigger
+      description: 描述触发条件（入手、打出、强化、回合末等）以及卡图/卡框的期望表现 · When should it animate, and what should the artwork/frame do?
+      placeholder: "例：凡庸的四角锁链平时保持滚动，打出 3 张牌后猛地锁停。"
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: 参考或来源 · Reference / Source (optional)
+      description: 可填参考链接、灵感说明或创意工坊留言来源 · Optional reference link or Steam Workshop commenter credit
+      placeholder: "例：Steam 创意工坊留言 @玩家名"

@@ -1,0 +1,56 @@
+name: Bug 与性能反馈 · Bug & Performance Report
+description: 报告显示异常、掉帧或与其他 Mod 冲突的问题 · Report a visual bug, FPS drop, or mod conflict
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: mod_version
+    attributes:
+      label: Mod 版本 · Mod version
+      placeholder: "例：v0.2.1"
+    validations:
+      required: true
+
+  - type: input
+    id: game_version
+    attributes:
+      label: 游戏版本与分支 · Game version & branch
+      placeholder: "例：public-beta v0.115.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: cards
+    attributes:
+      label: 涉及卡牌 · Affected card(s)
+      multiple: true
+      options:
+        - Wither · 凋萎
+        - Normality · 凡庸
+        - Beckon · 呼唤
+        - Slimed · 黏液
+        - Void · 虚空
+        - Burn · 灼伤
+        - Dazed · 晕眩
+        - All / Other · 全部或其他
+
+  - type: input
+    id: other_mods
+    attributes:
+      label: 同开的其他 Mod · Other enabled mods (optional)
+      description: 如怀疑是跨 Mod 冲突或联合掉帧，请列出同时启用的 Mod · List other active mods if a conflict or combined FPS drop is suspected
+      placeholder: "例：无 / 万象辉星"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题表现与复现步骤 · What happened & steps to reproduce
+      description: 描述具体异常或掉帧表现（如手牌/牌堆中卡牌数量、帧率变化）及复现方式 · Describe the glitch or FPS drop and how to reproduce it
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志、截图或录像 · Logs, screenshots, or clips (optional)
+      description: 可粘贴游戏运行日志，或直接将截图拖入此处 · Paste game runtime logs or drag screenshots here
