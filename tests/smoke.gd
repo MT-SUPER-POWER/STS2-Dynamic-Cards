@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CardPreview := preload("res://previewCode/shared/card_preview.gd")
+const EscapePreview := preload("res://previewCode/scenes/frantic_escape.gd")
 const ToxicPreview := preload("res://previewCode/scenes/toxic.gd")
 const SlimedPreview := preload("res://previewCode/scenes/slimed.gd")
 const VoidPreview := preload("res://previewCode/scenes/void.gd")
@@ -34,6 +35,7 @@ func run() -> void:
     check_preview(demo, id)
     demo.free()
 
+  check_escape_preview()
   # Test the exported frame separately from the standalone previews.
   var preview := CardPreview.new()
   root.add_child(preview)
@@ -95,6 +97,149 @@ func run() -> void:
   passed = true
   print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, regret, independent copies, pool cleanup and single-card previews" % CARDS.size())
   quit()
+
+func check_escape_preview() -> void:
+  # This study is deliberately separate from the packaged frames in CARDS.
+  var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
+  root.add_child(demo)
+  demo.set_process(false)
+  var frame := demo.frame
+  var art := frame.artwork
+  var energy: Label = demo.card.get_node("%EnergyLabel")
+  var icon: TextureRect = demo.card.get_node("%EnergyIcon")
+  assert(frame.socket.get_parent() == icon and frame.socket.get_index() < energy.get_index())
+  assert(frame.socket.position.is_equal_approx(icon.size * 0.5))
+  assert(frame.pit.is_equal_approx(frame.to_local(frame.socket.global_position)))
+  assert(frame.worm.lip.get_size() == Vector2(316, 419))
+  assert(frame.worm.teeth.get_size() == Vector2(219, 146))
+  assert(frame.worm.forearm != null and frame.worm.finger != null)
+  assert(demo.burrow.worm == frame.worm and not demo.burrow.visible)
+  assert(demo.find_children("OverlayContainer", "", true, false).size() == 1)
+  assert(demo.card.get_node("%EnergyIcon").visible and energy.text == "1")
+  assert(demo.card.get_node("%TitleLabel").text == demo.strings["FRANTIC_ESCAPE.title"])
+  assert(art.get_size() == Vector2(1000, 760))
+  assert(art.resource_path == "res://images/packed/card_portraits/status/frantic_escape.png")
+  assert(demo.surface.texture == art and demo.detail.texture == art)
+  demo._process(8.0)
+  assert(demo.count == 4 and frame.scatter == 0.0 and frame.tension == 0.0)
+  assert(frame.wind.get_shader_parameter("flight") == 0.0)
+  assert(frame.edge_point(0, 0) == Vector2(0, 209))
+  assert(frame.edge_point(345, 0) == Vector2(148, 0))
+  assert(frame.edge_point(690, 0) == Vector2(0, -209))
+  assert(frame.edge_point(-345, 0) == Vector2(-148, 0))
+  assert(frame.clearance(Vector2(-135, -165)) == 0 and frame.clearance(Vector2(0, -157)) == 0)
+  for key in [KEY_3, KEY_2, KEY_1, KEY_4]:
+    demo._unhandled_key_input(key_event(key))
+    demo._process(1)
+    assert(demo.count == key - KEY_1 + 1)
+    assert((frame.gape > 0.1) == (demo.count <= 2))
+    assert((frame.fangs > 0.0) == (demo.count == 1))
+  for i in 4:
+    demo._unhandled_key_input(key_event(KEY_DOWN))
+  demo._process(1.0)
+  assert(demo.count == 1 and frame.danger == 1.0)
+  var home := demo.card.position
+  var motion := InputEventMouseMotion.new()
+  # Moving the pointer around an idle card must not push the rim away.
+  var anchor := demo.burrow.position
+  var idle_time := frame.phase
+  for local in [Vector2.ZERO, Vector2(146, 55), Vector2(-140, 201), Vector2(0, -210)]:
+    motion.position = demo.card.get_global_transform_with_canvas() * local
+    demo._input(motion)
+    demo._process(0)
+    assert(frame.phase == idle_time and demo.card.position == home)
+    assert(not demo.burrow.visible and not frame.cloud.visible and frame.tension == 0)
+  var low := home + Vector2(66, -demo.LIFT * 0.5)
+  click(demo, home, true)
+  motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+  motion.position = demo.get_global_transform_with_canvas() * low
+  demo._input(motion)
+  demo._process(0.1)
+  assert(demo.burrow.position == anchor and demo.burrow.visible)
+  assert(demo.burrow.bottom.x > 30 and demo.card.position.x > home.x)
+  assert(not frame.cloud.visible and frame.scatter == 0)
+  click(demo, low, false)
+  demo._process(0.3)
+  assert(not demo.burrow.visible and not demo.burrow.foreground.visible)
+  assert(demo.count == 1 and demo.card.position == home)
+  for cancel in [true, false]:
+    click(demo, home, true)
+    motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+    var point := home - Vector2(0, demo.LIFT)
+    motion.position = demo.get_global_transform_with_canvas() * point
+    demo._input(motion)
+    demo._process(0.05)
+    assert(demo.dragging and frame.tension > 0.99 and demo.count == 1)
+    assert(demo.burrow.position == anchor and demo.burrow.reach > 0.95)
+    assert(demo.burrow.bottom.y < -90 and not frame.cloud.visible)
+    var centre := demo.card.position
+    if cancel:
+      demo._unhandled_key_input(key_event(KEY_ESCAPE))
+    click(demo, point, false)
+    demo._process(0.2)
+    assert(not demo.dragging)
+    if cancel:
+      assert(demo.count == 1 and frame.scatter == 0 and energy.text == "1")
+      assert(frame.bite == 0 and frame.fangs == 1)
+      assert(not frame.cloud.visible)
+    else:
+      assert(demo.count == 2 and frame.scatter > 0.9 and energy.text == "2")
+      assert(frame.wind.get_shader_parameter("flight") > 0.0)
+      assert(frame.bite == 1 and frame.fangs == 1)
+      assert(frame.cloud.visible and demo.burrow.collapse > 0)
+      assert(frame.to_global(frame.burst_origin).is_equal_approx(centre))
+      demo._process(0.29)
+      assert(not demo.burrow.visible and frame.cloud.visible)
+      assert(frame.to_global(frame.burst_origin).is_equal_approx(centre))
+    demo._process(1.0)
+    assert(frame.scatter == 0 and demo.card.position == home)
+    assert(frame.bite == 0 and frame.vanish == 0)
+  assert(frame.fangs == 0 and frame.gape > 0.1)
+  demo._unhandled_key_input(key_event(KEY_TAB))
+  demo._process(0)
+  assert(demo.detail.visible and not demo.card.visible and demo.detail.material == frame.wind)
+  demo._unhandled_key_input(key_event(KEY_H))
+  demo._process(0)
+  assert(demo.card.scale.is_equal_approx(Vector2.ONE * 0.8))
+  assert(demo.card.position.y == demo.size.y - 50)
+  assert(frame.socket.global_position.y < demo.size.y and demo.card.position.y + 160 > demo.size.y)
+  motion.button_mask = 0
+  motion.position = demo.card.get_global_transform_with_canvas() * Vector2(0, -95)
+  demo._input(motion)
+  demo._process(0.2)
+  assert(demo.card.position.y == demo.size.y - 209 and demo.card.scale == Vector2.ONE)
+  motion.position = Vector2.ZERO
+  demo._input(motion)
+  demo._process(0.2)
+  assert(demo.card.position.y == demo.size.y - 50)
+  demo._unhandled_key_input(key_event(KEY_V))
+  demo._process(0)
+  assert(not frame.socket.visible)
+  assert(demo.card.visible and demo.card.scale.x < 1 and not frame.visible)
+  assert(demo.surface.texture == art and not demo.surface.material and not demo.detail.material)
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._unhandled_key_input(key_event(KEY_S))
+  demo._unhandled_key_input(key_event(KEY_D))
+  demo._process(1.0)
+  assert(demo.clock == 0.25 and demo.count == 4 and frame.tension > 0)
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(1.0)
+  assert(demo.clock == 0.25 and demo.count == 4)
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(2.8)
+  assert(demo.count == 5 and energy.text == "2")
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(0)
+  assert(frame.visible and demo.surface.material == frame.wind and demo.count == 4)
+  assert(energy.text == "1" and frame.tension == 0 and frame.scatter == 0)
+  demo._unhandled_key_input(key_event(KEY_1))
+  demo._unhandled_key_input(key_event(KEY_D))
+  demo._process(0.9)
+  assert(frame.fangs == 1 and demo.count == 1)
+  demo._process(0.03)
+  demo._process(0.2)
+  assert(frame.bite == 1 and frame.fangs == 1 and demo.count == 2)
+  demo.free()
 
 func check_layers(preview: Node, scene: PackedScene) -> void:
   for id in CARDS:
