@@ -29,7 +29,7 @@
 
 ## 卡牌动效
 
-**毒素交互预览**　用 `pnpm preview toxic` 试两种结算。点牌看回合末爆发，上拖过线松手看主动清除。加速、清除和补回均为[单卡演示](CONTRIBUTING.md#按英文卡牌-id-运行)，不改变战斗。
+**毒素交互预览**　运行 `pnpm preview toxic`。点牌看气泡接连升起、逐颗破裂。上拖过线松手，毒液会收成最后一滴。两种[演示](CONTRIBUTING.md#按英文卡牌-id-运行)仅在独立预览中生效。
 
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎" /></a>

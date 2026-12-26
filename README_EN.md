@@ -29,7 +29,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 
 ## Card animations
 
-**Toxic preview**　Run `pnpm preview toxic`. Click the card to end the turn, or drag it above the marker and release to play it. The faster rim, clearing effect and returning card are exclusive to this demo.
+**Toxic preview**　Run `pnpm preview toxic`. Click the card to watch bubbles rise and pop in waves. Drag past the marker and release to draw the liquid into a single drop. Both sequences are exclusive to the standalone preview.
 
 <p align="center">
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="Wither" /></a>
