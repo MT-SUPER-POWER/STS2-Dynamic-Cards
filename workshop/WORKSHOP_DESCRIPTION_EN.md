@@ -1,13 +1,15 @@
 [h1]Slay the Spire 2 · Dynamic Cards[/h1]
 
-Animated artwork and frames for ten original cards. This mod only changes visuals and requires no BaseLib.
+Animated artwork and frames for 11 original cards. This mod only changes visuals and requires no BaseLib.
 
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
 [hr][/hr]
-[h2]v0.4.0 · Three new cards[/h2]
+[h2]v0.5.0 · Frantic Escape[/h2]
 
-Added animated frames and artwork for [b]Regret[/b], [b]Toxic[/b], and [b]Ascender's Bane[/b]. Each can be toggled separately in Card Effects settings.
+When you face the Insatiable, the cost icon on [b]Frantic Escape[/b] sinks into sand at 2 on the Sandpit counter. Teeth appear at 1. Lift the card and the sandworm reaches up from your hand. Cancel to see its limbs retract, or play the card to kick up sand as the burrow snaps shut.
+
+[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/blob/v0.5.0/assets/FranticEscape.mp4]Four cards side by side[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/tree/v0.5.0/demo#frantic-escape]Offline combat footage[/url]
 
 [hr][/hr]
 [h2]Card Effects[/h2]
@@ -26,6 +28,7 @@ From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynam
 • [b]Ascender's Bane[/b]  Two wisps drift past each other above the title. At turn end, they curl down the sides and part as the game's smoke and embers rise.
 • [b]Beckon[/b]  The eye follows your cursor. It closes when played or draws in wisps if held at turn end.
 • [b]Slimed[/b]  A gentle tug lets the strands spring back. Lift the card farther and they snap. The drops keep swaying as you move the card.
+• [b]Frantic Escape[/b]  Gusts lift sand from the frame and uncover stones at the lower corners. As you lift the card, the boot presses into the slope and tumbling stones slow to a near standstill.
 • [b]Void[/b]  Each Void you draw pulls shards into its vortex and flashes red once.
 • [b]Burn[/b]  Blisters shed sparks as flames rise around the frame. At turn end, each Burn in hand flares in sequence.
 • [b]Toxic[/b]  Held at turn end, bubbles surge across the card and burst along the sides. Play it and the liquid gathers into a single drop as the frame goes dark.

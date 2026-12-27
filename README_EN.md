@@ -1,12 +1,14 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="Card art and frames for Slimed, Wither, Dazed, Beckon, Burn, Normality and Void" />
   <h2>STS2 Dynamic Cards</h2>
-  <p>Animated artwork and frames for the original cards in Slay the Spire 2. Gameplay stays the same.</p>
+  <p>Animated artwork and frames for 11 original cards in Slay the Spire 2. Gameplay stays the same.</p>
   <p><a href="README.md">简体中文</a> · <b>English</b></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&amp;l=english"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
+
+**[v0.5.0](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.5.0) adds Frantic Escape.** [Compare four cards side by side](assets/FranticEscape.mp4) to see the cost icon at Sandpit 4, 2 and 1 and the burrow beneath a lifted card. [Watch the offline fight](demo/#frantic-escape) to see the difference between cancelling and playing the card.
 
 ## Installation
 
@@ -20,7 +22,7 @@ Requires **public-beta** · **v0.115.0** or later.
 From the main menu, open **Settings → General** and scroll down to **Dynamic Cards → Card Effects**. Hover over a card name to preview it. Changes save automatically. No BaseLib required.
 
 <p align="center">
-  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Dazed preview and global and per-card controls for frames and artwork" /></a>
+  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Frantic Escape preview and global and per-card controls for all 11 cards" /></a>
 </p>
 
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.

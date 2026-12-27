@@ -1,12 +1,14 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="黏液、凋萎、晕眩、呼唤、灼伤、凡庸和虚空的卡图与卡框" />
   <h2>动态卡牌 · STS2 Dynamic Cards</h2>
-  <p>让《杀戮尖塔 2》的卡图和卡框随战斗变化。仅改变外观。</p>
+  <p>让《杀戮尖塔 2》的 11 张原版卡牌随战斗变化。仅改变外观。</p>
   <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
+
+**[v0.5.0](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.5.0) 新增「狂乱逃离」**　[四张同屏对比](assets/FranticEscape.mp4)展示沙坑 4、2、1 时的费用图标和提牌后的沙虫洞口。[离线实战](demo/#frantic-escape)展示撤回与打出时的动作。
 
 ## 安装
 
@@ -20,7 +22,7 @@
 在主菜单打开「设置 → 游戏设置」，向下滚动到「动态卡牌 → 动效设置」。无需 BaseLib。把鼠标移到卡名上即可预览，修改会自动保存。
 
 <p align="center">
-  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览晕眩，右侧分别设置全局和单卡的卡框与卡图" /></a>
+  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览狂乱逃离，右侧是全局与 11 张卡牌的卡框、卡图开关" /></a>
 </p>
 
 - **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。

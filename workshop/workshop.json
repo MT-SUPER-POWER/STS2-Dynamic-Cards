@@ -5,5 +5,5 @@
   "tags": ["Cosmetics", "Cards"],
   "minBranch": "public-beta",
   "maxBranch": "public-beta",
-  "changeNote": "v0.4.0 · 新增悔恨、毒素与进阶之灾三张卡牌的动态卡框与卡图，共支持十张原版卡牌。三张新卡均可在游戏内「动效设置」中单独开关卡框与卡图。\nAdded animated frames and artwork for Regret, Toxic, and Ascender's Bane (10 original cards total). Toggle frames and artwork per card in Settings → General → Dynamic Cards.\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.4.0"
+  "changeNote": "v0.5.0 · 新增狂乱逃离，共支持 11 张原版卡牌。费用图标随沙坑计数变化，提牌时沙虫从手牌下方探出触肢，打出时金靴蹬地甩沙，洞口随之合拢。卡框和卡图可单独开关。\nFrantic Escape joins the lineup of 11 original cards. The cost icon tracks Sandpit. Lift the card to reveal the sandworm, then play it to kick up sand as the burrow snaps shut. The frame and artwork can be toggled separately.\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.5.0"
 }
