@@ -27,6 +27,8 @@ test('scene options follow the Godot user argument separator', () => {
   assert.deepEqual(previewArgs(['wither', '--wither=38']).slice(1), ['--', '--wither=38']);
   assert.deepEqual(previewArgs(['void', '--', '--clean']).slice(1), ['--', '--clean']);
   assert.deepEqual(previewArgs(['regret', '--compare', '--clean']), ['res://preview/regret.tscn', '--', '--compare', '--clean']);
+  assert.deepEqual(previewArgs(['frantic_escape', '--', '--compare', '--clean']),
+    ['res://preview/frantic_escape.tscn', '--', '--compare', '--clean']);
 });
 
 test('reject non-card scenes, paths, aliases and invalid arguments', () => {

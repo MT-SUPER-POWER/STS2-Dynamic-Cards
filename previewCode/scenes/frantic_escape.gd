@@ -4,6 +4,22 @@ const Sand := preload("res://Sts2DynamicCardsCode/frantic_escape/sand.gd")
 const Burrow := preload("res://Sts2DynamicCardsCode/frantic_escape/burrow.gd")
 const LIFT := 155.0
 const PLAY_AT := 0.78
+const COUNTS := [4, 2, 1, 1]
+const TITLES := ["沙坑 4   ·   常态", "沙坑 2   ·   流沙", "沙坑 1   ·   露齿", "提牌   ·   沙虫洞口"]
+const COMPARE_PERIOD := 4.8
+@export var compare := false
+
+class Sample:
+  var view: Control
+  var fx: Sand
+  var label: Label
+
+  func _init(target: Control, effect: Sand, caption: Label) -> void:
+    view = target
+    fx = effect
+    label = caption
+
+var samples: Array[Sample] = []
 var frame := Sand.new()
 var burrow := Burrow.new()
 var detail: TextureRect
@@ -32,10 +48,22 @@ func _ready() -> void:
   build_backdrop(Color(0.57, 0.22, 0.08))
   add_child(burrow)
   show_card("frantic_escape", frame)
-  frame.bind(card.get_node("%EnergyIcon"))
+  surface = bind_art(card, frame)
   burrow.bind(frame.worm, self)
-  surface = card.get_node("%Portrait")
-  surface.texture = frame.artwork
+  compare = compare or OS.get_cmdline_user_args().has("--compare")
+  if compare:
+    for i in range(COUNTS.size() - 1):
+      var view := make_card(self, "frantic_escape")
+      var fx := Sand.new()
+      view.get_node("%OverlayContainer").add_child(fx)
+      bind_art(view, fx)
+      samples.append(Sample.new(view, fx, make_label(32, LABEL)))
+    samples.append(Sample.new(card, frame, make_label(32, LABEL)))
+    for i in samples.size():
+      samples[i].label.text = TITLES[i]
+      samples[i].view.get_node("%EnergyLabel").text = "1"
+    _process(0)
+    return
   detail = TextureRect.new()
   detail.texture = frame.artwork
   detail.mouse_filter = MOUSE_FILTER_IGNORE
@@ -43,6 +71,42 @@ func _ready() -> void:
   detail.size = Vector2(1000, 760)
   get_window().focus_exited.connect(cancel_drag)
   _process(0)
+
+func bind_art(view: Control, fx: Sand) -> TextureRect:
+  fx.bind(view.get_node("%EnergyIcon"))
+  var portrait: TextureRect = view.get_node("%Portrait")
+  portrait.texture = fx.artwork
+  portrait.material = fx.wind
+  return portrait
+
+func compare_states() -> void:
+  # The three reference cards stay at rest. Only the fourth card moves,
+  # leaving its burrow anchored at the original lower edge.
+  var height := size.y - (72.0 if hint.visible else 0.0)
+  var zoom := minf(size.x / 1600.0, height / 740.0)
+  var home := height * 0.5 + 16 * zoom
+  # Start with the hole open so it is visible in a still preview too.
+  var beat := fposmod(clock + 1.86, COMPARE_PERIOD)
+  travel = smoothstep(0.32, 1.10, beat) * (1 - smoothstep(3.94, 4.66, beat))
+  sway = 9 * sin(TAU * beat / COMPARE_PERIOD) * travel
+  atmosphere.set_shader_parameter("phase", clock)
+  for i in samples.size():
+    var sample := samples[i]
+    var x := size.x * (i + 0.5) / samples.size()
+    sample.view.scale = Vector2.ONE * zoom
+    sample.view.position = Vector2(x, home)
+    sample.label.position = Vector2(x, home + 294 * zoom) - sample.label.size * 0.5
+    var lift := 0.0
+    if sample.view == card:
+      lift = travel
+      burrow.scale = card.scale
+      burrow.position = card.position + Vector2(0, 207 * zoom)
+      var offset := Vector2(sway, -106 * lift)
+      card.position += offset * zoom
+      burrow.pose(clock, lift, Sand.DURATION, offset, true)
+    sample.fx.pose(clock, pressure_for_count(COUNTS[i]), lift, Sand.DURATION, Transform2D.IDENTITY)
+  hint.position = Vector2((size.x - hint.size.x) * 0.5, size.y - hint.size.y - 18)
+  hint.text = "S  %s     空格  %s     R  重置" % ["常速" if slow else "慢放", "暂停" if automatic else "继续"]
 
 func reset_demo() -> void:
   art = false
@@ -68,19 +132,22 @@ func play() -> void:
   cancel_drag()
   # A fast drag can finish while the counter is still transitioning.
   # Commit the pre-play pose for the snap, then ease to the new count.
-  pressure = pressure_for_count()
+  pressure = pressure_for_count(count)
   count += 1
   cost += 1
   released_from = travel
   release_x = sway
   release = 0.0
 
-func pressure_for_count() -> float:
-  return clampf((4 - count) / 3.0, 0, 1)
+func pressure_for_count(counter: int) -> float:
+  return clampf((4 - counter) / 3.0, 0, 1)
 
 func _process(delta: float) -> void:
   var dt := delta * (0.25 if slow else 1.0) if automatic else 0.0
   clock += dt
+  if compare:
+    compare_states()
+    return
   release = minf(Sand.DURATION, release + dt)
   if demo >= 0:
     demo += dt
@@ -98,7 +165,7 @@ func _process(delta: float) -> void:
   # Finish the bite at its original size before revealing the safer state.
   if release >= 0.31:
     var speed := 3.0 if dragging or demo >= 0 else 1.5
-    pressure = move_toward(pressure, pressure_for_count(), dt * speed)
+    pressure = move_toward(pressure, pressure_for_count(count), dt * speed)
   atmosphere.set_shader_parameter("phase", clock)
   card.visible = not art
   detail.visible = art
@@ -142,6 +209,8 @@ func pull(point: Vector2) -> void:
   sway = clampf(point.x - origin.x, -115, 115)
 
 func _input(event: InputEvent) -> void:
+  if compare:
+    return
   if hand_size and not art and event is InputEventMouseMotion:
     hovering = over_card(make_canvas_position_local(event.position))
   if not effects or art:
@@ -169,6 +238,12 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
   if not event.is_pressed() or event.is_echo():
+    return
+  if compare:
+    if event.keycode == KEY_S:
+      slow = not slow
+    elif event.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_R]:
+      super._unhandled_key_input(event)
     return
   match event.keycode:
     KEY_D when not dragging and demo < 0 and release >= Sand.DURATION:

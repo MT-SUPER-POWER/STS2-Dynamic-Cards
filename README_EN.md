@@ -32,7 +32,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 
 <p align="center">
-  <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="Frantic Escape shows sand and teeth on its cost icon as Sandpit drops, reveals the sandworm below when lifted, and breaks free in a burst of dust when played" /></a>
+  <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="Four copies of Frantic Escape side by side. The first three show the cost icon at Sandpit 4, 2 and 1. Lifting the fourth reveals the burrow and the sandworm’s limbs." /></a>
 </p>
 <p align="center">
   <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a>
@@ -80,7 +80,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | [Toxic](assets/Toxic.mp4) | Keep it in hand at turn end and bubbles surge across the card, roll up both sides of the frame and burst at the top. Play it and the liquid gathers into a single drop as the frame goes dark. |
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 
-Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
+Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/FranticEscape.mp4) · [Wither upgrades](assets/Wither-stages.mp4) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 
 [Offline combat footage](demo/)　[Playing Frantic Escape](demo/#frantic-escape) · [Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
 

@@ -34,6 +34,7 @@ func run() -> void:
     demo._process(0.0)
     check_preview(demo, id)
     demo.free()
+  check_escape_comparison()
 
   # Test the exported frame separately from the standalone previews.
   var preview := CardPreview.new()
@@ -97,6 +98,44 @@ func run() -> void:
   passed = true
   print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, regret, independent copies, pool cleanup and single-card previews" % CARDS.size())
   quit()
+
+func check_escape_comparison() -> void:
+  var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
+  demo.compare = true
+  root.add_child(demo)
+  demo.set_process(false)
+  assert(demo.samples.size() == 4 and demo.burrow.visible)
+  assert(demo.samples[3].view == demo.card and demo.samples[3].fx == demo.frame)
+  var anchor := demo.burrow.position
+  var lifted := demo.card.position
+  var home := demo.samples[0].view.position
+  var previous := 0.0
+  for i in demo.samples.size():
+    var sample := demo.samples[i]
+    assert(sample.view.position.x > previous)
+    previous = sample.view.position.x
+    assert(sample.view.get_node("%EnergyLabel").text == "1")
+    assert(sample.label.text == demo.TITLES[i])
+    assert((sample.fx.gape > 0.0) == (i > 0))
+    assert((sample.fx.fangs > 0.0) == (i >= 2))
+    assert((sample.fx.tension > 0.0) == (i == 3))
+    if i < 3:
+      assert(sample.view.position.y == home.y and sample.fx.socket != demo.frame.socket)
+  assert(lifted.y < home.y and demo.burrow.reach == 1.0)
+  demo._process(2.95)
+  assert(not demo.burrow.visible and demo.card.position.y == home.y)
+  assert(demo.samples[0].view.position == home and demo.burrow.position == anchor)
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(1.0)
+  assert(is_equal_approx(demo.clock, 2.95))
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(demo.COMPARE_PERIOD - 2.95)
+  assert(demo.card.position.is_equal_approx(lifted) and demo.burrow.visible)
+  assert(demo.frame.scatter == 0 and not demo.frame.cloud.visible)
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(0)
+  assert(demo.clock == 0.0 and demo.card.position.is_equal_approx(lifted))
+  demo.free()
 
 func check_escape_gusts() -> void:
   var air := EscapePreview.Sand.Gusts.new()
