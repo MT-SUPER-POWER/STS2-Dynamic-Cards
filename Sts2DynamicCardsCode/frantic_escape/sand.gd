@@ -18,13 +18,25 @@ const SAND := Color("f3b547")
 const SUN := Color("ffe193")
 const SHALE := Color("1d3655")
 const SLATE := Color("5786ab")
-const LENGTHS := [18, 32, 39, 33, 29, 35, 27, 19]
-const WIDTHS := [4, 8, 12, 16, 11, 8, 5, 3]
+const SHOULDER_LENGTHS := [39, 33, 29]
+const SHOULDER_WIDTHS := [12, 16, 11]
+# Signed distance around the lower corners, radius, period and start phase.
+# The two banks have different groupings and never turn over in unison.
+const RUBBLE := [
+  Vector4(-195, 5.1, 3.6, .49), Vector4(-169, 8.2, 4.9, .86),
+  Vector4(-139, 14.5, 6.1, .31), Vector4(-116, 4.7, 3.3, .38),
+  Vector4(-87, 8.6, 4.6, .77), Vector4(-66, 3.8, 3.1, .14),
+  Vector4(71, 4.2, 3.7, .62), Vector4(94, 9.3, 5.7, .43),
+  Vector4(117, 4.9, 3.9, .12), Vector4(146, 13.8, 6.05, .92),
+  Vector4(170, 5.0, 3.75, .05), Vector4(193, 7.3, 5.4, .54)
+]
 
 var wind := Portrait.new()
 var dunes := ShaderMaterial.new()
 static var shared_grains: MultiMesh
 var grains: MultiMeshInstance2D
+var rocks := PackedVector4Array()
+var banks := PackedFloat32Array()
 static var shared_worm: Worm
 var socket: Node2D
 var worm: Worm
@@ -51,6 +63,8 @@ func bind(icon: TextureRect, use_art := true) -> void:
     wind.set_shader_parameter("source", artwork)
   if not icon:
     return
+  rocks.resize(RUBBLE.size())
+  banks.resize(RUBBLE.size())
   dunes.shader = Dunes
   var edge := ColorRect.new()
   edge.size = Vector2(448, 608)
@@ -117,6 +131,7 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
     cloud.material.set_shader_parameter("age", age - STRIKE)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
+  roll_stones()
   grains.material.set_shader_parameter("phase", phase)
   grains.material.set_shader_parameter("danger", danger)
   queue_redraw()
@@ -125,10 +140,7 @@ func _draw() -> void:
   points.clear()
   colors.clear()
   indices.clear()
-  for side in [-1.0, 1.0]:
-    carapace(side)
-  # Balance the energy icon with stonework on the opposite corner.
-  carapace(1, true)
+  shoulder()
   stream()
   if danger > 0.18 and vanish < 1.0:
     whirlpool()
@@ -191,46 +203,63 @@ func clearance(p: Vector2) -> float:
   var banner := smoothstep(115, 137, -p.y) * (1 - smoothstep(190, 207, -p.y)) * (1 - smoothstep(159, 173, absf(p.x)))
   return (1 - banner) * smoothstep(30, 39, p.distance_to(pit))
 
-# Overlapping chips trace the bend of the card, with the same slate faces
-# and ochre edges as the flying stones above the boot.
-func carapace(side: float, shoulder := false) -> void:
+# Keep the three fixed chips opposite the energy medallion.
+func shoulder() -> void:
   var first := points.size()
-  var start := 113.0 if shoulder else 75.0
-  for i in range(2 if shoulder else 0, 5 if shoulder else LENGTHS.size()):
-    var seed := i * 2.71 + side
-    var wave := sin(phase * 1.88 - 0.032 * start + side)
+  var start := 113.0
+  for i in SHOULDER_LENGTHS.size():
+    var seed := (i + 2) * 2.71 + 1.0
+    var wave := sin(phase * 1.88 - 0.032 * start + 1.0)
     var size := 0.72 + 0.38*danger + 0.12*wave
-    var length: float = LENGTHS[i] * (0.95 + 0.06*sin(seed))
-    var w: float = WIDTHS[i] * size
-    if shoulder:
-      length *= 0.88
-      w *= 0.85
+    var length: float = SHOULDER_LENGTHS[i] * (0.95 + 0.06*sin(seed)) * 0.88
+    var w: float = SHOULDER_WIDTHS[i] * size * 0.85
     var d := 1.9 * sin(seed) + wave * 1.3
     var end := start + length
     var s := start + length * 0.41
-    var heel := edge_point(side * (start - 4), d - w * 0.55)
-    var root := edge_point(side * (s + 3), d - w * 0.89)
-    var point := edge_point(side * end, d - w * 0.05)
-    var crown := edge_point(side * (s + 3), d + w * 1.08)
-    var edge := edge_point(side * (start + 3), d + w * 0.56)
-    var ridge := edge_point(side * (s + 5), d + w * 0.30)
-    var alpha := 1.0
-    var shade := Color(INK, alpha)
-    var warm := Color(OCHRE, alpha)
-    var blue := Color(SHALE, alpha)
-    var sun := Color(SUN, alpha)
-    quad(heel, root, point, ridge, shade, blue)
-    quad(heel, ridge, crown, edge, blue, shade)
-    quad(ridge, point, crown, crown, Color(SLATE, alpha), blue)
-    quad(edge, crown, point, crown.lerp(ridge, 0.31), warm, sun)
-    quad(heel, edge, crown.lerp(ridge, 0.31), edge.lerp(ridge, 0.35), shade, warm)
-    if i > 0 and i < 6:
-      var tip := root.lerp(ridge, 0.45)
-      quad(heel, tip, ridge, heel.lerp(ridge, 0.27), Color(SLATE, alpha), blue)
+    var heel := edge_point(start - 4, d - w * 0.55)
+    var root := edge_point(s + 3, d - w * 0.89)
+    var point := edge_point(end, d - w * 0.05)
+    var crown := edge_point(s + 3, d + w * 1.08)
+    var edge := edge_point(start + 3, d + w * 0.56)
+    var ridge := edge_point(s + 5, d + w * 0.30)
+    quad(heel, root, point, ridge, INK, SHALE)
+    quad(heel, ridge, crown, edge, SHALE, INK)
+    quad(ridge, point, crown, crown, SLATE, SHALE)
+    quad(edge, crown, point, crown.lerp(ridge, 0.31), OCHRE, SUN)
+    quad(heel, edge, crown.lerp(ridge, 0.31), edge.lerp(ridge, 0.35), INK, OCHRE)
+    var tip := root.lerp(ridge, 0.45)
+    quad(heel, tip, ridge, heel.lerp(ridge, 0.27), SLATE, SHALE)
     start += length * 0.69
-  if shoulder:
-    for j in range(first, points.size()):
-      points[j].y *= -1.0
+  for j in range(first, points.size()):
+    points[j].y *= -1.0
+
+# Larger stones lag behind the current. A short slip rolls a new face
+# into the light before the next ridge overtakes it. Reset under cover.
+func roll_stones() -> void:
+  for i in RUBBLE.size():
+    var stone: Vector4 = RUBBLE[i]
+    var cycle := phase / stone.z + stone.w
+    var u := fposmod(cycle, 1.0)
+    var rise := smoothstep(0.06, 0.34, u) * (1 - smoothstep(0.53, 0.90, u))
+    if rise == 0.0:
+      rocks[i] = Vector4.ZERO
+      banks[i] = 0.0
+      continue
+    var seed := 2.71 * i + 1.93 * floorf(cycle)
+    var radius := stone.y * (0.98 + 0.10 * sin(seed))
+    var travel := 0.43 * u + 0.57 * smoothstep(0.21, 0.68, u)
+    var slip := (travel - 0.5) * (23.0 + 1.3 * radius)
+    var s := stone.x + slip + 3.0 * cos(seed)
+    var arc := s * TAU / 1380.0
+    var bend := sin(5*arc - 1.8*phase) + 0.56 * cos(12*arc - 3.4*phase)
+    var crest := 0.5 + 0.5 * sin(3*arc - 0.97*phase + 0.62*bend)
+    var bed := 3.8 + 2.4*bend + (3.0 + 6.8*danger)*crest*crest
+    var p := edge_point(s, bed + (0.8-rise)*radius*0.65)
+    var roll := seed + 0.91 * slip / radius
+    rocks[i] = Vector4(p.x, p.y, radius, roll)
+    banks[i] = bed + radius * (-1.74 + rise * (2.05 + 0.31*danger))
+  dunes.set_shader_parameter("rocks", rocks)
+  dunes.set_shader_parameter("banks", banks)
 
 func draw_socket() -> void:
   var r := 28.2 + 3.2*gape + 0.42*sin(phase*2.8) - bite

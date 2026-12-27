@@ -49,6 +49,8 @@ const vec3 RUST = vec3(.65, .235, .043);
 const vec3 AMBER = vec3(1., .65, .105);
 const vec3 HONEY = vec3(1., .866, .51);
 
+#include "res://Sts2DynamicCards/frantic_escape/gravel.gdshaderinc"
+
 vec4 wind(vec2 p, float d, float s, float pixel) {
   float arc = s * (TAU / 1380.);
   float bend = bend_at(arc);
@@ -93,7 +95,7 @@ vec4 wind(vec2 p, float d, float s, float pixel) {
   // Let sand pass behind the title and the energy medallion.
   a *= clear_of_title(p);
   a *= smoothstep(28.,35.,length(p-medallion));
-  return vec4(sand,a);
+  return gravel(vec4(sand,a),p,d,ripple,grit,grain,pixel);
 }
 
 void fragment() {

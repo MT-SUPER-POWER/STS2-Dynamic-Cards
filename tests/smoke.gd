@@ -124,9 +124,18 @@ func check_escape_preview(demo: EscapePreview) -> void:
   # Six independently tumbling pieces and one brief foreground pass.
   # Snapshot the packed array before the next frame reuses its storage.
   var start: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
+  var buried := frame.rocks.duplicate()
+  assert(buried.size() == 12 and frame.banks.size() == buried.size())
+  assert(frame.dunes.get_shader_parameter("rocks") == buried)
+  assert(frame.dunes.get_shader_parameter("banks") == frame.banks)
   assert(start.size() == 7 and start[6].x > 1000)
   demo._process(1.9)
   var moving: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
+  var rolled := frame.rocks.duplicate()
+  assert(rolled != buried and rolled[2].w != buried[2].w)
+  for i in rolled.size():
+    if rolled[i].z > 0:
+      assert(rolled[i].y > 100 and (rolled[i].x < 0) == (i < 6))
   assert(moving[6].x > 0 and moving[6].x < 1000)
   for i in 6:
     assert(start[i].z == moving[i].z and start[i].w != moving[i].w)
@@ -134,10 +143,12 @@ func check_escape_preview(demo: EscapePreview) -> void:
   demo._unhandled_key_input(key_event(KEY_SPACE))
   demo._process(0.7)
   assert(frame.wind.get_shader_parameter("stones") == moving)
+  assert(frame.rocks == rolled)
   assert(is_equal_approx(frame.grains.material.get_shader_parameter("phase"), 1.9))
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0)
   assert(frame.wind.get_shader_parameter("stones") == start)
+  assert(frame.rocks == buried)
   demo._process(8.0)
   assert(demo.count == 4 and frame.scatter == 0.0 and frame.tension == 0.0)
   assert(frame.wind.get_shader_parameter("flight") == 0.0)
@@ -306,6 +317,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.worm == other.worm and fx.socket != other.socket and fx.cloud != other.cloud)
   assert(fx.grains.multimesh == other.grains.multimesh)
   assert(fx.grains.material != other.grains.material)
+  assert(fx.dunes != other.dunes and fx.rocks == other.rocks)
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
@@ -315,6 +327,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(is_equal_approx(fx.grains.material.get_shader_parameter("phase"), fx.phase))
   assert(is_equal_approx(other.grains.material.get_shader_parameter("phase"), other.phase))
   assert(fx.phase > other.phase)
+  assert(fx.rocks != other.rocks)
   assert(fx.wind.get_shader_parameter("stones") != idle)
   assert(other.wind.get_shader_parameter("stones") == idle)
   var anchor: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
@@ -391,6 +404,7 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         else:
           assert(layer.effect.cloud == null and layer.effect.burrow == null)
           assert(layer.effect.grains == null)
+          assert(layer.effect.rocks.is_empty() and layer.effect.banks.is_empty())
           assert(layer.surface.material == layer.effect.wind)
           assert(layer.effect.wind.extension > 0.99)
       if id == "regret":

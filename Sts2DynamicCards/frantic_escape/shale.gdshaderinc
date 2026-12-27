@@ -12,15 +12,15 @@ mat3 tumble(float a, float b) {
   return mat3(vec3(x.x,x.y,0.),vec3(-x.y*y.x,x.x*y.x,y.y),vec3(x.y*y.y,-x.x*y.y,y.x));
 }
 
-vec3 chip(vec3 background, vec2 p, vec4 rock, float seed, float aa, bool close) {
-  vec2 q = (p - rock.xy) / rock.z;
-  if (dot(q,q) > 3.4) return background;
-  mat3 rotation = tumble(rock.w + seed, .48 + .84*rock.w);
+// Return the stone and its coverage separately so the frame can bury
+// part of the same solid under a moving layer of sand.
+vec4 shale_sample(vec2 q, float angle, float seed, float width) {
+  if (dot(q,q) > 3.4) return vec4(0.);
+  mat3 rotation = tumble(angle + seed, .48 + .84*angle);
   // Clip four parallel subpixel rays at once. When a side turns edge-on,
   // the mask stays attached to the face even at the hand's 0.8 scale.
   vec4 near_z = vec4(100.);
   vec4 far_z = vec4(100.);
-  float width = aa / rock.z;
   float nearest = 100.;
   vec3 facing = vec3(0.);
   for (int i = 0; i < FACES.length(); i++) {
@@ -41,7 +41,7 @@ vec3 chip(vec3 background, vec2 p, vec4 rock, float seed, float aa, bool close) 
   }
   vec4 coverage = smoothstep(vec4(-width),vec4(width),near_z+far_z);
   float alpha = dot(coverage,vec4(.25));
-  if (alpha <= .0) return background;
+  if (alpha <= .0) return vec4(0.);
   float key = dot(normalize(facing),vec3(.48,-.84,.23));
   vec3 shade = mix(vec3(.027,.041,.097),vec3(.084,.23,.41),smoothstep(-.53,-.12,key));
   shade = mix(shade,vec3(.48,.62,.69),smoothstep(.22,.65,key));
@@ -49,9 +49,15 @@ vec3 chip(vec3 background, vec2 p, vec4 rock, float seed, float aa, bool close) 
   float edge = 1. - smoothstep(.04,.52,dot(near_z+far_z,vec4(.25)));
   float sun = smoothstep(.27,.88,dot(q,vec2(.5,-.86)));
   shade = mix(shade,vec3(1.,.71,.025),edge * sun*.94);
+  return vec4(shade,alpha);
+}
+
+vec3 chip(vec3 background, vec2 p, vec4 rock, float seed, float aa, bool close) {
+  vec4 stone = shale_sample((p-rock.xy)/rock.z,rock.w,seed,aa/rock.z);
+  vec3 shade = stone.rgb;
   if (seed < 1.5) shade = mix(vec3(.12,.035,.075),shade,.61);
   if (close) shade = mix(vec3(.053,.013,.039),shade,.49);
-  return mix(background,shade,alpha);
+  return mix(background,shade,stone.a);
 }
 
 // Defocus both the outline and the interior facets. The taps favour the
