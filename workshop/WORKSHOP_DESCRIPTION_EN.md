@@ -1,15 +1,15 @@
 [h1]Slay the Spire 2 · Dynamic Cards[/h1]
 
-Animated artwork and frames for 11 original cards. This mod only changes visuals and requires no BaseLib.
+Animated artwork and frames for 12 original cards. This mod only changes visuals and requires no BaseLib.
 
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
 [hr][/hr]
-[h2]v0.5.0 · Frantic Escape[/h2]
+[h2]v0.6.0 · Soot[/h2]
 
-When you face the Insatiable, the cost icon on [b]Frantic Escape[/b] sinks into sand at 2 on the Sandpit counter. Teeth appear at 1. Lift the card and the sandworm reaches up from your hand. Cancel to see its limbs retract, or play the card to kick up sand as the burrow snaps shut.
+When you draw Soot, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Move away and the ash settles. On exhaust, pinholes along the scorched frame meet the fire spreading from the wick. Smoke rises from the last embers.
 
-[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/blob/v0.5.0/assets/FranticEscape.mp4]Four cards side by side[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/tree/v0.5.0/demo#frantic-escape]Offline combat footage[/url]
+Enable both [b]Frame[/b] and [b]Artwork[/b] to see the whole card burn away. Discarding the card leaves it intact.
 
 [hr][/hr]
 [h2]Card Effects[/h2]
@@ -22,6 +22,7 @@ From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynam
 [hr][/hr]
 [h2]Card animations[/h2]
 
+• [b]Soot[/b]  The wick glows on draw, flares on focus and burns through the card on exhaust.
 • [b]Wither[/b]  Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2.
 • [b]Normality[/b]  Your first two plays each tighten a chain. The third locks the frame until next turn.
 • [b]Regret[/b]  Mist drifts across the portrait as shadows thicken with your hand size. At turn end, bands tug at the ankle alone, pull at the shoulder and hip with 2–3 cards, or tear the figure apart with 4 or more before withdrawing.

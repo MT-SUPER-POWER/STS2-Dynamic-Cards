@@ -1,14 +1,14 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="黏液、凋萎、晕眩、呼唤、灼伤、凡庸和虚空的卡图与卡框" />
   <h2>动态卡牌 · STS2 Dynamic Cards</h2>
-  <p>让《杀戮尖塔 2》的 11 张原版卡牌随战斗变化。仅改变外观。</p>
+  <p>让《杀戮尖塔 2》的 12 张原版卡牌随战斗变化。仅改变外观。</p>
   <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.5.0](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.5.0) 新增「狂乱逃离」**　[四张同屏对比](assets/FranticEscape.mp4)展示沙坑 4、2、1 时的费用图标和提牌后的沙虫洞口。[离线实战](demo/#frantic-escape)展示撤回与打出时的动作。
+**[v0.6.0](CHANGELOG.md#v060) 新增[煤灰](workshop/asset/Soot.gif)**　抽到煤灰时，灯芯短暂泛红，牌边抖落灰屑。展开手牌，灯芯复燃。移开后火熄灰落。消耗时，火从灯芯烧穿卡图，沿卡框的焦痕向内蔓延。纸面烧尽后，余烟随火星升起。
 
 ## 安装
 
@@ -22,7 +22,7 @@
 在主菜单打开「设置 → 游戏设置」，向下滚动到「动态卡牌 → 动效设置」。无需 BaseLib。把鼠标移到卡名上即可预览，修改会自动保存。
 
 <p align="center">
-  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览狂乱逃离，右侧是全局与 11 张卡牌的卡框、卡图开关" /></a>
+  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览煤灰，右侧是全局与 12 张卡牌的卡框、卡图开关" /></a>
 </p>
 
 - **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。
@@ -31,7 +31,11 @@
 
 ## 卡牌动效
 
-点击动图查看高清 MP4，或打开[离线战斗录像](demo/)看实际结算。
+同时开启卡框和卡图，即可看到煤灰整张烧穿的效果。
+
+<p align="center">
+  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="384" alt="煤灰抽入时余烬闪红，展开时复燃，消耗后余烟升起" /></a>
+</p>
 
 <p align="center">
   <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="狂乱逃离四张同屏，前三张对比沙坑计数 4、2、1 时的费用图标，第四张提起后露出沙虫洞口和触肢" /></a>
@@ -81,7 +85,7 @@
 | [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗沿卡框和立绘下缘升起。回合结束时，手中的灼伤逐张爆燃。 |
 | [毒素](assets/Toxic.mp4) | 回合末留在手中，气泡从牌底涌起，沿两侧卡框翻卷到牌顶，逐颗破裂。主动打出时，毒液向中心收成一滴，卡框熄灭。 |
 | [晕眩](assets/Dazed.mp4) | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
-| 煤灰（[未发布](CHANGELOG.md#unreleased)） | 抽到时灯芯闪红，牌边抖落少许灰屑。展开手牌才会复燃，移开后火熄灰落。消耗时灯芯先烧穿卡图，卡框焦痕随后向内烧，纸尽后余烟随火星升起。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [煤灰](workshop/asset/Soot.gif) | 抽到时灯芯闪红，牌边抖落少许灰屑。展开手牌才会复燃，移开后火熄灰落。消耗时灯芯先烧穿卡图，卡框焦痕随后向内烧，纸尽后余烟随火星升起。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 
 同屏对比　[狂乱逃离三档沙坑与提牌](assets/FranticEscape.mp4) · [凋萎三档强化](assets/Wither-stages.mp4) · [悔恨三档结算](assets/Regret-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 

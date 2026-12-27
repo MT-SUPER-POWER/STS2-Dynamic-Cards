@@ -1,14 +1,14 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="Card art and frames for Slimed, Wither, Dazed, Beckon, Burn, Normality and Void" />
   <h2>STS2 Dynamic Cards</h2>
-  <p>Animated artwork and frames for 11 original cards in Slay the Spire 2. Gameplay stays the same.</p>
+  <p>Animated artwork and frames for 12 original cards in Slay the Spire 2. Gameplay stays the same.</p>
   <p><a href="README.md">简体中文</a> · <b>English</b></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&amp;l=english"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.5.0](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.5.0) adds Frantic Escape.** [Compare four cards side by side](assets/FranticEscape.mp4) to see the cost icon at Sandpit 4, 2 and 1 and the burrow beneath a lifted card. [Watch the offline fight](demo/#frantic-escape) to see the difference between cancelling and playing the card.
+**[v0.6.0](CHANGELOG.md#v060) adds [Soot](workshop/asset/Soot.gif).** When you draw Soot, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Move away and the ash settles. On exhaust, pinholes along the scorched frame meet the fire spreading from the wick. Smoke rises from the last embers.
 
 ## Installation
 
@@ -22,7 +22,7 @@ Requires **public-beta** · **v0.115.0** or later.
 From the main menu, open **Settings → General** and scroll down to **Dynamic Cards → Card Effects**. Hover over a card name to preview it. Changes save automatically. No BaseLib required.
 
 <p align="center">
-  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Frantic Escape preview and global and per-card controls for all 11 cards" /></a>
+  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Soot preview and global and per-card controls for all 12 cards" /></a>
 </p>
 
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
@@ -31,7 +31,11 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 
 ## Card animations
 
-Click a GIF for the HD video, or see the effects in [offline combat](demo/).
+Enable both Frame and Artwork to see Soot burn away.
+
+<p align="center">
+  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="384" alt="Soot glows on draw, rekindles on focus and burns to smoke on exhaust" /></a>
+</p>
 
 <p align="center">
   <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="Four copies of Frantic Escape side by side. The first three show the cost icon at Sandpit 4, 2 and 1. Lifting the fourth reveals the burrow and the sandworm’s limbs." /></a>
@@ -81,7 +85,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | [Burn](assets/Burn.mp4) | Blisters shed sparks as flames rise around the frame and along the bottom of the artwork. At turn end, each Burn in hand flares in sequence. |
 | [Toxic](assets/Toxic.mp4) | Keep it in hand at turn end and bubbles surge across the card, roll up both sides of the frame and burst at the top. Play it and the liquid gathers into a single drop as the frame goes dark. |
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
-| Soot ([unreleased](CHANGELOG.md#unreleased)) | On draw, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Shift focus away and the ash settles. On exhaust, the wick burns through the artwork as pinholes spread inward from the scorched frame. Wisps of smoke rise from the last embers. |
+| [Soot](workshop/asset/Soot.gif) | On draw, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Shift focus away and the ash settles. On exhaust, the wick burns through the artwork as pinholes spread inward from the scorched frame. Wisps of smoke rise from the last embers. |
 
 Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/FranticEscape.mp4) · [Wither upgrades](assets/Wither-stages.mp4) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 

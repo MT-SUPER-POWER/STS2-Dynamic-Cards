@@ -5,5 +5,5 @@
   "tags": ["Cosmetics", "Cards"],
   "minBranch": "public-beta",
   "maxBranch": "public-beta",
-  "changeNote": "v0.5.0 · 新增狂乱逃离，共支持 11 张原版卡牌。费用图标随沙坑计数变化，提牌时沙虫从手牌下方探出触肢，打出时金靴蹬地甩沙，洞口随之合拢。卡框和卡图可单独开关。\nFrantic Escape joins the lineup of 11 original cards. The cost icon tracks Sandpit. Lift the card to reveal the sandworm, then play it to kick up sand as the burrow snaps shut. The frame and artwork can be toggled separately.\nhttps://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/releases/tag/v0.5.0"
+  "changeNote": "v0.6.0 · 新增煤灰，共支持 12 张原版卡牌。抽到时余烬一闪，展开时灯芯复燃。开启卡框和卡图后，消耗时整张牌会烧穿，留下几缕轻烟。普通弃牌不触发燃烧。\nSoot joins the lineup of 12 cards. The wick glows on draw and catches fire on focus. With both Frame and Artwork enabled, exhausting Soot burns the card away and leaves wisps of smoke. Discarding it does not trigger the burn."
 }
