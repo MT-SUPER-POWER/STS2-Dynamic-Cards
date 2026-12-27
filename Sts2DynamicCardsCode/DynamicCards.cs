@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.UI;
@@ -12,6 +13,8 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Settings;
 using VoidCard = MegaCrit.Sts2.Core.Models.Cards.Void;
 
 namespace Sts2DynamicCards;
@@ -35,7 +38,7 @@ public static class DynamicCards
     }
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -104,6 +107,7 @@ public static class DynamicCards
     Burn => "burn",
     Toxic => "toxic",
     Dazed => "dazed",
+    Soot => "soot",
     AscendersBane => "ascenders_bane",
     _ => null
   };
@@ -119,7 +123,16 @@ public static class DynamicCards
     var frame = scene!.Instantiate<Node2D>();
     Frames.Add(card, frame);
     card.OverlayContainer.AddChild(frame);
-    var sample = model is Wither or Normality or Regret or Beckon or FranticEscape ? Callable.From(() => ReadState(model)) : default;
+    // v0.115.0: NPlayerHand.RefreshLayout expands FocusedHolder for both
+    // mouse and controller. Match the view, not another copy of its model.
+    // Recheck the holder on layout changes. No input hooks or hit testing.
+    var sample = model switch
+    {
+      Soot soot when soot.IsMutable => Callable.From(() =>
+        ReferenceEquals(NPlayerHand.Instance?.FocusedHolder?.CardNode, card) && LocalContext.IsMine(soot) ? 1 : 0),
+      Wither or Normality or Regret or Beckon or FranticEscape => Callable.From(() => ReadState(model)),
+      _ => default
+    };
     frame.Call("bind_card", kind, card.GetNode<TextureRect>("%Portrait"), sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
   }
@@ -178,33 +191,80 @@ public static class DynamicCards
     }
   }
 
+  // v0.115.0: DrawInternal records each successful draw after hand insertion,
+  // before AfterCardDrawn. Direct additions, returns and reloads leave the
+  // wick quiet. Recheck the history call site on updates.
+  [HarmonyPatch(typeof(CombatHistory), nameof(CombatHistory.CardDrawn))]
+  private static class StatusDrawPatch
+  {
+    private static void Postfix(CardModel card)
+    {
+      if (card is Soot && LocalContext.IsMine(card))
+        AttachedFrame(NPlayerHand.Instance?.GetCard(card))?.Call("card_drawn");
+    }
+  }
+
   // v0.115.0: Dazed and AscendersBane have no draw hook. NPlayerHand.Add receives the actual
   // view for both draws and direct additions. Clear any previous Toxic or Regret cue
-  // if an effect returns its view to hand. Recheck holder timing on updates.
+  // if an effect returns its view to hand. Reset Soot here as well, but
+  // only a successful draw should stir the embers.
+  // Recheck holder timing and pile insertion order on updates.
   [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand.Add))]
   private static class HandPatch
   {
     private static void Postfix(NCard card)
     {
-      if (card.Model is Toxic toxic && LocalContext.IsMine(toxic) && !card.IsQueuedForDeletion())
-        AttachedFrame(card)?.Call("toxic_returned");
-      if (card.Model is Regret regret && LocalContext.IsMine(regret) && !card.IsQueuedForDeletion())
-        AttachedFrame(card)?.Call("regret_returned");
-      if (card.Model is Dazed or AscendersBane && LocalContext.IsMine(card.Model) && !card.IsQueuedForDeletion())
-        AttachedFrame(card)?.Call("status_triggered");
+      if (card.IsQueuedForDeletion() || AttachedFrame(card) is not { } frame ||
+          card.Model is not { } model || !LocalContext.IsMine(model)) return;
+
+      switch (model)
+      {
+        case Soot:
+          frame.Call("soot_returned");
+          break;
+        case Toxic:
+          frame.Call("toxic_returned");
+          break;
+        case Regret:
+          frame.Call("regret_returned");
+          break;
+        case Dazed or AscendersBane:
+          frame.Call("status_triggered");
+          break;
+      }
     }
   }
 
-  // v0.115.0: the quick VFX is already on the upright card. Add only
-  // the smoke here. Recheck the reparenting before the final puff in
-  // PlayAnimation on updates, since it also determines when the card leaves.
+  // v0.115.0 Cmd.Wait skips both quick anticipation and delayed cleanup
+  // in Instant mode and at combat end. Never hold the original card open.
+  private static bool SkipsExhaustWait =>
+    SaveManager.Instance.PrefsSave.FastMode == FastModeType.Instant || CombatManager.Instance.IsEnding;
+
+  // v0.115.0: QuickVfx starts on the upright card. Soot captures its
+  // drawing until PlayAnimation moves the VFX to the combat UI and frees
+  // the view. Recheck that order and the two particle paths on updates.
   [HarmonyPatch(typeof(NCardExhaustQuickVfx), nameof(NCardExhaustQuickVfx.Create))]
-  private static class BaneExhaustPatch
+  private static class HandExhaustPatch
   {
     private static void Postfix(NCard cardNode, NCardExhaustQuickVfx? __result)
     {
-      if (__result != null && cardNode.Model is AscendersBane bane && LocalContext.IsMine(bane))
-        AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result);
+      if (cardNode.Model is Soot && SkipsExhaustWait) return;
+      if (__result != null && cardNode.Model is AscendersBane or Soot && LocalContext.IsMine(cardNode.Model))
+        AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result, cardNode);
+    }
+  }
+
+  // v0.115.0: exhausts outside the hand have a different VFX. Its factory
+  // also serves other removals, so require the actual Exhaust pile. Recheck
+  // the pile transfer order and Soot's SubViewportContainer path on updates.
+  [HarmonyPatch(typeof(NCardExhaustVfx), nameof(NCardExhaustVfx.Create))]
+  private static class ExhaustPatch
+  {
+    private static void Postfix(NCard cardNode, NCardExhaustVfx? __result)
+    {
+      if (__result != null && cardNode.Model is Soot && LocalContext.IsMine(cardNode.Model) &&
+          cardNode.Model.Pile?.Type == PileType.Exhaust)
+        AttachedFrame(cardNode)?.Call("exhaust_status", cardNode, __result, SkipsExhaustWait);
     }
   }
 

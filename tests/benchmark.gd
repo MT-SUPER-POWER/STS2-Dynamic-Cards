@@ -6,8 +6,8 @@ const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 const STEP := 1.0 / 60.0
 const WARMUP := 30
 const SAMPLES := 90
-const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "void", "burn", "dazed", "ascenders_bane", "toxic"]
-const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear"]
+const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "void", "burn", "dazed", "ascenders_bane", "toxic", "soot"]
+const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear", "soot_draw", "soot_hover", "soot_exhaust"]
 const MIX := ["dazed", "dazed", "dazed", "dazed", "dazed", "slimed", "slimed", "burn", "burn", "void"]
 const MIX_NEW := ["regret_tear", "regret", "toxic_boil", "toxic_play", "bane_exhaust", "ascenders_bane", "dazed", "burn", "slimed", "void"]
 
@@ -18,6 +18,7 @@ var frames: Array[Node2D] = []
 var actions: Array[String] = []
 var wakes: Array[Node] = []
 var results: Array[Dictionary] = []
+var soot_focus := 0
 
 func _initialize() -> void:
   run.call_deferred()
@@ -60,6 +61,7 @@ func spawn(kind: String, slot: int) -> void:
     "toxic_boil", "toxic_play": id = "toxic"
     "bane_exhaust": id = "ascenders_bane"
     "regret_tear": id = "regret"
+    "soot_draw", "soot_hover", "soot_exhaust": id = "soot"
   var card := stage.make_card(stage, id)
   card.position = Vector2(196 + 382 * (slot % 5), 275 + 534 * floorf(slot / 5.0))
   card.scale = Vector2.ONE * 0.87
@@ -68,11 +70,19 @@ func spawn(kind: String, slot: int) -> void:
     return
   var f = scene.instantiate()
   card.get_node("%OverlayContainer").add_child(f)
-  f.bind_card(id, card.get_node("%Portrait"), func(): return 5 if id == "regret" else 2)
+  var sample := func(): return 5 if id == "regret" else 2
+  if id == "soot":
+    sample = func(): return soot_focus if kind == "soot_hover" else 0
+  f.bind_card(id, card.get_node("%Portrait"), sample)
   f.set_process(false)
   f._process(0.0)
   frames.append(f)
   actions.append(kind)
+  if kind == "soot_exhaust":
+    var host := Control.new()
+    card.get_node("%CardVfxContainer").add_child(host)
+    f.exhaust_from_hand(host,card)
+    f.effect.burn.set_process(false)
   if kind == "bane_exhaust":
     # Simulate the card-local wrapping phase. No game scripts or particles.
     var vfx := Control.new()
@@ -83,9 +93,17 @@ func spawn(kind: String, slot: int) -> void:
     wakes.append(wake)
 
 func animate(tick: int) -> void:
+  # Stress the two particle waves on all copies together.
+  soot_focus = int(tick % 98 < 45)
   for i in frames.size():
     var f = frames[i]
     match actions[i]:
+      "soot_draw":
+        if tick % 60 == 0: f.card_drawn()
+      "soot_exhaust":
+        # Cover the burn front, sparks and residual smoke in the sample.
+        # The actual hand VFX freezes its viewport after ~0.2 seconds.
+        f.effect.burn.advance(STEP * .55)
       "toxic_boil", "burn", "dazed":
         if tick % 54 == 0: f.status_triggered()
       "toxic_play":

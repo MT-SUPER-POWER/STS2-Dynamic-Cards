@@ -57,13 +57,14 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview burn` | [burn.tscn](preview/burn.tscn) | 左键点击卡牌或按右键，模拟回合末灼伤结算，看熔泡升温、火星迸出。 |
 | `pnpm preview toxic` | [toxic.tscn](preview/toxic.tscn) | 默认手动。点牌或按 → 模拟回合末爆发。按住上拖，右侧圆点过线后松手或按 ← 模拟主动打出。拖回线下、拖动时右击或按 Esc 可撤回。 |
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
+| `pnpm preview soot` | [soot.tscn](preview/soot.tscn) | D 重播抽牌。鼠标移入、移出或按 →、← 模拟展开与收回。H 切换手牌大小。右键或回车模拟消耗，S 切换四分之一速度。 |
 
 - 狂乱逃离的独立预览从沙坑 4、耗能 1 开始。按 H 模拟手牌遮挡，按 2 查看费用图标中的沙坑，按 1 露出牙齿。上拖后撤回或打出，按 R 复原。Tab 放大后，按 V 可对照高清原图。
 - 运行 `pnpm preview frantic_escape --compare`，或在 `preview/frantic_escape.tscn` 的根节点勾选 Compare 后按 F6。前三张固定展示沙坑 4、2、1 时的费用图标，第四张循环提起和放回，展示洞口与触肢。按 S 慢放，空格暂停，R 重置。录制时加 `--clean` 可隐藏操作提示并保留四个标签。
 - 实战中对照无厌沙虫的沙坑计数。多张狂乱逃离在手时，撤回应保持计数和耗能不变。打出后，其他手牌的费用圈跟随新的沙坑计数，只有打出的那张加费。触肢与口器直接读取游戏纹理，升级游戏后核对 `the_insatiable.atlas` 与 `sandworm.gd` 的坐标，以及 `NCardPlay.Finished` 和 `OnPlayWrapper` 的时机。
 - 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。战斗中按原版时机移牌和消耗，只有预览会自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
 - 运行 `pnpm preview regret --compare`，或在 `preview/regret.tscn` 的根节点勾选 Compare 后按 F6，查看 [悔恨三档同屏](assets/Regret-stages.mp4)。三张牌分别模拟 1、3、4 张手牌。点击任一张或按 Shift + 回车同步慢放，回车按正常速度重播。战斗中各自按原版回合末记录的手牌数结算，只有 4 张及以上会撕裂并喷出碎片。
-- 除狂乱逃离外，空格切换自动和手动演示。V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane、Beckon 和 Frantic Escape 支持 H 在放大尺寸和手牌尺寸之间切换。默认只显示一张卡。
+- 除狂乱逃离外，空格切换自动和手动演示。V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane、Beckon、Frantic Escape 和 Soot 支持 H 在放大尺寸和手牌尺寸之间切换。默认只显示一张卡。
 - `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在独立预览里用拖动高度模拟出牌。战斗中，黏丝拉到 180 个卡牌局部坐标单位时开始断开，出牌结果仍由游戏决定。虚空预览可手动重播，游戏里每张虚空在抽到时独立触发。直接加入手牌时保持待机。
 
@@ -104,6 +105,8 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 关闭游戏，把 `dist/Sts2DynamicCards/` 整个目录复制到游戏的 `mods/` 下，重启后启用。v0.115.0 对同 ID、同版本的包优先加载本地包。测试后将本地包移出 `mods/` 即可恢复订阅版。
 - 执行 `pnpm benchmark` 对已导出的 PCK 跑图形化同屏测试。需要本机游戏资源和 GPU，数据保存到 `dist/benchmark.json`。场景与统计口径见[性能报告](docs/benchmark-v0.4.0.md)。
 - 实机检查 Harmony 加载、未解锁卡面、节点复用、回合重置和呼唤结算。抽牌和直接加入手牌都应触发晕眩。多张灼伤应随各自的结算逐张爆燃。
+- 连抽两张煤灰，观察灯芯依次泛红，灰屑从牌边弹起。直接加入手牌和重新加载时不重播。展开其中一张，停住不动，只有展开的那张复燃。切换焦点后，前一张先熄火再落灰，后一张独立复燃。普通弃牌不触发烧穿或余烟。
+- 开启煤灰的卡图和卡框，分别从手牌和抽牌堆触发消耗。确认灯芯先烧穿，焦痕随后开孔，牌名和正文随纸面一起烧尽，洞中能看见战场。火线消失后，余烟应继续上升并散尽。手牌走 `NCardExhaustQuickVfx`，切到战斗界面时保留最后一帧。其他牌堆复用 `NCardExhaustVfx` 的独立视口。更新游戏时检查这两处层级与回收顺序。只开一层时保留原版整牌消耗。瞬时模式沿用原版的手牌跳过行为，其他牌堆的火线在原版消耗时间内收完。
 - 预览进阶之灾时，按 H 切到手牌大小，按 → 模拟虚无。待机时，两缕云的亮部在牌名上方反向流动。消耗时云头应继续沿两侧下卷，中央打开时应看见原版灰烟和火星。未触发消耗时不应出现这层烟。
 - 实战中将进阶之灾放在晕眩旁边，再放在晕眩与虚空之间。对比关闭与开启动态卡牌的录像，检查三张牌依次转正、放大、消失的顺序和时机是否相同。消耗后不应残留牌面或遮住邻牌的方形烟块。
 - v0.115.0 的 `NCardExhaustQuickVfx.Create` 在手牌转正后执行。云烟只读取快速消耗特效的 `_anticipationDuration`（默认 0.2 秒），由 `PlayAnimation` 将特效移到战斗界面时触发散烟。升级游戏后核对这个时机是否仍与原版粒子同步。

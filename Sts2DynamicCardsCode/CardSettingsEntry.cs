@@ -65,7 +65,7 @@ internal static class CardSettingsEntry
 // Godot exporter try to resolve the game's NSubmenu without the game loaded.
 internal partial class CardSettingsScreen : NSubmenu
 {
-  private const int RowHeight = 59;
+  private const int RowHeight = 54;
   private const int FirstRow = 242;
   private static readonly int[] Columns = [1010, 1220, 1420];
   private static string T(string zh, string en) => CardSettingsEntry.Text(zh, en);
@@ -74,7 +74,8 @@ internal partial class CardSettingsScreen : NSubmenu
     ModelDb.Card<Wither>(), ModelDb.Card<Normality>(), ModelDb.Card<Beckon>(),
     ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(),
     ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>(),
-    ModelDb.Card<Toxic>(), ModelDb.Card<Regret>(), ModelDb.Card<FranticEscape>()
+    ModelDb.Card<Toxic>(), ModelDb.Card<Regret>(), ModelDb.Card<FranticEscape>(),
+    ModelDb.Card<Soot>()
   ];
   private readonly List<Action> refresh = new();
   private Control content = null!;
@@ -114,12 +115,12 @@ internal partial class CardSettingsScreen : NSubmenu
     LabelAt(T("启用动效", "Enable effects"), 95, 174, 282);
     master = Check("Enabled", 476, 174, enabled => options.Enabled = enabled);
     LabelAt(T("卡牌", "Card"), 634, 174, 250);
-    LabelAt(T("跟随全局", "Use global"), Columns[0]-96, 174, 192, true);
-    LabelAt(T("卡框", "Frame"), Columns[1]-92, 174, 184, true);
-    LabelAt(T("卡图", "Artwork"), Columns[2]-92, 174, 184, true);
+    LabelAt(T("跟随全局", "Use global"), Columns[0] - 96, 174, 192, true);
+    LabelAt(T("卡框", "Frame"), Columns[1] - 92, 174, 184, true);
+    LabelAt(T("卡图", "Artwork"), Columns[2] - 92, 174, 184, true);
     Divider(237);
     highlight = new ColorRect { Color = new Color(0.85f, 0.92f, 1, 0.085f) };
-    Put(highlight, 601, FirstRow, 918, RowHeight-3);
+    Put(highlight, 601, FirstRow, 918, RowHeight - 3);
     for (int i = -1; i < cards.Length; i++) AddRow(i);
 
     ActionButton(source, "RestoreDefaults", 665, T("恢复默认", "Restore Defaults"), options.Reset);
@@ -155,7 +156,7 @@ internal partial class CardSettingsScreen : NSubmenu
     if (index < 0 || selected == index) return;
     ReleasePreview();
     selected = index;
-    highlight.Position = new Vector2(601, FirstRow + (index+1)*RowHeight);
+    highlight.Position = new Vector2(601, FirstRow + (index + 1) * RowHeight);
     preview = NCard.Create(cards[index]);
     if (preview == null) return;
     content.AddChild(preview);
@@ -167,14 +168,18 @@ internal partial class CardSettingsScreen : NSubmenu
 
   private void AddRow(int index)
   {
-    int y = FirstRow + (index+1)*RowHeight;
+    int y = FirstRow + (index + 1) * RowHeight;
     var model = index < 0 ? null : cards[index];
     string? id = model == null ? null : DynamicCards.Kind(model);
     if (model != null)
     {
-      var icon = new TextureRect { Texture = model.Portrait, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-        StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
-      Put(icon, 630, y+(RowHeight-44)/2, 68, 44);
+      var icon = new TextureRect
+      {
+        Texture = model.Portrait,
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered
+      };
+      Put(icon, 634, y + (RowHeight - 38) / 2, 60, 38);
       var hit = new Control { Name = model.Id.Entry };
       Put(hit, 608, y, 300, RowHeight);
       hit.MouseFilter = MouseFilterEnum.Stop;
@@ -190,11 +195,11 @@ internal partial class CardSettingsScreen : NSubmenu
       }, index);
       refresh.Add(() => inherit.IsTicked = !options.Overrides.ContainsKey(id));
     }
-    else LabelAt("—", Columns[0]-50, y, 100, true);
+    else LabelAt("—", Columns[0] - 50, y, 100, true);
     AddLayer(id, index, y, Layers.Frame, Columns[1]);
-    if (model is Wither) LabelAt("—", Columns[2]-50, y, 100, true);
+    if (model is Wither) LabelAt("—", Columns[2] - 50, y, 100, true);
     else AddLayer(id, index, y, Layers.Art, Columns[2]);
-    Divider(y+RowHeight-2);
+    Divider(y + RowHeight - 2);
   }
 
   private void AddLayer(string? id, int index, int y, Layers layer, int x)
@@ -217,13 +222,15 @@ internal partial class CardSettingsScreen : NSubmenu
   private NTickbox Check(string name, int x, int y, Action<bool> change, int index = -1)
   {
     var box = new NTickbox { Name = name, FocusMode = FocusModeEnum.All };
-    Put(box, x-44, y, 88, RowHeight);
+    Put(box, x - 44, y, 88, RowHeight);
     box.MouseFilter = MouseFilterEnum.Stop;
     var visuals = GD.Load<PackedScene>("res://scenes/ui/tickbox.tscn").Instantiate<Control>();
     box.AddChild(visuals);
     visuals.Owner = box;
     visuals.UniqueNameInOwner = true;
     visuals.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
+    // Scale the artwork around its original pivot. Keep the full hit area.
+    visuals.Scale = Vector2.One * .82f;
     if (index >= 0) box.Focused += _ => SelectCard(index);
     box.Toggled += _ =>
     {

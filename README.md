@@ -81,6 +81,7 @@
 | [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗沿卡框和立绘下缘升起。回合结束时，手中的灼伤逐张爆燃。 |
 | [毒素](assets/Toxic.mp4) | 回合末留在手中，气泡从牌底涌起，沿两侧卡框翻卷到牌顶，逐颗破裂。主动打出时，毒液向中心收成一滴，卡框熄灭。 |
 | [晕眩](assets/Dazed.mp4) | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
+| 煤灰（[未发布](CHANGELOG.md#unreleased)） | 抽到时灯芯闪红，牌边抖落少许灰屑。展开手牌才会复燃，移开后火熄灰落。消耗时灯芯先烧穿卡图，卡框焦痕随后向内烧，纸尽后余烟随火星升起。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 
 同屏对比　[狂乱逃离三档沙坑与提牌](assets/FranticEscape.mp4) · [凋萎三档强化](assets/Wither-stages.mp4) · [悔恨三档结算](assets/Regret-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 

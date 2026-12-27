@@ -12,6 +12,7 @@ const StatusFrame := preload("status_frame.gd")
 const Burn := preload("burn/burn_frame.gd")
 const Toxic := preload("toxic/toxic_frame.gd")
 const Dazed := preload("dazed/dazed_frame.gd")
+const Soot := preload("soot/soot_frame.gd")
 
 var effect: Node2D
 var surface: TextureRect
@@ -38,6 +39,7 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
     "burn": effect = Burn.new()
     "toxic": effect = Toxic.new()
     "dazed": effect = Dazed.new()
+    "soot": effect = Soot.new()
   if effect is Normality:
     effect.show_frame = show_frame
     effect.show_art = show_art
@@ -64,7 +66,7 @@ func detach() -> void:
   read_state = Callable()
   dragging = false
   hide()
-  if effect is AscendersBane:
+  if effect is AscendersBane or effect is Soot:
     effect.cancel_exhaust()
   if effect is Regret:
     effect.reset()
@@ -77,6 +79,9 @@ func detach() -> void:
 func card_drawn() -> void:
   if effect is VoidFrame:
     age = 0.0
+  elif effect is Soot:
+    age = 0.0
+    effect.drawn()
 
 func status_triggered() -> void:
   if effect is Regret:
@@ -111,9 +116,21 @@ func toxic_returned() -> void:
     age = Toxic.DURATION
     effect.present(clock, 0.0, age, -1.0, true)
 
-func exhaust_from_hand(vfx: Node) -> void:
+func soot_returned() -> void:
+  if effect is Soot:
+    effect.reset()
+
+func exhaust_from_hand(vfx: Node, card: Control = null) -> void:
   if effect is AscendersBane:
     effect.begin_exhaust(vfx)
+  elif effect is Soot:
+    age = 0.0
+    effect.ignite(card,vfx,true)
+
+func exhaust_status(card: Control = null, vfx: Control = null, shortened := false) -> void:
+  if effect is Soot:
+    age = 0.0
+    effect.ignite(card,vfx,false,shortened)
 
 func begin_drag() -> void:
   if not (effect is Slimed or effect is Escape) or is_zero_approx(global_transform.determinant()):
@@ -164,6 +181,9 @@ func _process(delta: float) -> void:
     return
   if effect is Toxic:
     effect.present(clock, delta, age, age if effect.clearing else -1.0, true)
+    return
+  if effect is Soot:
+    effect.present(clock, delta, read_state.is_valid() and read_state.call() == 1, true)
     return
   if effect is StatusFrame:
     effect.pose(clock, age, true)

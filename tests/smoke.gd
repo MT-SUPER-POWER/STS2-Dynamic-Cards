@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CardPreview := preload("res://previewCode/shared/card_preview.gd")
+const Soot := preload("res://Sts2DynamicCardsCode/soot/soot_frame.gd")
 const EscapePreview := preload("res://previewCode/scenes/frantic_escape.gd")
 const ToxicPreview := preload("res://previewCode/scenes/toxic.gd")
 const SlimedPreview := preload("res://previewCode/scenes/slimed.gd")
@@ -11,7 +12,7 @@ const Toxic := preload("res://Sts2DynamicCardsCode/toxic/toxic_frame.gd")
 const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
 const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
-const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape"]
+const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
@@ -44,6 +45,8 @@ func run() -> void:
   var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
   assert(scene)
   await check_layers(preview, scene)
+  await check_soot(preview, scene)
+  await check_soot_exhaust(preview, scene)
   await check_escape_runtime(preview, scene)
   await check_regret(preview, scene)
   check_regret_comparison()
@@ -96,8 +99,175 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, regret, independent copies, pool cleanup and single-card previews" % CARDS.size())
+  print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, soot, independent copies, pool cleanup and single-card previews" % CARDS.size())
   quit()
+
+func check_soot(preview: CardPreview, scene: PackedScene) -> void:
+  var a := preview.make_card(preview, "soot")
+  var b := preview.make_card(preview, "soot")
+  var f = attach_status(a, scene, "soot")
+  var g = attach_status(b, scene, "soot")
+  var soot: Soot = f.effect
+  a.position = Vector2(800,570)
+  a.rotation = .16
+  a.scale = Vector2.ONE * .84
+  b.position = a.position
+  assert(not f.is_processing_input() and not g.is_processing_input())
+  assert(soot.lift == 0.0 and not soot.focused)
+  # A real draw stirs one copy. It never ignites the hover flame, and a
+  # reload or a return to hand without a draw stays quiet.
+  f.soot_returned()
+  f._process(.3)
+  assert(soot.draw_age == Soot.DRAW_TIME)
+  f.card_drawn()
+  f._process(.30)
+  g._process(.30)
+  var impact: Vector2 = soot.portrait_fx.get_shader_parameter("arrival")
+  assert(impact.y > .99 and soot.flame == 0.0 and soot.lift == 0.0)
+  assert(soot.rim.get_shader_parameter("arrival") == impact)
+  assert(soot.ash.get_shader_parameter("arrival") == impact)
+  assert(soot.flakes.multimesh.visible_instance_count == Soot.DRAW_FLAKES)
+  assert(g.effect.draw_age == Soot.DRAW_TIME and g.effect.ash.get_shader_parameter("arrival").y == 0.0)
+  f._process(.21)
+  assert(soot.rim.get_shader_parameter("arrival").y > .8)
+  f._process(.59)
+  assert(soot.rim.get_shader_parameter("arrival").y == 0.0)
+  assert(soot.flakes.multimesh.visible_instance_count == Soot.FLOATERS)
+  f.card_drawn()
+  f._process(.24)
+  # The game's holder is the only source of focus, even with overlapping
+  # cards or a stationary pointer. One entry, one puff, then a steady flame.
+  var hand := {"focus": a}
+  f.read_state = func(): return int(hand.focus == a)
+  g.read_state = func(): return int(hand.focus == b)
+  f._process(.18)
+  g._process(.18)
+  assert(soot.focused and soot.flame == 1.0 and soot.lift < 1.0)
+  assert(soot.draw_age == Soot.DRAW_TIME)
+  assert(soot.portrait_fx.get_shader_parameter("air").y > .9)
+  assert(soot.portrait_fx.get_shader_parameter("air") == soot.rim.get_shader_parameter("air"))
+  assert(soot.flakes.multimesh.visible_instance_count == Soot.CAPACITY)
+  assert(not g.effect.focused and g.effect.lift == 0.0)
+  f._process(2.0)
+  assert(soot.lift == 1.0 and soot.gust_age == 2.0)
+  assert(soot.flakes.multimesh.visible_instance_count == Soot.FLOATERS)
+  hand.focus = b
+  f._process(.21)
+  g._process(.21)
+  assert(soot.flame == 0.0 and soot.lift > .5 and soot.snuff_age < .3)
+  assert(g.effect.focused and g.effect.flame == 1.0)
+  hand.focus = a
+  f._process(.1)
+  assert(soot.gust_age == 2.0 and soot.snuff_age == 2.0)
+  hand.focus = null
+  f._process(Soot.SETTLE)
+  assert(soot.lift == 0.0 and not soot.focused)
+  hand.focus = a
+  f._process(.03)
+  hand.focus = null
+  f._process(.04)
+  assert(soot.gust_age == 2.0 and soot.snuff_age == 2.0)
+  hand.focus = a
+  f._process(.4)
+  f.exhaust_status()
+  f._process(.08)
+  assert(soot.ignited and not soot.focused and soot.burn_age > .07 and soot.flakes.visible)
+  assert(soot.flakes.multimesh.visible_instance_count == Soot.CAPACITY)
+  assert(soot.portrait_fx.get_shader_parameter("air").z > 0.0)
+  f.exhaust_status()
+  f._process(.7)
+  assert(not soot.flakes.visible and soot.portrait_fx.get_shader_parameter("air").z == 0.0)
+  hand.focus = null
+  f.soot_returned()
+  f._process(.01)
+  assert(soot.lift == 0.0 and soot.flame == 0.0 and not soot.ignited)
+  assert(soot.flakes.multimesh.visible_instance_count == Soot.FLOATERS)
+  f.detach()
+  g.detach()
+  assert(not f.is_processing_input() and not g.is_processing_input())
+  a.queue_free()
+  b.queue_free()
+  await process_frame
+
+func check_soot_exhaust(preview: CardPreview, scene: PackedScene) -> void:
+  var card := preview.make_card(preview, "soot")
+  var body := card.get_node("%CardContainer")
+  var f = attach_status(card, scene, "soot")
+  var source: Soot = f.effect
+  var quick := Control.new()
+  card.get_node("%CardVfxContainer").add_child(quick)
+  var mask := Control.new()
+  mask.name = "card_mask"
+  quick.add_child(mask)
+  var puff := Node2D.new()
+  puff.name = "vfx_particles"
+  quick.add_child(puff)
+  f.card_drawn()
+  f._process(.25)
+  f.exhaust_from_hand(quick,card)
+  assert(source.draw_age == Soot.DRAW_TIME)
+  var sheet := source.burn
+  sheet.set_process(false)
+  f._process(.10)
+  sheet.advance(.10)
+  assert(not mask.visible and not puff.visible and not source.flakes.visible)
+  assert(sheet.get_parent() == quick and body.get_parent() == card)
+  assert(sheet.capture.transparent_bg and sheet.capture.gui_disable_input)
+  assert(sheet.sheet.texture == sheet.capture.get_texture())
+  assert(sheet.sheet.material.get_shader_parameter("elapsed") == sheet.elapsed)
+  assert(sheet.embers.material.get_shader_parameter("elapsed") == sheet.elapsed)
+  assert(sheet.sheet.material.get_shader_parameter("variant") == sheet.embers.material.get_shader_parameter("variant"))
+  f.exhaust_from_hand(quick,card)
+  assert(source.burn == sheet)
+  f.soot_returned()
+  assert(mask.visible and puff.visible and not sheet.visible)
+  await process_frame
+  assert(not is_instance_valid(sheet))
+  f.exhaust_from_hand(quick,card)
+  sheet = source.burn
+  sheet.set_process(false)
+  sheet.advance(.2)
+  quick.reparent(preview,false)
+  assert(sheet.released and sheet.capture.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+  f.detach()
+  card.queue_free()
+  await process_frame
+  assert(sheet.visible and not is_instance_valid(card))
+  sheet.advance(.24)
+  assert(sheet.elapsed > .42)
+  # After the paper has gone the smoke is still moving on the same sheet.
+  sheet.advance(.4)
+  assert(sheet.visible and sheet.sheet.material.get_shader_parameter("elapsed") > .8)
+  sheet.advance(.6)
+  await process_frame
+  assert(not is_instance_valid(sheet))
+  quick.queue_free()
+
+  # Outside the hand, Create has already placed the view in a viewport.
+  # The host adds its VFX to the tree only after returning from Create.
+  var host := Control.new()
+  var native := SubViewportContainer.new()
+  native.name = "SubViewportContainer"
+  host.add_child(native)
+  var viewport := SubViewport.new()
+  viewport.name = "SubViewport"
+  viewport.size = Vector2i(512,512)
+  native.add_child(viewport)
+  card = preview.make_card(preview, "soot")
+  f = attach_status(card, scene, "soot")
+  card.reparent(viewport,false)
+  f.exhaust_status(card,host,true)
+  preview.add_child(host)
+  sheet = f.effect.burn
+  assert(sheet.capture == null and sheet.sheet.texture == viewport.get_texture())
+  assert(native.modulate.a == 0.0)
+  sheet.advance(.25)
+  assert(sheet.elapsed > .66)
+  f.detach()
+  assert(native.modulate == Color.WHITE and not sheet.visible)
+  host.queue_free()
+  await process_frame
+  assert(not is_instance_valid(sheet))
 
 func check_escape_comparison() -> void:
   var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
@@ -504,6 +674,25 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
+      if id == "soot":
+        layer.card_drawn()
+        layer._process(.3)
+        var active = layer.effect.rim if frame_only else layer.effect.portrait_fx
+        assert(active.get_shader_parameter("arrival").y > .99)
+        layer.read_state = func(): return 1
+        layer._process(.18)
+        assert(active.get_shader_parameter("air").y > .9)
+        assert(layer.effect.flakes.is_visible_in_tree())
+        assert(layer.effect.flakes.get_parent() == (layer.effect if frame_only else layer.surface))
+        var quick := Control.new()
+        card.get_node("%CardVfxContainer").add_child(quick)
+        layer.exhaust_from_hand(quick,card)
+        layer._process(.05)
+        assert(layer.effect.burn == null and quick.get_child_count() == 0)
+        quick.queue_free()
+        assert(layer.effect.flakes.is_visible_in_tree())
+        assert(layer.effect.ash.get_shader_parameter("art_only") != frame_only)
+        assert(layer.effect.ash.get_shader_parameter("frame_only") == frame_only)
       if id == "frantic_escape":
         # A play can arrive directly on the table without a local drag.
         layer.escape_played()
@@ -1216,6 +1405,44 @@ func check_preview(preview, id: String) -> void:
   var rarity := "curse" if id in ["normality", "ascenders_bane", "regret"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
+    "soot":
+      preview._input(key_event(KEY_D))
+      preview._process(.3)
+      assert(not preview.automatic and preview.frame.draw_age < .4 and not preview.frame.focused)
+      preview._input(key_event(KEY_LEFT))
+      preview._unhandled_key_input(key_event(KEY_H))
+      preview._process(.01)
+      assert(preview.hand_size and preview.card.scale.x < 1.0)
+      var move := InputEventMouseMotion.new()
+      move.position = preview.get_global_transform_with_canvas() * (preview.card.position + Vector2(0,209) * preview.card.scale)
+      preview._input(move)
+      preview._process(.5)
+      assert(preview.frame.focused and preview.frame.flame == 1.0)
+      # The bottom part that received the first event stays within the
+      # expanded hit box, without a second movement or a click.
+      preview._input(move)
+      preview._process(.05)
+      assert(preview.frame.focused and preview.card.scale == Vector2.ONE)
+      move.position = Vector2.ZERO
+      preview._input(move)
+      preview._process(.25)
+      assert(not preview.frame.focused and preview.frame.lift > 0.0)
+      assert(preview.card.scale.x < 1.0)
+      preview._unhandled_key_input(key_event(KEY_H))
+      preview._input(key_event(KEY_RIGHT))
+      preview._process(.3)
+      assert(preview.frame.focused)
+      preview._input(key_event(KEY_S))
+      preview._input(key_event(KEY_ENTER))
+      preview._process(.05)
+      assert(preview.frame.ignited and preview.frame.surge > 0.0)
+      assert(preview.slow and preview.frame.burn.elapsed < .02)
+      preview._process(.85)
+      assert(preview.frame.burn.released and not preview.card.visible)
+      preview._process(2.5)
+      assert(preview.frame.burn.elapsed > .8 and preview.frame.burn.visible)
+      preview._process(3.0)
+      assert(preview.card.visible and not preview.frame.ignited)
     "frantic_escape":
       check_escape_preview(preview)
       return
@@ -1369,9 +1596,9 @@ func check_preview(preview, id: String) -> void:
     assert(preview.frame.surface.material == preview.frame.original_material)
   if id == "toxic":
     assert(not preview.frame.foam.visible)
-  if id in ["slimed", "void", "beckon", "burn", "toxic", "dazed", "ascenders_bane"]:
+  if id in ["slimed", "void", "beckon", "burn", "toxic", "dazed", "ascenders_bane", "soot"]:
     assert(preview.frame.surface.texture == preview.frame.original)
-  if id in ["slimed", "void", "burn", "toxic", "dazed", "ascenders_bane"]:
+  if id in ["slimed", "void", "burn", "toxic", "dazed", "ascenders_bane", "soot"]:
     assert(preview.frame.surface.material == preview.frame.original_material)
   else:
     assert(preview.card.scale.x < 1.0)
