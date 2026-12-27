@@ -98,7 +98,32 @@ func run() -> void:
   print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, burn, toxic, dazed, ascenders_bane, regret, independent copies, pool cleanup and single-card previews" % CARDS.size())
   quit()
 
+func check_escape_gusts() -> void:
+  var air := EscapePreview.Sand.Gusts.new()
+  var previous := 0.0
+  var quiet := 0
+  var peak := 0.0
+  # A wind change may alter the speed, never the direction or the
+  # position at a period boundary. Both edges of the title seam agree.
+  for i in range(1, 601):
+    air.sample(i / 60.0)
+    assert(air.travel > previous and air.travel - previous < 0.07)
+    assert(is_equal_approx(air.at_edge(-690), air.at_edge(690)))
+    previous = air.travel
+    peak = maxf(peak, air.front.z)
+    if air.front.z + air.eddy.z == 0.0:
+      quiet += 1
+  assert(peak > 1.0 and quiet > 120)
+  air.sample(0.7)
+  var onset := air.front
+  assert(onset.z > 0.9 and air.at_edge(690) > air.at_edge(0))
+  air.sample(4.75)
+  assert(air.front.z > 0.0 and air.front.z < onset.z * 0.8)
+  air.sample(0.7)
+  assert(air.front == onset)
+
 func check_escape_preview(demo: EscapePreview) -> void:
+  check_escape_gusts()
   var frame := demo.frame
   var art := frame.artwork
   var energy: Label = demo.card.get_node("%EnergyLabel")
@@ -145,10 +170,14 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(frame.wind.get_shader_parameter("stones") == moving)
   assert(frame.rocks == rolled)
   assert(is_equal_approx(frame.grains.material.get_shader_parameter("phase"), 1.9))
+  assert(frame.dunes.get_shader_parameter("front") == frame.gusts.front)
+  assert(frame.grains.material.get_shader_parameter("eddy") == frame.gusts.eddy)
+  assert(is_equal_approx(frame.dunes.get_shader_parameter("travel"), frame.gusts.travel))
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0)
   assert(frame.wind.get_shader_parameter("stones") == start)
   assert(frame.rocks == buried)
+  assert(frame.gusts.travel == 0.0 and frame.gusts.front.z == 0.0)
   demo._process(8.0)
   assert(demo.count == 4 and frame.scatter == 0.0 and frame.tension == 0.0)
   assert(frame.wind.get_shader_parameter("flight") == 0.0)
@@ -318,6 +347,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.grains.multimesh == other.grains.multimesh)
   assert(fx.grains.material != other.grains.material)
   assert(fx.dunes != other.dunes and fx.rocks == other.rocks)
+  assert(fx.gusts != other.gusts)
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
@@ -328,6 +358,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(is_equal_approx(other.grains.material.get_shader_parameter("phase"), other.phase))
   assert(fx.phase > other.phase)
   assert(fx.rocks != other.rocks)
+  assert(fx.gusts.travel > other.gusts.travel)
   assert(fx.wind.get_shader_parameter("stones") != idle)
   assert(other.wind.get_shader_parameter("stones") == idle)
   var anchor: Vector2 = fx.burrow.get_global_transform_with_canvas().origin

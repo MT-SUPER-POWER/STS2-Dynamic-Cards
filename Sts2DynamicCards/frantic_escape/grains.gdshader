@@ -20,11 +20,15 @@ varying float size_px;
 
 void vertex() {
   float seed = INSTANCE_CUSTOM.x;
-  float s = INSTANCE_CUSTOM.y + phase * INSTANCE_CUSTOM.z;
+  float s = INSTANCE_CUSTOM.y + travel * INSTANCE_CUSTOM.z;
   float grain = INSTANCE_CUSTOM.w;
   float arc = s * TAU / 1380.;
-  float spray = smoothstep(.25,1.,grain) * (.53 + .47*sin(phase*1.8 + 4.*arc + seed));
-  vec2 p = edge_point(s,-4. + 5.*bend_at(arc) + 8.*grain + spray*(23.+18.*danger));
+  // Fine grains are carried higher and stay airborne behind the front.
+  float lag = 53.*(1.-grain);
+  float gust = gust_at(front,s+lag) + gust_at(eddy,s+lag);
+  float spray = smoothstep(.25,1.,grain) * (.53 + .47*sin(travel*1.8 + 4.*arc + seed));
+  float lift = gust * (9.+34.*(1.-grain)) * (.78+.22*cos(3.*seed+phase*6.));
+  vec2 p = edge_point(s,-4. + 5.*bend_at(arc) + 8.*grain + spray*(16.+13.*danger) + lift);
   float fade = clear_of_title(p) * smoothstep(30.,39.,length(p-medallion));
   fade *= 1.-smoothstep(205.,224.,abs(p.x));
   COLOR.a *= fade * (.68 + .32*cos(seed + phase*2.2));
@@ -35,7 +39,7 @@ void vertex() {
   size_px = (.52 + .83*grain) * .707107 * scale;
   local = (UV*2.-1.) * (size_px + FILTER);
   vec2 q = vec2(local.x-local.y,local.x+local.y) * vec2(1.,1.16) * (.707107 / scale);
-  float a = seed + phase;
+  float a = seed + travel;
   VERTEX = p + q.x * vec2(cos(a),sin(a)) + q.y * vec2(-sin(a),cos(a));
 }
 

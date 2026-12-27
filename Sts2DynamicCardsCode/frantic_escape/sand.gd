@@ -1,6 +1,7 @@
 extends Node2D
 
 const Portrait := preload("portrait.gd")
+const Gusts := preload("gusts.gd")
 const Dunes := preload("res://Sts2DynamicCards/frantic_escape/dunes.gdshader")
 const Grains := preload("res://Sts2DynamicCards/frantic_escape/grains.gdshader")
 const Worm := preload("res://Sts2DynamicCardsCode/frantic_escape/sandworm.gd")
@@ -32,6 +33,7 @@ const RUBBLE := [
 ]
 
 var wind := Portrait.new()
+var gusts := Gusts.new()
 var dunes := ShaderMaterial.new()
 static var shared_grains: MultiMesh
 var grains: MultiMeshInstance2D
@@ -129,6 +131,9 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
     cloud.rotation = trail.get_rotation()
     cloud.scale = trail.get_scale()
     cloud.material.set_shader_parameter("age", age - STRIKE)
+  gusts.sample(phase)
+  gusts.apply(dunes)
+  gusts.apply(grains.material)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
   roll_stones()
@@ -236,9 +241,10 @@ func shoulder() -> void:
 # Larger stones lag behind the current. A short slip rolls a new face
 # into the light before the next ridge overtakes it. Reset under cover.
 func roll_stones() -> void:
+  var clock := lerpf(phase, gusts.travel, 0.32)
   for i in RUBBLE.size():
     var stone: Vector4 = RUBBLE[i]
-    var cycle := phase / stone.z + stone.w
+    var cycle := clock / stone.z + stone.w
     var u := fposmod(cycle, 1.0)
     var rise := smoothstep(0.06, 0.34, u) * (1 - smoothstep(0.53, 0.90, u))
     if rise == 0.0:
@@ -248,12 +254,13 @@ func roll_stones() -> void:
     var seed := 2.71 * i + 1.93 * floorf(cycle)
     var radius := stone.y * (0.98 + 0.10 * sin(seed))
     var travel := 0.43 * u + 0.57 * smoothstep(0.21, 0.68, u)
-    var slip := (travel - 0.5) * (23.0 + 1.3 * radius)
+    var push := gusts.at_edge(stone.x)
+    var slip := (travel - 0.5) * (23.0 + 1.3 * radius) + 3.2 * push
     var s := stone.x + slip + 3.0 * cos(seed)
     var arc := s * TAU / 1380.0
-    var bend := sin(5*arc - 1.8*phase) + 0.56 * cos(12*arc - 3.4*phase)
-    var crest := 0.5 + 0.5 * sin(3*arc - 0.97*phase + 0.62*bend)
-    var bed := 3.8 + 2.4*bend + (3.0 + 6.8*danger)*crest*crest
+    var bend := bend_at(arc)
+    var crest := 0.5 + 0.5 * sin(3*arc - 0.97*gusts.travel + 0.62*bend)
+    var bed := 3.8 + 2.4*bend + (3.0 + 6.8*danger)*crest*crest + 4.0*push
     var p := edge_point(s, bed + (0.8-rise)*radius*0.65)
     var roll := seed + 0.91 * slip / radius
     rocks[i] = Vector4(p.x, p.y, radius, roll)
@@ -292,21 +299,25 @@ static func make_grains() -> MultiMesh:
     index += 1
   return mesh
 
+func bend_at(arc: float) -> float:
+  return sin(5*arc - 1.8*gusts.travel) + 0.56 * cos(12*arc - 3.4*gusts.travel)
+
 func stream() -> void:
+  var clock := lerpf(phase, gusts.travel, 0.72)
   for i in range(0, STREAM_COUNT, ROCK_STEP):
     var v := drift(i)
     var seed := v.x
-    var s := v.y + phase * v.z
+    var s := v.y + clock * v.z
     var u := s * TAU / 1380.0
-    var bend := sin(5*u - 1.8*phase) + 0.56 * cos(12*u - 3.4*phase)
     var grain := v.w
-    var spray := smoothstep(0.25, 1.0, grain) * (0.53 + 0.47 * sin(phase * 1.8 + 4*u + seed))
-    var r := -4 + 5*bend + 8*grain + spray * (23 + 18*danger)
+    var spray := smoothstep(0.25, 1.0, grain) * (0.53 + 0.47 * sin(clock * 1.8 + 4*u + seed))
+    var r := -4 + 5*bend_at(u) + 8*grain + spray * (16 + 13*danger)
+    r += (4 + 16*grain) * gusts.at_edge(s)
     var p := edge_point(s, r)
     var opacity := clearance(p) * (0.68 + 0.32*cos(seed + phase*2.2))
     opacity *= 1 - smoothstep(205, 224, absf(p.x))
     if opacity >= 0.01:
-      chip(p, 2.5 + 2.2 * grain + danger, seed + phase * 1.17, opacity)
+      chip(p, 2.5 + 2.2 * grain + danger, seed + clock * 1.17, opacity)
 
 func whirlpool() -> void:
   var opacity := smoothstep(0.18, 0.62, danger) * (1 - vanish)
