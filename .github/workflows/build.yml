@@ -64,25 +64,49 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
           name: Sts2DynamicCards
+          path: release-assets
+      - name: Generate release notes with git-cliff
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --current --strip all
+        env:
+          OUTPUT: release-notes.md
       - name: Publish the verified ZIP
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           archive="Sts2DynamicCards-$GITHUB_REF_NAME.zip"
-          sha256sum --check "$archive.sha256"
-          unzip -tq "$archive"
-          diff -u <(printf '%s\n' Sts2DynamicCards.{dll,json,pck}) <(unzip -Z1 "$archive" | sort)
+          (
+            cd release-assets
+            sha256sum --check "$archive.sha256"
+            unzip -tq "$archive"
+            diff -u <(printf '%s\n' Sts2DynamicCards.{dll,json,pck}) <(unzip -Z1 "$archive" | sort)
+          )
+          {
+            printf '将 ZIP 解压至游戏目录下的 `mods/Sts2DynamicCards/`。已订阅工坊时请勿重复安装。\n\n'
+            if [[ -s release-notes.md ]]; then
+              cat release-notes.md
+            else
+              printf '暂无符合 Conventional Commits 规范的变更记录。\n'
+            fi
+          } > final-release-notes.md
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             flags+=(--prerelease --latest=false)
           fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
-            --title "STS2 Dynamic Cards $GITHUB_REF_NAME" --generate-notes \
-            --notes '将 ZIP 解压至游戏目录下的 `mods/Sts2DynamicCards/`。已订阅工坊时请勿重复安装。' \
-            "${flags[@]}" "$archive" "$archive.sha256"
+            --title "STS2 Dynamic Cards $GITHUB_REF_NAME" \
+            --notes-file final-release-notes.md \
+            "${flags[@]}" "release-assets/$archive" "release-assets/$archive.sha256"
 
   nexus:
     needs: release
