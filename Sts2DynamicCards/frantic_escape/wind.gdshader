@@ -5,36 +5,100 @@ uniform float phase;
 uniform float tension;
 uniform float kick;
 uniform float flight;
+uniform vec4 stones[7];
 varying vec4 tint;
+
+#include "res://Sts2DynamicCards/frantic_escape/shale.gdshaderinc"
 
 void vertex() {
   tint = COLOR;
 }
 
-// The yellow spur touches y=314 on the left of the last two stones.
-// The highest point of the red slope is at y=354 below them.
-bool sky(vec2 p) {
-  return p.x > 768. && p.x < 905. && p.y > 252. && p.y < (p.x < 840. ? 312. : 346.);
+float hash(vec2 p) {
+  vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x+q.y)*q.z);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = smoothstep(vec2(0.),vec2(1.),fract(p));
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+    mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);
+}
+
+// Broken, tapered facets stream parallel to the slope. Perspective makes
+// the ground run faster and steeper towards the lower edge of the picture.
+float stratum(vec2 p, float speed, float size, float time) {
+  vec2 cell = vec2((p.x - time * speed) / (size * 11.), p.y / size);
+  cell.x += hash(vec2(floor(cell.y),size));
+  vec2 uv = fract(cell);
+  float seed = hash(floor(cell));
+  float band = max(0.,1. - abs(uv.x - .48) * (2.2 + 2.3*seed));
+  float width = (.095 + .34 * seed) * band;
+  float d = abs(uv.y - .5 - (uv.x - .5) * seed*.46) - width;
+  float aa = max(.045,fwidth(cell.y));
+  return (1. - smoothstep(-aa,aa,d)) * (seed - .36) * smoothstep(.0,.22,band);
+}
+
+vec3 slipstream(vec3 ink, vec2 p) {
+  float red = (1.-smoothstep(.026,.058,ink.g)) * smoothstep(.065,.18,ink.r);
+  float k = (p.y - 335.) / (p.x + 630.);
+  float floor_mask = smoothstep(.026,.067,k);
+  float layer = smoothstep(.02,.38,k);
+  vec2 floor_uv = vec2(p.x, k * 985.);
+  float streak = stratum(floor_uv, 122., 35., phase);
+  float grains = stratum(floor_uv, 203., 12., phase + 3.4);
+  float close = stratum(floor_uv, 355., 57., phase + 7.);
+  float ruts = noise(vec2(p.x*.005 - 1.22*phase, floor_uv.y*.049));
+  float slide = streak * (1.-layer) + .46*grains + close * layer;
+  slide += .47*(ruts - .51) + .24*smoothstep(.72,.77,ruts);
+  vec3 ground = ink + vec3(.232,.029,.007) * slide;
+  float breeze = noise(vec2(p.x*.0035 - phase*.14, p.y*.029));
+  vec2 shear = vec2(p.x, p.y+p.x*.115+9.*breeze);
+  float drift = stratum(shear, 46., 15., phase);
+  vec3 sky = ink + vec3(.082,.023,.009) * (drift + 1.5*(breeze-.5));
+  return mix(ink,mix(sky,ground,floor_mask),red);
+}
+
+// Curl the dust from the two painted contact marks back along the ground.
+// Distance from the heel determines its travel, height and dissipation.
+vec3 wake(vec3 ink, vec2 p, float time, float span) {
+  float x = p.x / span;
+  if (x < 0. || x > 1.) return ink;
+  float y = p.y + span * (.32 * sin(2.6*x) - .21*x);
+  vec2 q = vec2(p.x*.013-time*1.18, y*.033);
+  float cloud = noise(q);
+  float detail = noise(q * 2.6 + cloud);
+  float dust = .64 * cloud + .36 * detail;
+  float h = abs(y) / (16. + 80.*x);
+  float density = dust - .46*h;
+  float amount = smoothstep(.035,.68,density) + .34*smoothstep(.43,.47,density);
+  amount *= smoothstep(0.,.14,x) * (1.-smoothstep(.18,1.,x));
+  vec3 warm = mix(vec3(.64,.046,.013),vec3(1.,.42,.06),detail*.84);
+  // Fine grains briefly catch light above the wake.
+  vec2 grid = vec2((p.x - time*138.)/37., y/24.);
+  grid.x += hash(vec2(floor(grid.y),12.));
+  vec2 cell = floor(grid);
+  float seed = hash(cell);
+  vec2 at = (fract(grid) - vec2(.22 + .56*seed,.22+.56*hash(cell+1.))) * vec2(37.,24.);
+  float speck = 1.-smoothstep(.5,3.2,abs(at.x*.63)+abs(at.y));
+  float halo = smoothstep(0.,.13,x)*(1.-smoothstep(.39,1.,x));
+  float grit = halo * speck * smoothstep(.21,.85,seed) * (1.-smoothstep(.55,1.45,h));
+  vec3 cloud_ink = mix(ink, warm, .54*amount);
+  return mix(cloud_ink,vec3(1.,.60,.12),grit*.94);
 }
 
 void fragment() {
-  // Coordinates in the full-resolution portrait. Only the loose end of the
-  // tie moves at rest. The thigh, foot, ground and contact shadows stay put.
+  // Coordinates in the full-resolution portrait. Anchor legs, boot and
+  // contact shadows to the original drawing.
   vec2 size = vec2(1000., 760.);
   vec2 p = UV * size;
   vec2 uv = UV;
   float end = smoothstep(625., 892., p.x);
   float tie = end * smoothstep(147., 179., p.y) * (1. - smoothstep(244., 264., p.y));
   float wave = sin(phase * 2.6 - p.x * .018) + .4 * sin(phase * 4.8 - p.x * .032);
-  uv.y += tie * (3.4 * wave + tension * 5. + kick * (9. + 3. * wave)) / size.y;
-
-  // These two clusters are painted against an open patch of red sky.
-  // Sweep them up into the wake on release, leaving the leg silhouette intact.
-  if (sky(p) && tension + flight > 0.) {
-    vec2 q = p - vec2(9. * kick, -7. * tension - 12. * flight);
-    // Exposed slivers take their colour from the clear sky between chips.
-    uv = (sky(q) ? q : vec2(820., 300.)) / size;
-  }
+  uv.y += tie * (8.0 * wave + tension * 5. + kick * (9. + 3. * wave)) / size.y;
   // The packed painting has no mipmaps. Filter the footprint of a card
   // pixel when zoomed out, keeping the one-to-one preview unfiltered.
   vec2 dx = dFdx(UV);
@@ -48,9 +112,43 @@ void fragment() {
   } else {
     ink = textureLod(TEXTURE, uv, 0.);
   }
-  // A single glint passes over existing ochre highlights at push-off.
+  // Replace only the two groups of painted debris with their local
+  // background. Follow the ridge behind the left group across the gap.
+  if (p.x > 768. && p.x < 895. && p.y > 267. && p.y < (p.x < 840. ? 312. : 346.)) {
+    vec3 clear = textureLod(TEXTURE, vec2(905.,p.y) / size,0.).rgb;
+    vec3 red = textureLod(TEXTURE, vec2(766.,min(p.y,307.)) / size,0.).rgb;
+    ink.rgb = mix(red,clear,smoothstep(766.,905.,p.x));
+  }
+  if ((p.x > 315. && p.x < 353. && p.y > 422. && p.y < min(459.,456.5-.53*(p.x-331.))) ||
+      (p.x > 354. && p.x < 382. && p.y > 413. && p.y < 438.)) {
+    ink.rgb = textureLod(TEXTURE, vec2(315.,p.y - .074*(p.x-315.))/size, 0.).rgb;
+  }
+  float soil = (1.-smoothstep(.027,.063,ink.g)) * smoothstep(.03,.16,ink.r);
+  ink.rgb = slipstream(ink.rgb,p);
+  if (p.y > 351.) {
+    vec3 dust = wake(ink.rgb,p - vec2(244.,548.),phase,393.);
+    dust = wake(dust,p - vec2(780.,612.),phase+1.84,309.);
+    ink.rgb = mix(ink.rgb,dust,soil);
+  }
+  // Let a narrow glint run down the lit tread between gusts.
+  float glint = (p.y + .45*p.x) - (608.+mod(phase - 2.5,7.2)*376.);
+  float enamel = smoothstep(.48,.68,ink.g-ink.b) * smoothstep(.8,.97,ink.r);
+  float sole = smoothstep(723.,761.,p.x) * smoothstep(350.,404.,p.y);
+  float gleam = 1.-smoothstep(2.,36.,abs(glint));
+  ink.rgb = mix(ink.rgb,vec3(1.,.95,.64),.40*enamel*sole*gleam*(1.-max(tension,flight)));
+  // Preserve the original release glint. No change to the play timing.
   float gold = smoothstep(.22, .55, ink.g - ink.b) * smoothstep(.58, .92, ink.r);
   float band = 1. - smoothstep(0., 92., abs(p.x + .36 * p.y - (720. + 460. * flight)));
   ink.rgb = mix(ink.rgb, vec3(1., .93, .53), gold * band * kick * .76);
+  float aa = max(.95, length(dx*size)*.73);
+  if (p.y < 485. && p.y > 185.) {
+    if (p.x > 263. && p.x < 437.) {
+      ink.rgb = chip(ink.rgb,p,stones[0],0.,aa,false);
+      ink.rgb = chip(ink.rgb,p,stones[1],1.,aa,false);
+    } else if (p.x > 720.) {
+      for (int i=2;i<6;i++) ink.rgb = chip(ink.rgb,p,stones[i],float(i),aa,false);
+    }
+  }
+  ink.rgb = flyby(ink.rgb,p,stones[6]);
   COLOR = ink * tint;
 }

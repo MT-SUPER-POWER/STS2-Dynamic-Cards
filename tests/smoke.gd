@@ -116,6 +116,22 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(art.get_size() == Vector2(1000, 760))
   assert(art.resource_path == "res://images/packed/card_portraits/status/frantic_escape.png")
   assert(demo.surface.texture == art and demo.detail.texture == art)
+  # Six independently tumbling pieces and one brief foreground pass.
+  # Snapshot the packed array before the next frame reuses its storage.
+  var start: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
+  assert(start.size() == 7 and start[6].x > 1000)
+  demo._process(1.9)
+  var moving: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
+  assert(moving[6].x > 0 and moving[6].x < 1000)
+  for i in 6:
+    assert(start[i].z == moving[i].z and start[i].w != moving[i].w)
+    assert(Vector2(start[i].x, start[i].y) != Vector2(moving[i].x, moving[i].y))
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(0.7)
+  assert(frame.wind.get_shader_parameter("stones") == moving)
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(0)
+  assert(frame.wind.get_shader_parameter("stones") == start)
   demo._process(8.0)
   assert(demo.count == 4 and frame.scatter == 0.0 and frame.tension == 0.0)
   assert(frame.wind.get_shader_parameter("flight") == 0.0)
@@ -254,10 +270,14 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   var other = copies[1].effect
   var fx = first.effect
   assert(fx.worm == other.worm and fx.socket != other.socket and fx.cloud != other.cloud)
+  assert(fx.wind != other.wind)
+  var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
   first.begin_drag()
   cards[0].position.y -= 315
   first._process(0.15)
+  assert(fx.wind.get_shader_parameter("stones") != idle)
+  assert(other.wind.get_shader_parameter("stones") == idle)
   var anchor: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
   cards[0].position.x += 97
   cards[0].rotation = 0.1

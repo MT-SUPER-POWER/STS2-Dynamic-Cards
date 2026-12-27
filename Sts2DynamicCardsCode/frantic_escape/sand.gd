@@ -1,6 +1,6 @@
 extends Node2D
 
-const Wind := preload("res://Sts2DynamicCards/frantic_escape/wind.gdshader")
+const Portrait := preload("portrait.gd")
 const Dunes := preload("res://Sts2DynamicCards/frantic_escape/dunes.gdshader")
 const Worm := preload("res://Sts2DynamicCardsCode/frantic_escape/sandworm.gd")
 const Burst := preload("res://Sts2DynamicCards/frantic_escape/breakout.gdshader")
@@ -14,7 +14,7 @@ const SLATE := Color("5786ab")
 const LENGTHS := [18, 32, 39, 33, 29, 35, 27, 19]
 const WIDTHS := [4, 8, 12, 16, 11, 8, 5, 3]
 
-var wind := ShaderMaterial.new()
+var wind := Portrait.new()
 var dunes := ShaderMaterial.new()
 static var shared_worm: Worm
 var socket: Node2D
@@ -39,7 +39,6 @@ var indices := PackedInt32Array()
 func bind(icon: TextureRect, use_art := true) -> void:
   if use_art:
     artwork = load("res://images/packed/card_portraits/status/frantic_escape.png")
-  wind.shader = Wind
   if not icon:
     return
   dunes.shader = Dunes
@@ -87,10 +86,10 @@ func pose(time: float, pressure: float, lift: float, release: float, origin: Vec
   fangs = smoothstep(0.68, 0.97, danger)
   bite = smoothstep(0.09, 0.185, age) * (1 - smoothstep(0.4, 0.7, age))
   vanish = smoothstep(0.18, 0.36, age) * (1 - smoothstep(0.55, DURATION, age))
-  wind.set_shader_parameter("phase", phase)
-  wind.set_shader_parameter("tension", tension)
-  wind.set_shader_parameter("kick", maxf(0.0, sin(PI * smoothstep(0.0, 0.36, age))))
-  wind.set_shader_parameter("flight", smoothstep(0.0, 0.36, age) * (1.0 - smoothstep(0.36, 0.88, age)))
+  if artwork:
+    var flash := maxf(0.0, sin(PI * smoothstep(0.0, 0.36, age)))
+    var flight := smoothstep(0.0, 0.36, age) * (1.0 - smoothstep(0.36, 0.88, age))
+    wind.pose(phase, tension, flash, flight)
   if not socket:
     return
   socket.queue_redraw()
