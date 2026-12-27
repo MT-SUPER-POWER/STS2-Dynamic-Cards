@@ -1,8 +1,17 @@
 # 离线战斗录像
 
-[毒素留手](#toxic-turn-end) · [主动打出毒素](#toxic-play) · [进阶之灾](#ascenders-bane) · [黏液](#黏液--slimed) · [虚空](#虚空--void) · [灼伤](#灼伤--burn) · [晕眩](#晕眩--dazed)
+[狂乱逃离](#frantic-escape) · [毒素留手](#toxic-turn-end) · [主动打出毒素](#toxic-play) · [进阶之灾](#ascenders-bane) · [黏液](#黏液--slimed) · [虚空](#虚空--void) · [灼伤](#灼伤--burn) · [晕眩](#晕眩--dazed)
 
 预览自动循环，点击画面可打开 MP4 原片（1080p，60 fps）。
+
+<a id="frantic-escape"></a>
+## 狂乱逃离 · 提牌与打出
+
+无厌沙虫战第 5 回合，沙坑计数降到 1，手牌中两张狂乱逃离的费用图标都露出沙虫牙齿。第一次提牌后取消，手牌下方张开流沙洞口，触肢探出又随撤回收回。第二次提牌打出，沙尘从牌心散开，能量从 3 降到 2，沙坑计数升回 2，牌进入弃牌堆，留在手里的另一张也同步褪去牙齿。
+
+<p align="center">
+  <a href="frantic_escape/escape.mp4"><img src="frantic_escape/escape.webp" width="736" alt="无厌沙虫战中提牌撤回与打出狂乱逃离，手牌下方张开流沙洞口并在打出时扬尘" /></a>
+</p>
 
 <a id="toxic-turn-end"></a>
 ## 毒素 · 回合结束

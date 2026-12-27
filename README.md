@@ -32,6 +32,9 @@
 点击动图查看高清 MP4，或打开[离线战斗录像](demo/)看实际结算。
 
 <p align="center">
+  <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="狂乱逃离随沙坑计数露出流沙与沙虫牙齿，提牌时触肢从牌底探出，打出时扬尘挣脱" /></a>
+</p>
+<p align="center">
   <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="悔恨三档同屏对比，手牌 1 张时拖拽脚踝，2～3 张时拉扯肩腰，4 张及以上时撕裂立绘" /></a>
 </p>
 <p align="center">
@@ -71,7 +74,7 @@
 | [进阶之灾](assets/AscendersBane.mp4) | 两缕薄云在牌名上方交错流动。回合末，进阶之灾与其他虚无牌依次转正、消耗。薄云沿两侧裹住牌面，随原版灰烟与火星从中央散开。[实战录像](demo/#ascenders-bane) · [四倍慢放](assets/AscendersBane-slow.mp4) |
 | [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
-| 狂乱逃离 | 沙坑剩 2 时，费用图标陷入流沙。剩 1 时，沙虫露出牙齿。提牌时触肢从手牌下方探出，撤回时缩回，打出时沙尘从牌心散开。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [狂乱逃离](assets/FranticEscape.mp4) | 沙坑剩 2 时，费用图标陷入流沙。剩 1 时，沙虫露出牙齿。提牌时触肢从手牌下方探出，撤回时缩回，打出时沙尘从牌心散开。[实战录像](demo/#frantic-escape) · [交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |
 | [灼伤](assets/Burn.mp4) | 熔泡带起火星，火苗沿卡框和立绘下缘升起。回合结束时，手中的灼伤逐张爆燃。 |
 | [毒素](assets/Toxic.mp4) | 回合末留在手中，气泡从牌底涌起，沿两侧卡框翻卷到牌顶，逐颗破裂。主动打出时，毒液向中心收成一滴，卡框熄灭。 |
@@ -79,7 +82,7 @@
 
 同屏对比　[凋萎三档强化](assets/Wither-stages.mp4) · [悔恨三档结算](assets/Regret-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 
-[离线战斗录像](demo/)　[毒素留手](demo/#toxic-turn-end) · [主动打出毒素](demo/#toxic-play) · [进阶之灾消耗](demo/#ascenders-bane) · [黏液提牌断丝](demo/#黏液--slimed) · [连续抽到两张虚空](demo/#虚空--void) · [两张灼伤依次爆燃](demo/#灼伤--burn) · [晕眩入手时蓝蝶加速](demo/#晕眩--dazed)
+[离线战斗录像](demo/)　[狂乱逃离提牌与打出](demo/#frantic-escape) · [毒素留手](demo/#toxic-turn-end) · [主动打出毒素](demo/#toxic-play) · [进阶之灾消耗](demo/#ascenders-bane) · [黏液提牌断丝](demo/#黏液--slimed) · [连续抽到两张虚空](demo/#虚空--void) · [两张灼伤依次爆燃](demo/#灼伤--burn) · [晕眩入手时蓝蝶加速](demo/#晕眩--dazed)
 
 ---
 

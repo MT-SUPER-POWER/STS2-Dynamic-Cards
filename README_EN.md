@@ -32,6 +32,9 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 
 <p align="center">
+  <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="Frantic Escape shows sand and teeth on its cost icon as Sandpit drops, reveals the sandworm below when lifted, and breaks free in a burst of dust when played" /></a>
+</p>
+<p align="center">
   <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a>
 </p>
 <p align="center">
@@ -71,7 +74,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 | [Ascender's Bane](assets/AscendersBane.mp4) | Two wisps drift past each other above the title. At turn end, the card straightens and exhausts in sequence with other Ethereal cards. The wisps curl down the sides, then part as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
-| Frantic Escape | The cost icon sinks into sand at 2 on the Sandpit counter. Teeth appear at 1. Lift the card to reveal the sandworm below your hand. Cancel and its limbs retract, or play to break free in a burst of dust. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [Frantic Escape](assets/FranticEscape.mp4) | The cost icon sinks into sand at 2 on the Sandpit counter. Teeth appear at 1. Lift the card to reveal the sandworm below your hand. Cancel and its limbs retract, or play to break free in a burst of dust. [In combat](demo/#frantic-escape) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |
 | [Burn](assets/Burn.mp4) | Blisters shed sparks as flames rise around the frame and along the bottom of the artwork. At turn end, each Burn in hand flares in sequence. |
 | [Toxic](assets/Toxic.mp4) | Keep it in hand at turn end and bubbles surge across the card, roll up both sides of the frame and burst at the top. Play it and the liquid gathers into a single drop as the frame goes dark. |
@@ -79,7 +82,7 @@ Click a GIF for the HD video, or see the effects in [offline combat](demo/).
 
 Side by side　[Wither upgrades](assets/Wither-stages.mp4) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 
-[Offline combat footage](demo/)　[Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
+[Offline combat footage](demo/)　[Playing Frantic Escape](demo/#frantic-escape) · [Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
 
 ---
 
