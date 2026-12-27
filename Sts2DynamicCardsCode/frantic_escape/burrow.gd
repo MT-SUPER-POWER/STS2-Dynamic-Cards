@@ -5,12 +5,14 @@ const Runnel := preload("res://Sts2DynamicCards/frantic_escape/pit.gdshader")
 const SAND := Color("ffbb42")
 const STREAMS := [-108.0, -70.0, -24.0, 34.0, 87.0, 114.0]
 const LIGHT := Color("ffe29a")
+const MOUTH_SCALE := Vector2(0.87, 0.89)
 
 var worm: Worm
 var bed := ShaderMaterial.new()
 var foreground: Node2D
 var phase := 0.0
 var strength := 0.0
+var snap := 0.0
 var collapse := 0.0
 var radius := Vector2.ZERO
 var bottom := Vector2.ZERO
@@ -40,6 +42,7 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool) 
   elapsed = age
   bottom = edge
   var played := age < 1.0
+  snap = smoothstep(0.04, 0.16, age) if played else 0.0
   collapse = smoothstep(0.04, 0.44, age) if played else 0.0
   strength = smoothstep(0, 0.32, height) * smoothstep(-6, 19, -bottom.y)
   if played:
@@ -52,7 +55,10 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool) 
   if not visible:
     return
   foreground.global_transform = global_transform
-  radius = Vector2(126 - 11*height, 28 + 7*height) * (1 - 0.68 * collapse)
+  # The bite flattens the entire opening before the sand caves in.
+  # The lip, teeth, dark hollow and sand rim all share one ellipse.
+  radius = Vector2(126 - 11*height, 28 + 7*height)
+  radius *= Vector2(1 - 0.12*snap, 1 - 0.66*snap) * (1 - 0.84*collapse)
   bed.set_shader_parameter("phase", time)
   bed.set_shader_parameter("strength", strength)
   bed.set_shader_parameter("collapse", collapse)
@@ -61,9 +67,7 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool) 
   foreground.queue_redraw()
 
 func _draw() -> void:
-  var snap := smoothstep(0.04, 0.16, elapsed) if elapsed < 1.0 else 0.0
-  var size := radius * Vector2(0.87, 0.89 - 0.59*snap)
-  worm.draw(self, size, phase, 1, 0.37 + 0.63*snap, strength, true)
+  worm.draw(self, radius * MOUTH_SCALE, phase, 1, 0.37 + 0.63*snap, strength, true)
   if worm.forearm and reach > 0.001:
     for side: float in [-1.0, 1.0]:
       grasp(self, side, true)
@@ -112,5 +116,5 @@ func draw_lip() -> void:
     var u := fposmod(i*0.371 + phase * 0.43, 1.0)
     var angle := seed + u * 1.7
     var p := radius * Vector2.from_angle(angle) * (1.72 - u * 0.82)
-    p.y -= 4*sin(PI*u)
+    p.y -= minf(4.0, radius.y * 0.2)*sin(PI*u)
     foreground.draw_circle(p, 0.8 + 0.5*sin(seed), Color(LIGHT if i%4 == 1 else SAND, strength*sin(PI*u)))

@@ -20,15 +20,17 @@ varying float size_px;
 
 void vertex() {
   float seed = INSTANCE_CUSTOM.x;
-  float s = INSTANCE_CUSTOM.y + travel * INSTANCE_CUSTOM.z;
+  float s = INSTANCE_CUSTOM.y + travel * INSTANCE_CUSTOM.z + bed_shift;
   float grain = INSTANCE_CUSTOM.w;
   float arc = s * TAU / 1380.;
+  vec2 layer = layer_at(s);
   // Fine grains are carried higher and stay airborne behind the front.
   float lag = 53.*(1.-grain);
-  float gust = gust_at(front,s+lag) + gust_at(eddy,s+lag);
+  float gust = min(1.35,gust_at(front,s+sign(front.w)*lag) + gust_at(eddy,s+sign(eddy.w)*lag));
   float spray = smoothstep(.25,1.,grain) * (.53 + .47*sin(travel*1.8 + 4.*arc + seed));
   float lift = gust * (9.+34.*(1.-grain)) * (.78+.22*cos(3.*seed+phase*6.));
-  vec2 p = edge_point(s,-4. + 5.*bend_at(arc) + 8.*grain + spray*(16.+13.*danger) + lift);
+  float spread = (.36 + 1.20*layer.x)*(16.+13.*danger);
+  vec2 p = edge_point(s,-4. + 5.*layer.y + 8.*grain + spray*spread + lift);
   float fade = clear_of_title(p) * smoothstep(30.,39.,length(p-medallion));
   fade *= 1.-smoothstep(205.,224.,abs(p.x));
   COLOR.a *= fade * (.68 + .32*cos(seed + phase*2.2));

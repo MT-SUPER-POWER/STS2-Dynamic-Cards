@@ -138,28 +138,58 @@ func check_escape_comparison() -> void:
   demo.free()
 
 func check_escape_gusts() -> void:
-  var air := EscapePreview.Sand.Gusts.new()
-  var previous := 0.0
+  # Fix only the test key. Every part of the rim should be able to
+  # accumulate sand and then clear, including the corners and the foot.
+  var air := EscapePreview.Sand.Gusts.new(1535)
+  var other := EscapePreview.Sand.Gusts.new(73)
+  var puff := Vector4(680, 140, 1, 0.4)
+  assert(air.transfer(puff, 610) < 0 and air.transfer(puff, -630) > 0)
+  puff.w *= -1
+  assert(air.transfer(puff, 610) > 0 and air.transfer(puff, -630) < 0)
+  var low := PackedFloat32Array()
+  var high := PackedFloat32Array()
+  var marks := [0, 139, 345, 550, 690, -550, -345, -139]
+  low.resize(marks.size())
+  high.resize(marks.size())
+  low.fill(1.0)
+  var onsets: Array[float] = []
   var quiet := 0
-  var peak := 0.0
-  # A wind change may alter the speed, never the direction or the
-  # position at a period boundary. Both edges of the title seam agree.
-  for i in range(1, 601):
-    air.sample(i / 60.0)
-    assert(air.travel > previous and air.travel - previous < 0.07)
+  var reverse := false
+  var forward := false
+  for i in range(1, 1201):
+    var now := i / 30.0
+    var previous := air.travel
+    var calm := air.front.z == 0.0
+    air.sample(now)
+    assert(air.travel > previous and air.travel - previous < 0.14)
+    assert(air.layer_at(-690).is_equal_approx(air.layer_at(690)))
     assert(is_equal_approx(air.at_edge(-690), air.at_edge(690)))
-    previous = air.travel
-    peak = maxf(peak, air.front.z)
+    if calm and air.front.z > 0.0:
+      onsets.append(now)
+      reverse = reverse or air.front.w < 0
+      forward = forward or air.front.w > 0
     if air.front.z + air.eddy.z == 0.0:
       quiet += 1
-  assert(peak > 1.0 and quiet > 120)
-  air.sample(0.7)
-  var onset := air.front
-  assert(onset.z > 0.9 and air.at_edge(690) > air.at_edge(0))
-  air.sample(4.75)
-  assert(air.front.z > 0.0 and air.front.z < onset.z * 0.8)
-  air.sample(0.7)
-  assert(air.front == onset)
+    for j in marks.size():
+      var amount := air.layer_at(marks[j]).x
+      low[j] = minf(low[j], amount)
+      high[j] = maxf(high[j], amount)
+  assert(quiet > 0 and forward and reverse and onsets.size() > 5)
+  var gaps: Array[float] = []
+  for i in range(1, onsets.size()):
+    gaps.append(onsets[i] - onsets[i-1])
+  assert(gaps.max() - gaps.min() > 1.0)
+  for i in marks.size():
+    assert(low[i] < 0.3 and high[i] > 0.7)
+  # Seeking forward and replaying must agree with normal stepping.
+  var direct := EscapePreview.Sand.Gusts.new(1535)
+  direct.sample(40.0)
+  other.sample(40.0)
+  assert(air.layers == direct.layers and air.layers != other.layers)
+  assert(air.front == direct.front and air.eddy == direct.eddy and air.travel == direct.travel)
+  air.sample(0.0)
+  air.sample(40.0)
+  assert(air.front == direct.front and air.layers == direct.layers and air.travel == direct.travel)
 
 func check_escape_preview(demo: EscapePreview) -> void:
   check_escape_gusts()
@@ -211,6 +241,8 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(is_equal_approx(frame.grains.material.get_shader_parameter("phase"), 1.9))
   assert(frame.dunes.get_shader_parameter("front") == frame.gusts.front)
   assert(frame.grains.material.get_shader_parameter("eddy") == frame.gusts.eddy)
+  assert(frame.grains.material.get_shader_parameter("layers") == frame.gusts.layers)
+  assert(frame.dunes.get_shader_parameter("layers") == frame.gusts.layers)
   assert(is_equal_approx(frame.dunes.get_shader_parameter("travel"), frame.gusts.travel))
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0)
@@ -282,12 +314,15 @@ func check_escape_preview(demo: EscapePreview) -> void:
     assert(frame.scatter == 0 and not frame.cloud.visible)
     var centre := demo.card.position
     var launch := frame.wind.clock
+    var opening := demo.burrow.radius
+    assert(opening == Vector2(115, 35) and demo.burrow.snap == 0.0)
     if cancel:
       demo._unhandled_key_input(key_event(KEY_ESCAPE))
     click(demo, point, false)
     assert(not demo.dragging)
     if cancel:
       demo._process(0.2)
+      assert(demo.burrow.snap == 0 and demo.burrow.collapse == 0)
       assert(frame.wind.compression < 0.05 and frame.wind.extension == 0)
       assert(frame.wind.clock - launch < 0.2 and frame.wind.recovery == 0)
       assert(demo.count == 1 and frame.scatter == 0 and energy.text == "1")
@@ -297,13 +332,19 @@ func check_escape_preview(demo: EscapePreview) -> void:
       # The sole loads before the strike. Dust and shards follow the boot.
       var poised := frame.wind.stones.duplicate()
       demo._process(0.02)
+      assert(demo.burrow.radius == opening)
       assert(frame.wind.compression > 1.0 and frame.wind.extension == 0)
       assert(not frame.cloud.visible and frame.scatter == 0)
       demo._process(0.08)
+      var closing := demo.burrow.radius
+      assert(closing.x < opening.x and closing.y < opening.y * 0.72)
       assert(frame.wind.extension > 0.99 and frame.cloud.visible)
       var contact := frame.cloud.position + frame.cloud.size * 0.5
       assert(contact.is_equal_approx(frame.trail * frame.CONTACT))
       demo._process(0.10)
+      assert(demo.burrow.snap == 1 and demo.burrow.radius.y < opening.y * 0.3)
+      assert(demo.burrow.radius.x < closing.x and demo.burrow.position == anchor)
+      assert(demo.burrow.bed.get_shader_parameter("radius") == demo.burrow.radius)
       assert(frame.wind.clock - launch > 0.9 and frame.wind.recovery > 0.99)
       for i in 6:
         assert(frame.wind.stones[i].x > poised[i].x + 100)
@@ -385,7 +426,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.worm == other.worm and fx.socket != other.socket and fx.cloud != other.cloud)
   assert(fx.grains.multimesh == other.grains.multimesh)
   assert(fx.grains.material != other.grains.material)
-  assert(fx.dunes != other.dunes and fx.rocks == other.rocks)
+  assert(fx.dunes != other.dunes and fx.gusts.layers != other.gusts.layers)
   assert(fx.gusts != other.gusts)
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()

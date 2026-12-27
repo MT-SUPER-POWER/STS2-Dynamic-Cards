@@ -4,6 +4,8 @@ uniform vec2 medallion;
 uniform float travel;
 uniform vec4 front;
 uniform vec4 eddy;
+uniform vec2 layers[18];
+uniform float bed_shift;
 
 // Wrapped distance keeps a gust intact as it crosses the top seam.
 float gust_at(vec4 puff, float s) {
@@ -11,8 +13,11 @@ float gust_at(vec4 puff, float s) {
   return puff.z*(1.-smoothstep(.0,max(1.,puff.y),d));
 }
 
-float bend_at(float arc) {
-  return sin(arc*5. - travel*1.8) + .56*cos(arc*12. - travel*3.4);
+// Local sand depth and lateral drift, including across the wrap point.
+vec2 layer_at(float s) {
+  float u = mod(s-bed_shift,1380.) * (float(layers.length())/1380.);
+  int i = int(floor(u)) % layers.length();
+  return mix(layers[i],layers[(i+1)%layers.length()],smoothstep(0.,1.,fract(u)));
 }
 
 float clear_of_title(vec2 p) {

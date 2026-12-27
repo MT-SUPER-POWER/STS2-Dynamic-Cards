@@ -257,10 +257,9 @@ func roll_stones() -> void:
     var push := gusts.at_edge(stone.x)
     var slip := (travel - 0.5) * (23.0 + 1.3 * radius) + 3.2 * push
     var s := stone.x + slip + 3.0 * cos(seed)
-    var arc := s * TAU / 1380.0
-    var bend := bend_at(arc)
-    var crest := 0.5 + 0.5 * sin(3*arc - 0.97*gusts.travel + 0.62*bend)
-    var bed := 3.8 + 2.4*bend + (3.0 + 6.8*danger)*crest*crest + 4.0*push
+    var layer := gusts.layer_at(s)
+    var crest := smoothstep(0.08, 0.92, layer.x)
+    var bed := 3.8 + 2.4*layer.y + (3.0 + 6.8*danger)*crest*crest + 4.0*push
     var p := edge_point(s, bed + (0.8-rise)*radius*0.65)
     var roll := seed + 0.91 * slip / radius
     rocks[i] = Vector4(p.x, p.y, radius, roll)
@@ -299,19 +298,17 @@ static func make_grains() -> MultiMesh:
     index += 1
   return mesh
 
-func bend_at(arc: float) -> float:
-  return sin(5*arc - 1.8*gusts.travel) + 0.56 * cos(12*arc - 3.4*gusts.travel)
-
 func stream() -> void:
   var clock := lerpf(phase, gusts.travel, 0.72)
   for i in range(0, STREAM_COUNT, ROCK_STEP):
     var v := drift(i)
     var seed := v.x
-    var s := v.y + clock * v.z
+    var s := v.y + clock * v.z + gusts.offset
     var u := s * TAU / 1380.0
     var grain := v.w
     var spray := smoothstep(0.25, 1.0, grain) * (0.53 + 0.47 * sin(clock * 1.8 + 4*u + seed))
-    var r := -4 + 5*bend_at(u) + 8*grain + spray * (16 + 13*danger)
+    var layer := gusts.layer_at(s)
+    var r := -4 + 5*layer.y + 8*grain + spray * (16 + 13*danger) * (0.36 + 1.2*layer.x)
     r += (4 + 16*grain) * gusts.at_edge(s)
     var p := edge_point(s, r)
     var opacity := clearance(p) * (0.68 + 0.32*cos(seed + phase*2.2))

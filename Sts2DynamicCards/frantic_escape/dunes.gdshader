@@ -53,20 +53,18 @@ const vec3 HONEY = vec3(1., .866, .51);
 
 // A travelling pocket lifts dust off the bed. Its broken leading edge
 // thins into separated wisps while the heavier grains stay near the rim.
-vec4 dust_cloud(vec4 bed, float s, float d, float height, float grain) {
-  if (d <= 0. || front.z + eddy.z < .001) return bed;
+vec4 dust_cloud(vec4 bed, vec4 puff, float s, float d, float height, float grain) {
+  if (d <= 0. || puff.z < .001) return bed;
   // Lofted dust lags the faster surface rush, leaving room for a gap
   // between the leading edge and the trailing wisps.
-  float upstream = s + 1.92*d;
-  float lead = gust_at(front,upstream);
-  float back = gust_at(eddy,upstream);
-  float force = lead+back;
+  float direction = sign(puff.w);
+  float force = gust_at(puff,s + direction*1.92*d);
   if (force < .001) return bed;
-  float age = (lead*front.w + back*eddy.w)/force;
+  float age = abs(puff.w);
   float reach = 19. + 26.*force;
   float t = (d - height - age*24.)/reach;
   if (t < -.5 || t > 1.35) return bed;
-  float u = s - 131.*travel + d*(1.22+age);
+  float u = s + direction*(d*(1.22+age) - 131.*travel);
   float v = d - 36.*age;
   float swirl = sand_noise(u,v*.081,25.);
   float fine = sand_noise(u+24.*swirl,v*.18+swirl,73.);
@@ -75,7 +73,7 @@ vec4 dust_cloud(vec4 bed, float s, float d, float height, float grain) {
   float edge = 1.-smoothstep(.26,1.23,t+.60*(.58-dust));
   float gap = smoothstep(-.42,.18,t+.60*(dust-.5));
   // The finest flecks leave the surface and drift with the rising air.
-  float airborne = sand_noise(s-23.*travel+.64*v+.53*fine, v*1.36+.32*swirl, 2027.);
+  float airborne = sand_noise(s-direction*23.*travel+.64*v+.53*fine, v*1.36+.32*swirl, 2027.);
   float fleck = clamp(.5 + .79*(grain-.5) + .68*(airborne-.5),0.,1.);
   float alpha = force*edge*gap*plume*(.24+.62*smoothstep(.50,.88,fleck));
   alpha *= smoothstep(-.50,-.24,t) * (1.-smoothstep(1.,1.35,t));
@@ -85,19 +83,14 @@ vec4 dust_cloud(vec4 bed, float s, float d, float height, float grain) {
 }
 
 vec4 wind(vec2 p, float d, float s, float pixel) {
-  float arc = s * (TAU / 1380.);
-  float bend = bend_at(arc);
-  float lead = gust_at(front,s);
-  float back = gust_at(eddy,s);
-  float gust = lead+back;
-  float crest = .5 + .5 * sin(arc * 3. - travel * .97 + bend * .62);
-  float corner = smoothstep(99.,142.,abs(p.x)) * smoothstep(116.,182.,abs(p.y));
-  float foot = smoothstep(122.,201.,p.y);
+  vec2 layer = layer_at(s);
+  float bend = layer.y;
+  float gust = min(1.35, gust_at(front,s) + gust_at(eddy,s));
+  float crest = smoothstep(.08,.92,layer.x);
   float depth = .42 + .58 * danger;
-  float surge = crest * crest * (.6 + corner) + .40 * foot;
-  float radius = 1. + 2.8*bend + 7.5*depth*surge + 7.*gust;
+  float radius = 1. + 2.8*bend + 11.*depth*crest*crest + 6.*gust;
   float x = d;
-  float t = s - travel * 91.;
+  float t = s - travel*91. - bed_shift;
   float ripple = sand_noise(t,x*.21,26.);
   float grit = sand_noise(t,x*.67+ripple,87.);
   // The ridge travels faster than the individual grains it passes over.
@@ -109,7 +102,7 @@ vec4 wind(vec2 p, float d, float s, float pixel) {
   float grain = .52 + mix(.60,1.15,small)*(sweep-.5) + mix(1.14,.46,small)*(fine-.5);
   grain = clamp(grain,0.,1.);
   float z = x - radius - 4. * (ripple - .5);
-  float width = 3. + depth * (6. + 10. * surge) + 5.*gust;
+  float width = 2.8 + depth*(2.5 + 9.5*crest + 7.5*crest*crest) + 6.*gust;
   float streak = 1. - abs(z) / width + .46*(grit - .67) + .29*(ripple - .55);
   float powder = smoothstep(-.68,.6,streak) * (.15 + .81*smoothstep(.65-.038*small,1.,grain));
   float body = smoothstep(.11,.98,streak) * (.27 + .42*grain + .3*grit);
@@ -120,7 +113,7 @@ vec4 wind(vec2 p, float d, float s, float pixel) {
   float blur = .32*small;
   float glint = (1. - smoothstep(.05,1.22+blur,abs(lip+1.6))) * (1.27/(1.27+blur));
   glint *= smoothstep(.28,.72,ripple + .32*crest);
-  float line = x - radius * 1.6 - 4.*sin(arc * 8. - travel * 2.5) - 4.;
+  float line = x - radius * 1.6 - 6.*(ripple-.5) - 4.;
   float silk = (1. - smoothstep(.1,1.5 + depth,abs(line))) * smoothstep(.41,.86,crest) * grain;
   silk *= smoothstep(.18,.75,grit+.25*gust);
   glint *= .48+.52*smoothstep(.16,.78,grit);
@@ -131,7 +124,8 @@ vec4 wind(vec2 p, float d, float s, float pixel) {
   sand = mix(sand,HONEY,max(glint,silk));
   float a = max(max(powder,body) * (.66 + .34*danger), max(shell, max(silk,glint)));
   a *= smoothstep(-19.,-8.,d) * (1. - smoothstep(48.,73.,d));
-  vec4 bed = dust_cloud(vec4(sand,a),s,d,radius,grain);
+  vec4 bed = dust_cloud(vec4(sand,a),front,s,d,radius,grain);
+  bed = dust_cloud(bed,eddy,s,d,radius,grain);
   // Let sand pass behind the title and the energy medallion.
   bed.a *= clear_of_title(p) * smoothstep(28.,35.,length(p-medallion));
   return gravel(bed,p,d,ripple,grit,grain,pixel);
