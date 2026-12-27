@@ -72,6 +72,8 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 新卡只制作循环 GIF，放入 `workshop/asset/`。在中英文 README 和工坊预览页直接展示 GIF，省去单独的视频文件。已有录像仍可用下方脚本转换。
 
+单卡动图保留完整的 16∶9 预览画面，优先将 1920 × 1080 整帧等比缩到 640 × 360。沿用场景中的卡牌大小、位置和两侧背景。以[凡庸](workshop/asset/Normality.gif)和[煤灰](workshop/asset/Soot.gif)为例，导出时只隐藏操作提示。压缩时保持画幅，不裁出卡牌局部放大。
+
 安装 FFmpeg，确保能在命令行运行 `ffmpeg` 和 `ffprobe`。在仓库根目录执行 `pnpm gif` 转换 `assets/` 下的所有 MP4，或用 `pnpm gif wither normality beckon` 指定录像。其他目录的文件可用 `node scripts/steam-gif/index.mjs "D:/Videos/演示.mp4" --out workshop/asset`。
 
 [转换脚本](scripts/steam-gif/index.mjs)按文件大小调整帧率和分辨率，保留完整时长和画幅。单张 GIF 小于 2,000,000 字节才会替换 [workshop/asset/](workshop/asset/) 中的同名文件。超限时可缩短原片再试。用浏览器打开本地 [workshop/preview.html](workshop/preview.html) 查看动图。脚本不会自动上传。

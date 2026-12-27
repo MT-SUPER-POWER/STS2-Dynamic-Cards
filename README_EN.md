@@ -34,7 +34,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 Enable both Frame and Artwork to see Soot burn away.
 
 <p align="center">
-  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="384" alt="Soot glows on draw, rekindles on focus and burns to smoke on exhaust" /></a>
+  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="640" alt="Soot glows on draw, rekindles on focus and burns to smoke on exhaust" /></a>
 </p>
 
 <p align="center">

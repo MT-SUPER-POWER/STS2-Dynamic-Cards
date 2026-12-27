@@ -34,7 +34,7 @@
 同时开启卡框和卡图，即可看到煤灰整张烧穿的效果。
 
 <p align="center">
-  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="384" alt="煤灰抽入时余烬闪红，展开时复燃，消耗后余烟升起" /></a>
+  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="640" alt="煤灰抽入时余烬闪红，展开时复燃，消耗后余烟升起" /></a>
 </p>
 
 <p align="center">
