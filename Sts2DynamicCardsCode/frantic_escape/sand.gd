@@ -5,6 +5,10 @@ const Dunes := preload("res://Sts2DynamicCards/frantic_escape/dunes.gdshader")
 const Worm := preload("res://Sts2DynamicCardsCode/frantic_escape/sandworm.gd")
 const Burst := preload("res://Sts2DynamicCards/frantic_escape/breakout.gdshader")
 const DURATION := 1.0
+# The 1000x760 painting occupies (-125,-168)..(125,22) on the card.
+# Weight lands near (820,605), just behind the gold tread.
+const CONTACT := Vector2(80, -17)
+const STRIKE := 0.044
 const INK := Color("351424")
 const OCHRE := Color("d58029")
 const SAND := Color("f3b547")
@@ -26,7 +30,7 @@ var danger := 0.0
 var tension := 0.0
 var age := DURATION
 var scatter := 0.0
-var burst_origin := Vector2.ZERO
+var trail := Transform2D.IDENTITY
 var pit := Vector2.ZERO
 var gape := 0.0
 var fangs := 0.0
@@ -39,6 +43,7 @@ var indices := PackedInt32Array()
 func bind(icon: TextureRect, use_art := true) -> void:
   if use_art:
     artwork = load("res://images/packed/card_portraits/status/frantic_escape.png")
+    wind.set_shader_parameter("source", artwork)
   if not icon:
     return
   dunes.shader = Dunes
@@ -56,7 +61,7 @@ func bind(icon: TextureRect, use_art := true) -> void:
   worm = shared_worm
   cloud = ColorRect.new()
   cloud.size = Vector2.ONE * 640
-  cloud.position = -cloud.size * 0.5
+  cloud.pivot_offset = cloud.size * 0.5
   cloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
   cloud.material = ShaderMaterial.new()
   cloud.material.shader = Burst
@@ -73,30 +78,30 @@ func bind(icon: TextureRect, use_art := true) -> void:
   pit = to_local(icon.get_global_transform() * (icon.size * 0.5))
   dunes.set_shader_parameter("medallion", pit)
 
-func pose(time: float, pressure: float, lift: float, release: float, origin: Vector2) -> void:
-  if phase == time and danger == pressure and tension == lift and age == release:
+func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D) -> void:
+  if phase == time and danger == pressure and tension == lift and age == release and trail == spray:
     return
   phase = time
   danger = pressure
   tension = lift
   age = release
-  burst_origin = origin
-  scatter = smoothstep(0.0, 0.075, age) * (1.0 - smoothstep(0.15, 0.76, age))
+  trail = spray
+  scatter = smoothstep(STRIKE, 0.09, age) * (1.0 - smoothstep(0.18, 0.76, age))
   gape = smoothstep(0.33, 1.0, danger)
   fangs = smoothstep(0.68, 0.97, danger)
   bite = smoothstep(0.09, 0.185, age) * (1 - smoothstep(0.4, 0.7, age))
   vanish = smoothstep(0.18, 0.36, age) * (1 - smoothstep(0.55, DURATION, age))
   if artwork:
-    var flash := maxf(0.0, sin(PI * smoothstep(0.0, 0.36, age)))
-    var flight := smoothstep(0.0, 0.36, age) * (1.0 - smoothstep(0.36, 0.88, age))
-    wind.pose(phase, tension, flash, flight)
+    wind.pose(phase, tension, age)
   if not socket:
     return
   socket.queue_redraw()
-  cloud.visible = age < 0.72
+  cloud.visible = age > STRIKE and age < 0.63
   if cloud.visible:
-    cloud.position = burst_origin - cloud.size * 0.5
-    cloud.material.set_shader_parameter("age", age)
+    cloud.position = trail * CONTACT - cloud.pivot_offset
+    cloud.rotation = trail.get_rotation()
+    cloud.scale = trail.get_scale()
+    cloud.material.set_shader_parameter("age", age - STRIKE)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
   queue_redraw()
@@ -112,7 +117,7 @@ func _draw() -> void:
   stream()
   if danger > 0.18 and vanish < 1.0:
     whirlpool()
-  if age < DURATION:
+  if age > STRIKE and age < DURATION:
     release_sand()
   RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors)
 
@@ -251,22 +256,32 @@ func whirlpool() -> void:
       speck(p, 0.55 + 0.65 * cos(seed)*cos(seed), angle, Color(SAND, fade))
 
 func release_sand() -> void:
-  # Short fast grains and heavier stone fragments all start at the card's
-  # centre. Evaluate their trajectories by age for reproducible slow motion.
-  for i in 540:
+  # The first grains skim the card from the centre towards the heel.
+  # Stones leave the tread in a narrower, heavier arc and overtake them.
+  var first := points.size()
+  for i in 420:
     var seed := i * 2.399963
-    var delay := (0.062 if i < 400 else 0.19) * (0.5 + 0.5 * sin(seed*3.872))
-    var t := (age - delay) / (0.59 + 0.28 * sin(seed*5.19))
+    var mist := i % 4 == 0
+    var rock := i % 17 == 1 and not mist
+    var delay := STRIKE + (0.07 if mist else 0.031) * (0.5 + 0.5 * sin(seed*3.872))
+    var t := (age - delay) / (0.56 + 0.23 * sin(seed*5.19))
     if t <= 0.0 or t >= 1.0:
       continue
-    var direction := Vector2.from_angle(seed + 0.09*sin(seed*3))
-    var reach := 154 + 145 * (0.5 + 0.5 * sin(i*9.53)) + 28*cos(seed*6)
-    var p := burst_origin + direction * (9.0 + reach * (1.0 - exp(-4.8*t)))
-    p.y += 99*t*t - 29*t
-    var alpha := smoothstep(0, 0.075, t) * (1 - smoothstep(0.34, 1.0, t))
+    var angle := 0.30 + (0.49 if rock else 0.74) * sin(seed) + 0.16*cos(i*4.73)
+    var direction := Vector2.from_angle(angle)
+    var reach := 140 + 137 * (0.5 + 0.5 * sin(i*9.53)) + 16*cos(seed*6)
+    var start := Vector2(15 + 31*cos(seed*2.7), -15 + 12*sin(seed*3)) if mist else CONTACT
+    var distance := reach * (1.0 - exp(-5.7*t))
+    var p := start + direction * distance
+    p.y += (134 if rock else 79)*t*t - 37*t
+    var alpha := smoothstep(0, 0.06, t) * (1 - smoothstep(0.27, 0.94, t))
     var width := 0.9 + 0.66 * sin(seed*1.37)
-    if i % 32 == 0:
-      chip(p, 1.7 + 2.1 * width, seed + t * 6, alpha)
+    if rock:
+      chip(p, 2.7 + 2.6 * width, seed + t * 8, alpha)
     else:
-      var stretch := 1.0 + 5.8 * exp(-8.0*t)
-      speck(p, width, seed - PI/2, Color(SUN if i % 4 else OCHRE, alpha), stretch)
+      var stretch := 1.0 + 7.5 * exp(-8.0*t)
+      speck(p, width, angle - PI/2, Color(SUN if i % 3 else OCHRE, alpha * (0.54 if mist else 1.0)), stretch)
+  # Transform only the airborne geometry. The rim stays on the card.
+  if trail != Transform2D.IDENTITY:
+    for j in range(first, points.size()):
+      points[j] = trail * points[j]

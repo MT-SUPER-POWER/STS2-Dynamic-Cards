@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
     var blast := Vector2.ZERO
     if release < Sand.DURATION:
       blast = Vector2(release_x - sway, LIFT * (travel - released_from) + 14 * impulse) / card.scale
-    frame.pose(clock, pressure, travel, release, blast)
+    frame.pose(clock, pressure, travel, release, Transform2D(0, blast))
   hint.position = Vector2((size.x - hint.size.x) * 0.5, 18 if hand_size else size.y - hint.size.y - 18)
   var action := "上拖 / D  挣脱"
   if dragging:

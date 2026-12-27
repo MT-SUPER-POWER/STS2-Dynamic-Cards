@@ -116,6 +116,7 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(art.get_size() == Vector2(1000, 760))
   assert(art.resource_path == "res://images/packed/card_portraits/status/frantic_escape.png")
   assert(demo.surface.texture == art and demo.detail.texture == art)
+  assert(frame.wind.get_shader_parameter("source") == art)
   # Six independently tumbling pieces and one brief foreground pass.
   # Snapshot the packed array before the next frame reuses its storage.
   var start: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
@@ -184,25 +185,49 @@ func check_escape_preview(demo: EscapePreview) -> void:
     assert(demo.dragging and frame.tension > 0.99 and demo.count == 1)
     assert(demo.burrow.position == anchor and demo.burrow.reach > 0.95)
     assert(demo.burrow.bottom.y < -90 and not frame.cloud.visible)
+    # Holding the pose slows only the portrait, not the surrounding sand.
+    var held := frame.wind.clock
+    var rim := frame.phase
+    demo._process(0.25)
+    assert(is_equal_approx(frame.wind.clock - held, 0.01))
+    assert(is_equal_approx(frame.phase - rim, 0.25))
+    assert(frame.wind.compression > 0.99 and frame.wind.extension == 0)
+    assert(frame.scatter == 0 and not frame.cloud.visible)
     var centre := demo.card.position
+    var launch := frame.wind.clock
     if cancel:
       demo._unhandled_key_input(key_event(KEY_ESCAPE))
     click(demo, point, false)
-    demo._process(0.2)
     assert(not demo.dragging)
     if cancel:
+      demo._process(0.2)
+      assert(frame.wind.compression < 0.05 and frame.wind.extension == 0)
+      assert(frame.wind.clock - launch < 0.2 and frame.wind.recovery == 0)
       assert(demo.count == 1 and frame.scatter == 0 and energy.text == "1")
       assert(frame.bite == 0 and frame.fangs == 1)
       assert(not frame.cloud.visible)
     else:
+      # The sole loads before the strike. Dust and shards follow the boot.
+      var poised := frame.wind.stones.duplicate()
+      demo._process(0.02)
+      assert(frame.wind.compression > 1.0 and frame.wind.extension == 0)
+      assert(not frame.cloud.visible and frame.scatter == 0)
+      demo._process(0.08)
+      assert(frame.wind.extension > 0.99 and frame.cloud.visible)
+      var contact := frame.cloud.position + frame.cloud.size * 0.5
+      assert(contact.is_equal_approx(frame.trail * frame.CONTACT))
+      demo._process(0.10)
+      assert(frame.wind.clock - launch > 0.9 and frame.wind.recovery > 0.99)
+      for i in 6:
+        assert(frame.wind.stones[i].x > poised[i].x + 100)
       assert(demo.count == 2 and frame.scatter > 0.9 and energy.text == "2")
       assert(frame.wind.get_shader_parameter("flight") > 0.0)
       assert(frame.bite == 1 and frame.fangs == 1)
       assert(frame.cloud.visible and demo.burrow.collapse > 0)
-      assert(frame.to_global(frame.burst_origin).is_equal_approx(centre))
+      assert(frame.to_global(frame.trail.origin).is_equal_approx(centre))
       demo._process(0.29)
       assert(not demo.burrow.visible and frame.cloud.visible)
-      assert(frame.to_global(frame.burst_origin).is_equal_approx(centre))
+      assert(frame.to_global(frame.trail.origin).is_equal_approx(centre))
     demo._process(1.0)
     assert(frame.scatter == 0 and demo.card.position == home)
     assert(frame.bite == 0 and frame.vanish == 0)
@@ -244,6 +269,7 @@ func check_escape_preview(demo: EscapePreview) -> void:
   demo._process(0)
   assert(frame.visible and demo.surface.material == frame.wind and demo.count == 4)
   assert(energy.text == "1" and frame.tension == 0 and frame.scatter == 0)
+  assert(frame.wind.clock == 0 and frame.wind.stones == start)
   demo._unhandled_key_input(key_event(KEY_1))
   demo._unhandled_key_input(key_event(KEY_D))
   demo._process(0.9)
@@ -294,7 +320,18 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   cards[0].position.y -= 190
   first._process(0.12)
   assert(fx.cloud.visible and not other.cloud.visible)
-  assert(fx.burst_origin.is_zero_approx())
+  assert(fx.wind.extension > 0.9 and fx.wind.recovery > 0)
+  assert(other.wind.extension == 0 and other.wind.stones == idle)
+  assert(fx.trail == Transform2D.IDENTITY)
+  # The last dust must stay put while the game turns the card into discard.
+  first._process(0.12)
+  var dust: Transform2D = fx.cloud.get_global_transform_with_canvas()
+  cards[0].rotation += 0.9
+  cards[0].scale *= 0.6
+  cards[0].position += Vector2(165, 83)
+  first._process(0.1)
+  assert(fx.cloud.visible and fx.cloud.get_global_transform_with_canvas().is_equal_approx(dust))
+  assert((fx.get_global_transform_with_canvas() * fx.trail).is_equal_approx(fx.launch))
   sand[0] = 2
   for tick in 65:
     for frame in copies:
@@ -329,6 +366,17 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
+      if id == "frantic_escape":
+        # A play can arrive directly on the table without a local drag.
+        layer.escape_played()
+        layer._process(0.1)
+        if frame_only:
+          assert(layer.effect.cloud.visible and layer.effect.artwork == null)
+          assert(layer.effect.wind.extension == 0)
+        else:
+          assert(layer.effect.cloud == null and layer.effect.burrow == null)
+          assert(layer.surface.material == layer.effect.wind)
+          assert(layer.effect.wind.extension > 0.99)
       if id == "regret":
         layer.status_triggered()
         layer._process(Regret.GATHER)

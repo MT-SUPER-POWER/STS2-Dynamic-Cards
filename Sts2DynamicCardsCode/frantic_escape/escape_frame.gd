@@ -9,7 +9,7 @@ var slot := 0.5
 var pulling := false
 var hole_age := DURATION
 var burst_age := DURATION
-var launch := Vector2.ZERO
+var launch := Transform2D.IDENTITY
 var lift := 0.0
 var pressure := -1.0
 
@@ -46,7 +46,7 @@ func release(accepted: bool) -> void:
 
 func played() -> void:
   # Resolve at the play view, which may differ from the original holder.
-  launch = get_global_transform_with_canvas().origin
+  launch = get_global_transform_with_canvas()
   burst_age = 0.0
 
 func update(time: float, delta: float, count: int) -> void:
@@ -77,11 +77,11 @@ func update(time: float, delta: float, count: int) -> void:
         burrow.transform = host.affine_inverse() * Transform2D(0.0, anchor)
         burrow.pose(time, lift, hole_age, edge, true)
   # The play tween carries the card upwards for the first 0.25 s in
-  # v0.115.0. Emit at the moving centre, then leave the last dust behind
-  # when the card flies to discard.
-  var origin := Vector2.ZERO
+  # v0.115.0. Follow the boot until then. Freeze the entire spray in
+  # viewport space as the card spins and shrinks on its way to discard.
+  var spray := Transform2D.IDENTITY
   if burst_age <= 0.25:
-    launch = canvas.origin
+    launch = canvas
   elif burst_age < DURATION:
-    origin = canvas.affine_inverse() * launch
-  pose(time, pressure, lift, burst_age, origin)
+    spray = canvas.affine_inverse() * launch
+  pose(time, pressure, lift, burst_age, spray)

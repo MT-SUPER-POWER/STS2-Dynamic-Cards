@@ -1,10 +1,14 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+uniform sampler2D source : source_color, filter_linear, repeat_disable;
 uniform float phase;
 uniform float tension;
 uniform float kick;
+uniform float push;
 uniform float flight;
+uniform float dispersion;
+uniform float release_age;
 uniform vec4 stones[7];
 varying vec4 tint;
 
@@ -89,39 +93,53 @@ vec3 wake(vec3 ink, vec2 p, float time, float span) {
   return mix(cloud_ink,vec3(1.,.60,.12),grit*.94);
 }
 
-void fragment() {
-  // Coordinates in the full-resolution portrait. Anchor legs, boot and
-  // contact shadows to the original drawing.
+#include "res://Sts2DynamicCards/frantic_escape/stride.gdshaderinc"
+
+vec4 painting(vec2 p, vec2 dx, vec2 dy) {
   vec2 size = vec2(1000., 760.);
-  vec2 p = UV * size;
-  vec2 uv = UV;
+  vec2 uv = p / size;
   float end = smoothstep(625., 892., p.x);
   float tie = end * smoothstep(147., 179., p.y) * (1. - smoothstep(244., 264., p.y));
   float wave = sin(phase * 2.6 - p.x * .018) + .4 * sin(phase * 4.8 - p.x * .032);
   uv.y += tie * (8.0 * wave + tension * 5. + kick * (9. + 3. * wave)) / size.y;
   // The packed painting has no mipmaps. Filter the footprint of a card
   // pixel when zoomed out, keeping the one-to-one preview unfiltered.
-  vec2 dx = dFdx(UV);
-  vec2 dy = dFdy(UV);
   vec4 ink;
   if (length(dx * size) > 1.5) {
     vec2 a = .375 * dx + .125 * dy;
     vec2 b = .375 * dy - .125 * dx;
-    ink = .25 * (textureLod(TEXTURE, uv-a, 0.) + textureLod(TEXTURE, uv+a, 0.)
-               + textureLod(TEXTURE, uv-b, 0.) + textureLod(TEXTURE, uv+b, 0.));
+    ink = .25 * (textureLod(source, uv-a, 0.) + textureLod(source, uv+a, 0.)
+               + textureLod(source, uv-b, 0.) + textureLod(source, uv+b, 0.));
   } else {
-    ink = textureLod(TEXTURE, uv, 0.);
+    ink = textureLod(source, uv, 0.);
   }
   // Replace only the two groups of painted debris with their local
   // background. Follow the ridge behind the left group across the gap.
   if (p.x > 768. && p.x < 895. && p.y > 267. && p.y < (p.x < 840. ? 312. : 346.)) {
-    vec3 clear = textureLod(TEXTURE, vec2(905.,p.y) / size,0.).rgb;
-    vec3 red = textureLod(TEXTURE, vec2(766.,min(p.y,307.)) / size,0.).rgb;
+    vec3 clear = textureLod(source, vec2(905.,p.y) / size,0.).rgb;
+    vec3 red = textureLod(source, vec2(766.,min(p.y,307.)) / size,0.).rgb;
     ink.rgb = mix(red,clear,smoothstep(766.,905.,p.x));
   }
   if ((p.x > 315. && p.x < 353. && p.y > 422. && p.y < min(459.,456.5-.53*(p.x-331.))) ||
       (p.x > 354. && p.x < 382. && p.y > 413. && p.y < 438.)) {
-    ink.rgb = textureLod(TEXTURE, vec2(315.,p.y - .074*(p.x-315.))/size, 0.).rgb;
+    ink.rgb = textureLod(source, vec2(315.,p.y - .074*(p.x-315.))/size, 0.).rgb;
+  }
+  return ink;
+}
+
+void fragment() {
+  vec2 size = vec2(1000.,760.);
+  vec2 p = UV * size;
+  vec2 dx = dFdx(UV);
+  vec2 dy = dFdy(UV);
+  vec4 ink = painting(p,dx,dy);
+  float action = smoothstep(0.,.06,tension+push+flight);
+  if (action > 0. && p.x > 316. && p.y > 35.) {
+    vec2 q = clamp(stride(p),vec2(2.),size-vec2(4.));
+    vec3 moving = painting(q,dx,dy).rgb;
+    float body = runner(q,moving);
+    vec3 plate = mix(ink.rgb, slope(p), plate_mask(p));
+    ink.rgb = mix(ink.rgb,mix(plate,moving,body),action);
   }
   float soil = (1.-smoothstep(.027,.063,ink.g)) * smoothstep(.03,.16,ink.r);
   ink.rgb = slipstream(ink.rgb,p);
@@ -135,13 +153,18 @@ void fragment() {
   float enamel = smoothstep(.48,.68,ink.g-ink.b) * smoothstep(.8,.97,ink.r);
   float sole = smoothstep(723.,761.,p.x) * smoothstep(350.,404.,p.y);
   float gleam = 1.-smoothstep(2.,36.,abs(glint));
-  ink.rgb = mix(ink.rgb,vec3(1.,.95,.64),.40*enamel*sole*gleam*(1.-max(tension,flight)));
-  // Preserve the original release glint. No change to the play timing.
+  ink.rgb = mix(ink.rgb,vec3(1.,.95,.64),.40*enamel*sole*gleam*max(0.,1.-max(tension,flight)));
+  if (action > 0.) ink.rgb = push_off(ink.rgb,p,soil);
+  // The tread lights from heel to toe as it strikes, before the sand flies.
   float gold = smoothstep(.22, .55, ink.g - ink.b) * smoothstep(.58, .92, ink.r);
-  float band = 1. - smoothstep(0., 92., abs(p.x + .36 * p.y - (720. + 460. * flight)));
-  ink.rgb = mix(ink.rgb, vec3(1., .93, .53), gold * band * kick * .76);
+  float band = 1. - smoothstep(0., 131., abs(p.y + .45*p.x - (704. + 339. * smoothstep(.023,.145,release_age))));
+  ink.rgb = mix(ink.rgb, vec3(1., .96, .71), gold * sole * (.16*tension + .91*band*kick));
   float aa = max(.95, length(dx*size)*.73);
-  if (p.y < 485. && p.y > 185.) {
+  vec3 base = ink.rgb;
+  if (release_age > .045 && release_age < .77) {
+    for (int i=0;i<6;i++) ink.rgb = chip(ink.rgb,p,stones[i],float(i),aa,false);
+    ink.rgb = mix(ink.rgb,base,dispersion);
+  } else if (p.y < 485. && p.y > 185.) {
     if (p.x > 263. && p.x < 437.) {
       ink.rgb = chip(ink.rgb,p,stones[0],0.,aa,false);
       ink.rgb = chip(ink.rgb,p,stones[1],1.,aa,false);
@@ -149,6 +172,7 @@ void fragment() {
       for (int i=2;i<6;i++) ink.rgb = chip(ink.rgb,p,stones[i],float(i),aa,false);
     }
   }
-  ink.rgb = flyby(ink.rgb,p,stones[6]);
+  float cover = max(smoothstep(.12,.54,tension),1.-smoothstep(.46,.75,release_age));
+  ink.rgb = mix(ink.rgb,flyby(ink.rgb,p,stones[6]),1.-cover);
   COLOR = ink * tint;
 }
