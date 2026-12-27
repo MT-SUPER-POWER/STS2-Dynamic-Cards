@@ -106,6 +106,10 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(frame.socket.get_parent() == icon and frame.socket.get_index() < energy.get_index())
   assert(frame.socket.position.is_equal_approx(icon.size * 0.5))
   assert(frame.pit.is_equal_approx(frame.to_local(frame.socket.global_position)))
+  # Keep the original 530 trajectories. Every 34th slot is a faceted rock.
+  assert(frame.grains.multimesh.instance_count == 514)
+  assert(frame.grains.multimesh.instance_count + range(0, frame.STREAM_COUNT, frame.ROCK_STEP).size() == 530)
+  assert(frame.grains.material.get_shader_parameter("medallion").is_equal_approx(frame.pit))
   assert(frame.worm.lip.get_size() == Vector2(316, 419))
   assert(frame.worm.teeth.get_size() == Vector2(219, 146))
   assert(frame.worm.forearm != null and frame.worm.finger != null)
@@ -130,6 +134,7 @@ func check_escape_preview(demo: EscapePreview) -> void:
   demo._unhandled_key_input(key_event(KEY_SPACE))
   demo._process(0.7)
   assert(frame.wind.get_shader_parameter("stones") == moving)
+  assert(is_equal_approx(frame.grains.material.get_shader_parameter("phase"), 1.9))
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0)
   assert(frame.wind.get_shader_parameter("stones") == start)
@@ -140,11 +145,14 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(frame.edge_point(345, 0) == Vector2(148, 0))
   assert(frame.edge_point(690, 0) == Vector2(0, -209))
   assert(frame.edge_point(-345, 0) == Vector2(-148, 0))
+  for s in [0, 120, 142, 164, 345, 570, 690]:
+    assert(frame.edge_point(s, 16).is_equal_approx(frame.edge_point(s - 1380, 16)))
   assert(frame.clearance(Vector2(-135, -165)) == 0 and frame.clearance(Vector2(0, -157)) == 0)
   for key in [KEY_3, KEY_2, KEY_1, KEY_4]:
     demo._unhandled_key_input(key_event(key))
     demo._process(1)
     assert(demo.count == key - KEY_1 + 1)
+    assert(is_equal_approx(frame.grains.material.get_shader_parameter("danger"), frame.danger))
     assert((frame.gape > 0.1) == (demo.count <= 2))
     assert((frame.fangs > 0.0) == (demo.count == 1))
   for i in 4:
@@ -296,12 +304,17 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   var other = copies[1].effect
   var fx = first.effect
   assert(fx.worm == other.worm and fx.socket != other.socket and fx.cloud != other.cloud)
+  assert(fx.grains.multimesh == other.grains.multimesh)
+  assert(fx.grains.material != other.grains.material)
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
   first.begin_drag()
   cards[0].position.y -= 315
   first._process(0.15)
+  assert(is_equal_approx(fx.grains.material.get_shader_parameter("phase"), fx.phase))
+  assert(is_equal_approx(other.grains.material.get_shader_parameter("phase"), other.phase))
+  assert(fx.phase > other.phase)
   assert(fx.wind.get_shader_parameter("stones") != idle)
   assert(other.wind.get_shader_parameter("stones") == idle)
   var anchor: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
@@ -340,11 +353,12 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
     assert(frame.effect.fangs == 0 and not frame.effect.cloud.visible)
     var socket = frame.effect.socket
     var floor_fx = frame.effect.burrow
+    var grains = frame.effect.grains
     frame.detach()
-    assert(not socket.visible and not floor_fx.visible)
+    assert(not socket.visible and not floor_fx.visible and not grains.is_visible_in_tree())
     frame.queue_free()
     await process_frame
-    assert(not is_instance_valid(socket) and not is_instance_valid(floor_fx))
+    assert(not is_instance_valid(socket) and not is_instance_valid(floor_fx) and not is_instance_valid(grains))
   for card in cards:
     card.queue_free()
 
@@ -372,9 +386,11 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         layer._process(0.1)
         if frame_only:
           assert(layer.effect.cloud.visible and layer.effect.artwork == null)
+          assert(layer.effect.grains.is_visible_in_tree())
           assert(layer.effect.wind.extension == 0)
         else:
           assert(layer.effect.cloud == null and layer.effect.burrow == null)
+          assert(layer.effect.grains == null)
           assert(layer.surface.material == layer.effect.wind)
           assert(layer.effect.wind.extension > 0.99)
       if id == "regret":

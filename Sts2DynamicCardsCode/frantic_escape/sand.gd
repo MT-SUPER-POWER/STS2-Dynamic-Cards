@@ -2,6 +2,7 @@ extends Node2D
 
 const Portrait := preload("portrait.gd")
 const Dunes := preload("res://Sts2DynamicCards/frantic_escape/dunes.gdshader")
+const Grains := preload("res://Sts2DynamicCards/frantic_escape/grains.gdshader")
 const Worm := preload("res://Sts2DynamicCardsCode/frantic_escape/sandworm.gd")
 const Burst := preload("res://Sts2DynamicCards/frantic_escape/breakout.gdshader")
 const DURATION := 1.0
@@ -9,6 +10,8 @@ const DURATION := 1.0
 # Weight lands near (820,605), just behind the gold tread.
 const CONTACT := Vector2(80, -17)
 const STRIKE := 0.044
+const STREAM_COUNT := 530
+const ROCK_STEP := 34
 const INK := Color("351424")
 const OCHRE := Color("d58029")
 const SAND := Color("f3b547")
@@ -20,6 +23,8 @@ const WIDTHS := [4, 8, 12, 16, 11, 8, 5, 3]
 
 var wind := Portrait.new()
 var dunes := ShaderMaterial.new()
+static var shared_grains: MultiMesh
+var grains: MultiMeshInstance2D
 static var shared_worm: Worm
 var socket: Node2D
 var worm: Worm
@@ -54,6 +59,13 @@ func bind(icon: TextureRect, use_art := true) -> void:
   edge.show_behind_parent = true
   edge.material = dunes
   add_child(edge)
+  if not shared_grains:
+    shared_grains = make_grains()
+  grains = MultiMeshInstance2D.new()
+  grains.multimesh = shared_grains
+  grains.material = ShaderMaterial.new()
+  grains.material.shader = Grains
+  add_child(grains)
   # Keep the game's label and its outline last. The ring is local to the
   # icon, so it shares the icon's scale at hand size and on inspection.
   if not shared_worm:
@@ -77,6 +89,7 @@ func bind(icon: TextureRect, use_art := true) -> void:
   icon.move_child(socket, 0)
   pit = to_local(icon.get_global_transform() * (icon.size * 0.5))
   dunes.set_shader_parameter("medallion", pit)
+  grains.material.set_shader_parameter("medallion", pit)
 
 func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D) -> void:
   if phase == time and danger == pressure and tension == lift and age == release and trail == spray:
@@ -104,6 +117,8 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
     cloud.material.set_shader_parameter("age", age - STRIKE)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
+  grains.material.set_shader_parameter("phase", phase)
+  grains.material.set_shader_parameter("danger", danger)
   queue_redraw()
 
 func _draw() -> void:
@@ -121,7 +136,7 @@ func _draw() -> void:
     release_sand()
   RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors)
 
-# All grains and angular flakes share a single canvas batch.
+# The stonework, loose rocks and play effects share a single canvas batch.
 func quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, top: Color, bottom: Color) -> void:
   var start := points.size()
   points.append(a)
@@ -222,25 +237,47 @@ func draw_socket() -> void:
   var reveal := smoothstep(0.18, 0.68, danger) * (1 - vanish)
   worm.draw(socket, Vector2.ONE*r, phase, reveal, fangs*(1-vanish), 0.48 + 0.52*reveal)
 
+# Phase, distance, speed and size for the original procession of sand and
+# stones. Each card supplies its own time and pressure to the same mesh.
+static func drift(i: int) -> Vector4:
+  var seed := i * 2.39996
+  return Vector4(fposmod(seed, TAU), fposmod(i * 119.45, 1380.0),
+    73 + 28 * sin(2.47 * seed), 0.5 + 0.5 * sin(seed * 5.76))
+
+static func make_grains() -> MultiMesh:
+  var mesh := MultiMesh.new()
+  mesh.transform_format = MultiMesh.TRANSFORM_2D
+  mesh.use_colors = true
+  mesh.use_custom_data = true
+  mesh.mesh = QuadMesh.new()
+  mesh.instance_count = STREAM_COUNT - ceili(float(STREAM_COUNT) / ROCK_STEP)
+  mesh.custom_aabb = AABB(Vector3(-224, -304, 0), Vector3(448, 608, 1))
+  var index := 0
+  for i in STREAM_COUNT:
+    if i % ROCK_STEP == 0:
+      continue
+    var v := drift(i)
+    mesh.set_instance_transform_2d(index, Transform2D.IDENTITY)
+    mesh.set_instance_custom_data(index, Color(v.x, v.y, v.z, v.w))
+    mesh.set_instance_color(index, SUN if i % 3 else OCHRE)
+    index += 1
+  return mesh
+
 func stream() -> void:
-  for i in 530:
-    var seed := i * 2.39996
-    var rock := i % 34 == 0
-    var s := i * 119.45 + phase * (73 + 28 * sin(2.47 * seed))
+  for i in range(0, STREAM_COUNT, ROCK_STEP):
+    var v := drift(i)
+    var seed := v.x
+    var s := v.y + phase * v.z
     var u := s * TAU / 1380.0
     var bend := sin(5*u - 1.8*phase) + 0.56 * cos(12*u - 3.4*phase)
-    var grain := 0.5 + 0.5 * sin(seed * 5.76)
+    var grain := v.w
     var spray := smoothstep(0.25, 1.0, grain) * (0.53 + 0.47 * sin(phase * 1.8 + 4*u + seed))
     var r := -4 + 5*bend + 8*grain + spray * (23 + 18*danger)
     var p := edge_point(s, r)
     var opacity := clearance(p) * (0.68 + 0.32*cos(seed + phase*2.2))
     opacity *= 1 - smoothstep(205, 224, absf(p.x))
-    if opacity < 0.01:
-      continue
-    if rock:
+    if opacity >= 0.01:
       chip(p, 2.5 + 2.2 * grain + danger, seed + phase * 1.17, opacity)
-    else:
-      speck(p, 0.52 + 0.83 * grain, seed + phase, Color(SUN if i % 3 else OCHRE, opacity), 1.16)
 
 func whirlpool() -> void:
   var opacity := smoothstep(0.18, 0.62, danger) * (1 - vanish)
