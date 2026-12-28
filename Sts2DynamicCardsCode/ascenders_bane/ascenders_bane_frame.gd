@@ -6,13 +6,16 @@ const Wake := preload("wake.gd")
 const SETTLE_TIME := 1.2
 const SKY_SPEED := 0.72
 
+static var _artwork: Texture2D
+static var _smoke: Texture2D
+
 var show_frame := true
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
-var portrait_fx := ShaderMaterial.new()
-var rim := ShaderMaterial.new()
+var portrait_fx: ShaderMaterial
+var rim: ShaderMaterial
 var wake: Wake
 var settling := 0.0
 
@@ -26,18 +29,24 @@ func bind(target: TextureRect) -> void:
   if surface:
     original = surface.texture
     original_material = surface.material
-    artwork = load("res://images/packed/card_portraits/curse/ascenders_bane.png")
+    if _artwork == null:
+      _artwork = load("res://images/packed/card_portraits/curse/ascenders_bane.png")
+    artwork = _artwork
+    portrait_fx = ShaderMaterial.new()
     portrait_fx.shader = SkyShader
     surface.texture = artwork
     surface.material = portrait_fx
   if show_frame:
+    if _smoke == null:
+      _smoke = load("res://images/vfx/noise_cloud_seamless.png")
+    rim = ShaderMaterial.new()
     rim.shader = Horizon
     rim.set_shader_parameter("bounds", Wake.BOUNDS.size)
     rim.set_shader_parameter("phase", 0.0)
     rim.set_shader_parameter("gaze", Vector2.ZERO)
     rim.set_shader_parameter("settling", 0.0)
     rim.set_shader_parameter("frame_only", not surface)
-    rim.set_shader_parameter("smoke", load("res://images/vfx/noise_cloud_seamless.png"))
+    rim.set_shader_parameter("smoke", _smoke)
     var edge := ColorRect.new()
     edge.position = Wake.BOUNDS.position
     edge.size = Wake.BOUNDS.size

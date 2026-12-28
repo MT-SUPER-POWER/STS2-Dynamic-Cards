@@ -24,9 +24,18 @@ namespace Sts2DynamicCards;
 [ModInitializer(nameof(Initialize))]
 public static partial class DynamicCards
 {
+  private sealed class AttachedState(Node2D frame, CardModel model, string kind, Layers layers, TextureRect portrait)
+  {
+    public readonly Node2D Frame = frame;
+    public readonly CardModel Model = model;
+    public readonly string Kind = kind;
+    public readonly Layers Layers = layers;
+    public readonly TextureRect Portrait = portrait;
+  }
+
   private const string Path = "res://Sts2DynamicCards/frame.tscn";
   private static PackedScene? scene;
-  private static readonly ConditionalWeakTable<NCard, Node2D> Frames = new();
+  private static readonly ConditionalWeakTable<NCard, AttachedState> Frames = new();
 
   public static void Initialize()
   {
@@ -114,14 +123,36 @@ public static partial class DynamicCards
   internal static void Refresh(NCard card)
   {
     Diagnostics.RecordRefresh();
-    Detach(card);
     if (card.Model is not { } model || card.Visibility != ModelVisibility.Visible ||
-        !card.IsNodeReady() || Kind(model) is not { } kind) return;
+        !card.IsNodeReady() || Kind(model) is not { } kind)
+    {
+      Detach(card);
+      return;
+    }
     var layers = CardOptions.Current.Active(kind);
-    if (layers == Layers.None) return;
+    if (layers == Layers.None)
+    {
+      Detach(card);
+      return;
+    }
+    var portrait = card.GetNode<TextureRect>("%Portrait");
+    if (Frames.TryGetValue(card, out var existing) &&
+        GodotObject.IsInstanceValid(existing.Frame) && !existing.Frame.IsQueuedForDeletion() &&
+        existing.Frame.GetParent() == card.OverlayContainer &&
+        ReferenceEquals(existing.Model, model) &&
+        existing.Kind == kind &&
+        existing.Layers == layers &&
+        ReferenceEquals(existing.Portrait, portrait))
+    {
+      if (model.Pile?.Type != PileType.Hand) RemoveLock(card);
+      if (model is Normality) existing.Frame.Call("normality_bound", model.Affliction is Bound);
+      Diagnostics.RecordReuse();
+      return;
+    }
 
+    Detach(card);
     var frame = scene!.Instantiate<Node2D>();
-    Frames.Add(card, frame);
+    Frames.Add(card, new AttachedState(frame, model, kind, layers, portrait));
     Diagnostics.TrackAttach(card, frame, kind, layers);
     card.OverlayContainer.AddChild(frame);
     // v0.115.0: NPlayerHand.RefreshLayout expands FocusedHolder for both
@@ -135,7 +166,7 @@ public static partial class DynamicCards
       Wither or Regret or FranticEscape => Callable.From(() => ReadState(model)),
       _ => default
     };
-    frame.Call("bind_card", kind, card.GetNode<TextureRect>("%Portrait"), sample,
+    frame.Call("bind_card", kind, portrait, sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
     if (model is Normality { Affliction: Bound }) frame.Call("normality_bound", true);
     // v0.115.0: CardCmd.PreviewInternal parents pile previews directly to
@@ -163,17 +194,17 @@ public static partial class DynamicCards
   private static void Detach(NCard card)
   {
     RemoveLock(card);
-    if (!Frames.TryGetValue(card, out var frame)) return;
+    if (!Frames.TryGetValue(card, out var state)) return;
     Diagnostics.TrackDetach(card);
     Frames.Remove(card);
-    if (!GodotObject.IsInstanceValid(frame)) return;
-    frame.Call("detach");
-    frame.QueueFree();
+    if (!GodotObject.IsInstanceValid(state.Frame)) return;
+    state.Frame.Call("detach");
+    state.Frame.QueueFree();
   }
 
   private static Node2D? AttachedFrame(NCard? card) =>
-    card != null && Frames.TryGetValue(card, out var frame) &&
-    GodotObject.IsInstanceValid(frame) && !frame.IsQueuedForDeletion() ? frame : null;
+    card != null && Frames.TryGetValue(card, out var state) &&
+    GodotObject.IsInstanceValid(state.Frame) && !state.Frame.IsQueuedForDeletion() ? state.Frame : null;
 
   // v0.115.0: both mouse and controller plays enter NCardPlay._Ready after
   // BeginDrag. Finished(bool) reports acceptance even if the holder has lost

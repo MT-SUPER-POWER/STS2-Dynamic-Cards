@@ -13,10 +13,20 @@ const Burn := preload("burn/burn_frame.gd")
 const Toxic := preload("toxic/toxic_frame.gd")
 const Dazed := preload("dazed/dazed_frame.gd")
 const Soot := preload("soot/soot_frame.gd")
+const DEFAULT_BOUNDS := Vector2(235.0, 285.0)
+const CARD_BOUNDS := {
+  "normality": Vector2(280.0, 320.0),
+  "frantic_escape": Vector2(320.0, 340.0),
+  "beckon": Vector2(260.0, 310.0),
+  "regret": Vector2(280.0, 330.0),
+  "slimed": Vector2(260.0, 330.0),
+  "toxic": Vector2(260.0, 285.0),
+}
 
 var effect: Node2D
 var surface: TextureRect
 var read_state: Callable
+var bounds := DEFAULT_BOUNDS
 var clock := 0.0
 var age := 10.0
 var state := -1
@@ -29,6 +39,7 @@ var last_on_screen := false
 
 func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame := true, show_art := true) -> void:
   read_state = sample
+  bounds = CARD_BOUNDS.get(kind, DEFAULT_BOUNDS)
   match kind:
     "wither": effect = Wither.new()
     "normality": effect = Normality.new()
@@ -205,14 +216,34 @@ func escape_played() -> void:
     age = 0.0
     effect.played()
 
+func _is_effectively_visible() -> bool:
+  var alpha := modulate.a
+  if alpha <= 0.005:
+    return false
+  var node := get_parent()
+  var depth := 0
+  while node != null and depth < 4:
+    if node is CanvasItem:
+      alpha *= (node as CanvasItem).modulate.a
+      if alpha <= 0.005:
+        return false
+    node = node.get_parent()
+    depth += 1
+  return true
+
 func _is_on_screen() -> bool:
   if dragging or snapped or age < 2.5:
     return true
   var xform := get_global_transform_with_canvas()
   if is_zero_approx(xform.determinant()):
     return false
-  var margin := 360.0 * maxf(1.0, maxf(xform.x.length(), xform.y.length()))
-  return get_viewport_rect().grow(margin).has_point(xform.origin)
+  if maxf(xform.x.length(), xform.y.length()) < 0.01:
+    return false
+  var ext := Vector2(
+    absf(xform.x.x) * bounds.x + absf(xform.y.x) * bounds.y,
+    absf(xform.x.y) * bounds.x + absf(xform.y.y) * bounds.y
+  )
+  return get_viewport_rect().grow_individual(ext.x, ext.y, ext.x, ext.y).has_point(xform.origin)
 
 func _process(delta: float) -> void:
   if not is_visible_in_tree() or not effect:
@@ -220,6 +251,9 @@ func _process(delta: float) -> void:
     return
   clock += delta
   age += delta
+  if not _is_effectively_visible():
+    last_on_screen = false
+    return
   last_on_screen = _is_on_screen()
   if not last_on_screen:
     return

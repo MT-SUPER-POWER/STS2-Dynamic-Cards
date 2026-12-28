@@ -11,12 +11,15 @@ const GATHER := 0.22
 
 enum Grip { ANKLE, BIND, TEAR }
 
+static var _artwork: Texture2D
+static var _mist: Texture2D
+
 var surface: TextureRect
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
 var show_frame := true
-var portrait_fx := ShaderMaterial.new()
+var portrait_fx: ShaderMaterial
 var rim: ShaderMaterial
 var shadows := Shadows.new()
 var fragments: Fragments
@@ -43,9 +46,14 @@ func bind(target: TextureRect) -> void:
   if surface:
     original = surface.texture
     original_material = surface.material
-    artwork = load("res://images/packed/card_portraits/curse/regret.png")
+    if _artwork == null:
+      _artwork = load("res://images/packed/card_portraits/curse/regret.png")
+    if _mist == null:
+      _mist = load("res://images/vfx/noise_cloud_seamless.png")
+    artwork = _artwork
+    portrait_fx = ShaderMaterial.new()
     portrait_fx.shader = Portrait
-    portrait_fx.set_shader_parameter("mist", load("res://images/vfx/noise_cloud_seamless.png"))
+    portrait_fx.set_shader_parameter("mist", _mist)
     surface.texture = artwork
     surface.material = portrait_fx
   if show_frame:

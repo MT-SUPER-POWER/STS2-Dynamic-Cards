@@ -40,6 +40,7 @@ var grains: MultiMeshInstance2D
 var rocks := PackedVector4Array()
 var banks := PackedFloat32Array()
 static var shared_worm: Worm
+static var _artwork: Texture2D
 var socket: Node2D
 var worm: Worm
 var cloud: ColorRect
@@ -61,7 +62,9 @@ var indices := PackedInt32Array()
 
 func bind(icon: TextureRect, use_art := true) -> void:
   if use_art:
-    artwork = load("res://images/packed/card_portraits/status/frantic_escape.png")
+    if _artwork == null:
+      _artwork = load("res://images/packed/card_portraits/status/frantic_escape.png")
+    artwork = _artwork
     wind.set_shader_parameter("source", artwork)
   if not icon:
     return

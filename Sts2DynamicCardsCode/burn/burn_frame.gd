@@ -21,18 +21,23 @@ var _tri_colors := PackedColorArray()
 var _tri_indices := PackedInt32Array()
 
 func bind(target: TextureRect) -> void:
+  uses_custom_draw = true
   setup(target, "burn", Boil, Flames)
-  if _smoke_texture == null:
-    _smoke_texture = load("res://images/vfx/noise_cloud_seamless.png")
-  rim.set_shader_parameter("smoke", _smoke_texture)
+  if show_frame:
+    if _smoke_texture == null:
+      _smoke_texture = load("res://images/vfx/noise_cloud_seamless.png")
+    rim.set_shader_parameter("smoke", _smoke_texture)
 
 func pose(clock: float, age: float, enabled: bool) -> void:
   elapsed = minf(age, DURATION)
   var flash := smoothstep(0.0, PEAK, elapsed) * (1.0 - smoothstep(PEAK, DURATION, elapsed))
   update_layers(clock, flash, enabled)
+  if not enabled:
+    return
   beats = Vector2(clock * .51, clock * .56 + .49)
-  portrait_fx.set_shader_parameter("beats", beats)
-  portrait_fx.set_shader_parameter("wave", smoothstep(0.0, 0.59, elapsed))
+  if surface:
+    portrait_fx.set_shader_parameter("beats", beats)
+    portrait_fx.set_shader_parameter("wave", smoothstep(0.0, 0.59, elapsed))
 
 func _draw() -> void:
   _glow_pos.clear()
