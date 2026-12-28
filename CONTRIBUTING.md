@@ -15,6 +15,20 @@
 
 如果游戏资源包在别处，可在 PowerShell 中设置 `$env:STS2_GAME_PCK = 'E:/Games/Slay the Spire 2/SlayTheSpire2.pck'`，再从同一终端运行命令或启动编辑器。预览优先使用存在的文件，找不到时回到 `Sts2Path` 下查找。Node 脚本也支持用环境变量 `GodotPath` 临时指定可执行文件。
 
+## 离线局内测试
+
+在 Windows x64 上用 `pnpm play` 构建 Mod 并打开独立游戏窗口。按上面的首次配置填写 `Sts2Path` 和 `GodotPath`。需要完整安装的游戏（已验证 v0.115.0），单独的 `STS2_GAME_PCK` 仅供预览。脚本用 Windows PowerShell 检查测试窗口是否已打开。
+
+| 命令 | 用途 |
+| --- | --- |
+| `pnpm play` | 构建、校验并同步动态卡牌，启动游戏。 |
+| `pnpm play --no-build` | 复用 `dist/Sts2DynamicCards/` 的 DLL、JSON 和 PCK。修改源码之后先重新构建。 |
+| `pnpm play --prepare-only` | 完成准备后退出，不打开游戏。可以与 `--no-build` 一起使用。 |
+
+首次运行会从安装目录复制游戏到 `dist/play/<版本>-<提交>/`，每个游戏版本约需 3.2 GB。同版本后续启动只更新 Mod。游戏更新后保留旧副本，确认不用时可在退出游戏后删除旧版本目录。请始终通过脚本启动，它会检查隔离配置并传入 `--force-steam=off`。**不要直接双击副本的 EXE**。
+
+测试存档和日志在 `%APPDATA%\STS2DynamicCardsManual\`，各版本共用。首次创建时启用动态卡牌和控制台，默认简体中文、1280 × 720 窗口。之后保留已有设置和进度。进入单人战斗，在手牌有空位时按 Esc 下方的反引号键，输入 `card BECKON` 或 `card SOOT`，按回车加牌。退出测试游戏后再运行命令。
+
 ## 无游戏环境构建
 
 本地 `dotnet build` 优先引用同一游戏目录的 `sts2.dll` 和 `0Harmony.dll`。缺少其中任意一个时，两个引用都切换到 `libs/`。CI 始终使用这两份 Stub，检查程序集名称及方法体，运行 Node 测试和 Godot 脚本检查，构建 Release 并验证 PCK 与清单。动画冒烟测试仍需安装游戏后运行 `pnpm test`。

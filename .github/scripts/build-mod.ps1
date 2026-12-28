@@ -28,7 +28,7 @@ foreach ($name in 'sts2', '0Harmony') {
   }
 }
 
-node --test tests/preview.test.mjs
+node --test tests/preview.test.mjs tests/play.test.mjs
 & $env:GodotPath --headless --check-only --script res://Sts2DynamicCardsCode/frame.gd
 $path = (Resolve-Path "$mod.json").Path
 $original = [IO.File]::ReadAllBytes($path)

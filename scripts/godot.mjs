@@ -4,7 +4,7 @@ import {join} from 'node:path';
 export const root = join(import.meta.dirname, '..');
 
 // Read the literal paths in Directory.Build.props.example, skipping disabled examples.
-function property(name) {
+export function property(name) {
   const file = join(root, 'Directory.Build.props');
   if (!existsSync(file)) return;
   const xml = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
