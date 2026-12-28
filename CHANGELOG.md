@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **诊断与冲突排查（#13）**　新增纯只读诊断埋点、内存 60 秒环形采样与低帧自动快照（`< 25 FPS` 持续 `1.5s`，最多保留 3 份最差现场）。支持在内置控制台输入 `dc status`、`dc export`、`dc open`、`dc help`（本地非调试命令，不标记作弊、不影响联机），也可在「设置 → 游戏设置 → 动态卡牌 → 动效设置」左下角点击「导出诊断」导出经 `LogSanitizer` 脱敏的 `data/diagnostics-latest.log`。详见[诊断使用说明](docs/diagnostics.md)。
+- **诊断与冲突排查（#13）**　新增纯只读诊断埋点、内存 60 秒环形采样与低帧自动快照（`< 25 FPS` 持续 `1.5s`，最多保留 3 份最差现场）。支持在内置控制台输入 `dc status`、`dc export`、`dc open`、`dc help`（本地非调试命令，不标记作弊、不影响联机），也可在「设置 → 游戏设置 → 动态卡牌 → 动效设置」左下角点击「导出诊断」导出经 `LogSanitizer` 脱敏的 `data/diagnostics/<时间>_<场景>.log`（自动保留最新 10 份）。详见[诊断与日志导出](docs/diagnostics.md)。
 
 ## v0.7.0
 
@@ -29,7 +29,7 @@
 - **毒素（Toxic）**　回合末留在手中的毒素弹起时，绿光沿卡框加速流动，气泡从牌底涌上整张牌，沿两侧卡框翻卷、逐颗破裂。主动打出时，毒液向标志中心收成一滴，卡框熄灭，随后衔接原版消耗动画。 [半速演示](assets/Toxic.mp4)分别标注两种触发条件。
 - **进阶之灾（Ascender's Bane）**　两缕薄云在牌顶错身而过，时聚时散。消耗时顺着两侧卷入牌面，随原版灰烟与火星散开。多张虚无牌同回合消耗时，转正、放大和移走牌面均沿用原版时序。
 - 三张新卡均支持单独开关卡框与卡图。可用 `pnpm preview regret`、`pnpm preview toxic` 或 `pnpm preview ascenders_bane` 预览。
-- 新增毒素与进阶之灾的[离线战斗录像](demo/)。毒素的待机和爆发气泡分开绘制，详见[十卡渲染测试](docs/benchmark-v0.4.0.md)。
+- 新增毒素与进阶之灾的[离线战斗录像](demo/)。毒素的待机和爆发气泡分开绘制，详见[十卡渲染测试](docs/reports/benchmark-v0.4.0.md)。
 - [Steam 创意工坊](workshop/image.gif) 和 [Nexus Mods](nexus/preview.html) 使用五卡动态封面。中英文 README 与 Nexus 页头展示 v0.3.0 的七张牌。新增三组英文动图和说明页预览。
 
 ## v0.3.0
@@ -49,7 +49,7 @@
 
 ### 性能优化
 
-针对 Steam 创意工坊反馈的晕眩（Dazed）等卡牌掉帧与多卡并发开销问题，对共享层与全部七张动态卡进行了独立渲染优化（详见[性能分析报告](docs/performance-report.md)）：
+针对 Steam 创意工坊反馈的晕眩（Dazed）等卡牌掉帧与多卡并发开销问题，对共享层与全部七张动态卡进行了独立渲染优化（详见[性能分析报告](docs/reports/performance-report.md)）：
 
 - **共享基础设施**：`status_frame.gd` 跨实例共享加法混合材质与 `light.png` 纹理并跳过未变化的 `surge` 写入；`frame.gd` 对视口外静止卡牌跳过每帧更新与重绘。
 - **晕眩（Dazed）**：移除 37 次抗锯齿圆、5 条抗锯齿折线和 21 次变换切换，改为光晕与三角数组两趟合批，并将 `helmet.gdshader` 蝶翼三角函数上提至 `vertex()`。RTX 3050 D3D12 10 张同屏：`25.5 → 151.1 FPS`（5.93×），图元数 `-92.9%`，Draw Calls `-89.3%`。

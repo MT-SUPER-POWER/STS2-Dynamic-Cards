@@ -32,7 +32,7 @@
 - **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。
 - **单独调整**　直接点某张牌的「卡框」或「卡图」即可单独设置，两项都取消就关闭这张牌的动效。凋萎只有卡框动效。
 - **跟随全局**　重新勾选即可取消该牌的单独设置。「启用动效」总开关会保留你的选择。
-- **诊断报告**　遇到掉帧或疑似 Mod 冲突时，可在「动效设置」页左下角点击「导出诊断」，或在控制台输入 `dc status`、`dc export`、`dc open`、`dc help`。报告导出为脱敏的 `data/diagnostics-latest.log`，常驻采样仅保留在内存中，不改动玩法、随机数、存档或联机状态。详见[诊断与日志导出](docs/diagnostics.md)。
+- **诊断报告**　遇到掉帧或疑似 Mod 冲突时，可在「动效设置」页左下角点击「导出诊断」，或在控制台输入 `dc status`、`dc export`、`dc open`、`dc help`。报告按时间与场景导出为脱敏日志 `data/diagnostics/<时间>_<场景>.log`（自动保留最新 10 份），常驻采样仅保留在内存中，不改动玩法、随机数、存档或联机状态。详见[诊断与日志导出](docs/diagnostics.md)。
 
 ## 卡牌动效
 
@@ -99,4 +99,4 @@
 
 ---
 
-[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
+[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)

@@ -263,10 +263,10 @@ internal partial class CardSettingsScreen : NSubmenu
 
   private void ExportDiagnostics()
   {
-    var ok = Diagnostics.ExportReport(openFolder: true, out _);
+    var ok = Diagnostics.ExportReport(openFolder: true, out _, out var fileName);
     warning.Hide();
     exportStatus.Text = ok
-      ? T("已导出诊断报告", "Diagnostics exported")
+      ? T($"已导出 {fileName}", $"Exported {fileName}")
       : T("诊断报告导出失败", "Diagnostics export failed");
     exportStatus.Show();
   }
