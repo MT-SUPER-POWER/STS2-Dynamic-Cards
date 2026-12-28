@@ -64,7 +64,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | --- | --- | --- |
 | `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 数字 1～4 直达对应沙坑计数，也可按 ↑ ↓ 调整。上拖后左右晃动，观察洞口和触肢。松手打出或按 D 演示挣脱，轻拉、右键或 Esc 撤回。Tab 放大原画，S 切换四分之一速度，空格暂停或继续。 |
 | `pnpm preview wither` | [wither.tscn](preview/wither.tscn) | ↑ ↓ 调整强化等级，或在卡上点左键增加、右键减少。 |
-| `pnpm preview normality` | [normality.tscn](preview/normality.tscn) | → 增加出牌数，第三张落锁，再按一次回到 0。← 反向切换。 |
+| `pnpm preview normality` | [normality.tscn](preview/normality.tscn) | ← → 调整出牌数，3 重播传锁。Tab 切换五张手牌，B 切换链条动作，Q 切换魂缚。D 弃掉凡庸，X 消耗凡庸，S 切换四分之一速度。 |
 | `pnpm preview regret` | [regret.tscn](preview/regret.tscn) | 鼠标沿卡边移动可牵动黑影。→ 或左键模拟抽牌，← 或右键模拟打出其他牌。滚轮也能调整手牌数（含悔恨，1 至 10 张）。回车演示回合结束，Shift + 回车慢放。 |
 | `pnpm preview ascenders_bane` | [ascenders_bane.tscn](preview/ascenders_bane.tscn) | 移动鼠标观察云海和轻烟的视差。左键点牌或按 ← 重播入手，右键点牌或按 → 模拟虚无消耗。 |
 | `pnpm preview beckon` | [beckon.tscn](preview/beckon.tscn) | 移动鼠标看眼睛追视。左键模拟打出，右键模拟留到回合结束。 |
@@ -75,6 +75,10 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 | `pnpm preview soot` | [soot.tscn](preview/soot.tscn) | D 重播抽牌。鼠标移入、移出或按 →、← 模拟展开与收回。H 切换手牌大小。右键或回车模拟消耗，S 切换四分之一速度。 |
 
+- 运行 `pnpm preview normality --hand`，或在 [normality.tscn](preview/normality.tscn) 勾选 Hand 后按 F6。第三次出牌时，锁链从凡庸甩向黏液和狂乱逃离，再传到最外侧的灼伤和晕眩。按 D 或 X 分别演示锁链脱落和破碎，预览会自动补回凡庸。[联动动图](workshop/asset/Normality-hand.gif)
+- 游戏和独立预览默认使用 B 版。链节沿弧线滑动、间歇抽紧，落锁时停止滑动，链尾继续轻摆。运行 `pnpm preview normality --compare` 可与自然摆动的 A 版并排对比，加 `--hand` 看整手传锁。用 `--chain=a`、`--chain=b` 或 F6 的 Taut 开关单独预览。切换预览不会改变游戏设置。
+- 第一次出牌时检查右下角链环。链头、链身和末端应先后摆动，链环不应被拉成长条。按 3 重播传锁，卡框应在锁链到达时依次泛起朱紫色。等锁扣合上，观察各张牌的链尾是否仍有轻微余摆。检查灼伤的长说明，文字应盖在链条上，链条仍与立绘上的斜链连在一起。
+- 按 Q 给左边的黏液和中间的凡庸加上女王的绿色魂缚，右边保留普通手牌作对照。再按 Q 移除魂缚。用 V 关闭动效或按 D、X 解除凡庸时，黏液的绿色魂缚应保留。
 - 狂乱逃离的独立预览从沙坑 4、耗能 1 开始。按 H 模拟手牌遮挡，按 2 查看费用图标中的沙坑，按 1 露出牙齿。上拖后撤回或打出，按 R 复原。Tab 放大后，按 V 可对照高清原图。
 - 运行 `pnpm preview frantic_escape --compare`，或在 `preview/frantic_escape.tscn` 的根节点勾选 Compare 后按 F6。前三张固定展示沙坑 4、2、1 时的费用图标，第四张循环提起和放回，展示洞口与触肢。按 S 慢放，空格暂停，R 重置。录制时加 `--clean` 可隐藏操作提示并保留四个标签。
 - 实战中对照无厌沙虫的沙坑计数。多张狂乱逃离在手时，撤回应保持计数和耗能不变。打出后，其他手牌的费用圈跟随新的沙坑计数，只有打出的那张加费。触肢与口器直接读取游戏纹理，升级游戏后核对 `the_insatiable.atlas` 与 `sandworm.gd` 的坐标，以及 `NCardPlay.Finished` 和 `OnPlayWrapper` 的时机。
@@ -125,6 +129,8 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 关闭游戏，把 `dist/Sts2DynamicCards/` 整个目录复制到游戏的 `mods/` 下，重启后启用。v0.115.0 对同 ID、同版本的包优先加载本地包。测试后将本地包移出 `mods/` 即可恢复订阅版。
 - 执行 `pnpm benchmark` 对已导出的 PCK 跑图形化同屏测试。需要本机游戏资源和 GPU，数据保存到 `dist/benchmark.json`。场景与统计口径见[性能报告](docs/benchmark-v0.4.0.md)。
 - 实机检查 Harmony 加载、未解锁卡面、节点复用、回合重置和呼唤结算。抽牌和直接加入手牌都应触发晕眩。多张灼伤应随各自的结算逐张爆燃。
+- 手牌中放两张凡庸，第三次出牌后再抽一张普通牌。检查新增手牌也会上锁，弃掉一张凡庸时其他牌保持锁定。分别弃掉或消耗最后一张，确认锁链刚松开就能出牌。保留凡庸到下一回合，检查锁扣收回。联动跟随凡庸的设置，「卡框」控制跨牌传锁和四角链，「卡图」控制交叉链与锁扣。
+- 女王战中先打出一张魂缚牌，再打出两张普通牌。解除凡庸后，已用完魂缚额度的牌应保留绿色锁链和原版出牌限制。只开卡框时，魂缚牌的凡庸锁扣在牌名上方。v0.115.0 会在入手后附加魂缚，更新游戏后核对 `NCard.OnAfflictionChanged`、`NPlayerHand.OnCombatStateChanged` 和 `RemoveCardHolder` 的时机。
 - 连抽两张煤灰，观察灯芯依次泛红，灰屑从牌边弹起。直接加入手牌和重新加载时不重播。展开其中一张，停住不动，只有展开的那张复燃。切换焦点后，前一张先熄火再落灰，后一张独立复燃。普通弃牌不触发烧穿或余烟。
 - 开启煤灰的卡图和卡框，分别从手牌和抽牌堆触发消耗。确认灯芯先烧穿，焦痕随后开孔，牌名和正文随纸面一起烧尽，洞中能看见战场。火线消失后，余烟应继续上升并散尽。手牌走 `NCardExhaustQuickVfx`，切到战斗界面时保留最后一帧。其他牌堆复用 `NCardExhaustVfx` 的独立视口。更新游戏时检查这两处层级与回收顺序。只开一层时保留原版整牌消耗。瞬时模式沿用原版的手牌跳过行为，其他牌堆的火线在原版消耗时间内收完。
 - 预览进阶之灾时，按 H 切到手牌大小，按 → 模拟虚无。待机时，两缕云的亮部在牌名上方反向流动。消耗时云头应继续沿两侧下卷，中央打开时应看见原版灰烟和火星。未触发消耗时不应出现这层烟。

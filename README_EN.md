@@ -51,7 +51,8 @@ Enable both Frame and Artwork to see Soot burn away.
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="Wither" /></a>
 </p>
 <p align="center">
-  <a href="assets/Normality.mp4"><img src="workshop/asset/Normality.gif" width="640" alt="Normality" /></a>
+  <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="Normality locks the hand. The chains fall on discard and shatter on exhaust." /></a><br />
+  Normality · Lock, discard and exhaust · [Single-card video](assets/Normality.mp4)
 </p>
 <p align="center">
   <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="Ascender's Bane" /></a>
@@ -75,7 +76,7 @@ Enable both Frame and Artwork to see Soot burn away.
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
 | [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. |
-| [Normality](assets/Normality.mp4) | Your first two plays each tighten a chain. The third locks the frame until next turn. |
+| [Normality](workshop/asset/Normality-hand.gif) | The corner chains sway independently. Your first two plays each tighten a chain. On the third, the chains and crimson-violet glow spread across your hand. The clasps snap shut while the loose ends keep swaying. Later draws lock too. Discard the last copy and the chains fall away. Exhaust it and the locks shatter. The Queen’s green Bound chains stay in place. Normality unlocks on a new turn. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Regret](assets/Regret-stages.mp4) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
 | [Ascender's Bane](assets/AscendersBane.mp4) | Two wisps drift past each other above the title. At turn end, the card straightens and exhausts in sequence with other Ethereal cards. The wisps curl down the sides, then part as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
 | [Beckon](assets/Beckon.mp4) | The eye follows your cursor. It closes when played or draws in wisps if held at turn end. |

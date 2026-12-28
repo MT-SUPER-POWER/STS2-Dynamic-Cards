@@ -4,7 +4,7 @@ import {readdirSync} from 'node:fs';
 import {PassThrough} from 'node:stream';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {previewArgs, selectCards} from '../scripts/preview.mjs';
+import {previewArgs, previewScenes, selectCards} from '../scripts/preview.mjs';
 
 async function pick(keys) {
   const input = new PassThrough();
@@ -61,8 +61,19 @@ test('scene options follow the Godot user argument separator', () => {
   assert.deepEqual(previewArgs(['wither', '--wither=38']).slice(1), ['--', '--wither=38']);
   assert.deepEqual(previewArgs(['void', '--', '--clean']).slice(1), ['--', '--clean']);
   assert.deepEqual(previewArgs(['regret', '--compare', '--clean']), ['res://preview/regret.tscn', '--', '--compare', '--clean']);
+  assert.deepEqual(previewArgs(['normality', '--hand', '--clean']), ['res://preview/normality.tscn', '--', '--hand', '--clean']);
   assert.deepEqual(previewArgs(['frantic_escape', '--', '--compare', '--clean']),
     ['res://preview/frantic_escape.tscn', '--', '--compare', '--clean']);
+});
+
+test('compare Normality chain motion on the same simulated hand', () => {
+  assert.deepEqual(previewScenes(['normality', '--hand', '--compare']), [
+    ['res://preview/normality.tscn', '--', '--hand', '--chain=a'],
+    ['res://preview/normality.tscn', '--', '--hand', '--chain=b'],
+  ]);
+  assert.throws(() => previewScenes(['normality', '--chain=a', '--compare']), /Choose/);
+  assert.throws(() => previewScenes(['normality', '--chain=c']), /Unsupported/);
+  assert.throws(() => previewScenes(['burn', '--chain=b']), /Unsupported/);
 });
 
 test('reject non-card scenes, paths, aliases and invalid arguments', () => {
@@ -70,6 +81,6 @@ test('reject non-card scenes, paths, aliases and invalid arguments', () => {
     assert.throws(() => previewArgs([name]), /Unknown card/);
   }
   assert.throws(() => previewArgs(['normality', '--wither=38']), /Unsupported/);
-  assert.throws(() => previewArgs(['normality', '--compare']), /Unsupported/);
+  assert.throws(() => previewArgs(['regret', '--hand']), /Unsupported/);
   assert.throws(() => previewArgs(['wither', '--wither=x']), /Unsupported/);
 });

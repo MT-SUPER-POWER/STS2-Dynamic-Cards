@@ -51,7 +51,8 @@
   <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎" /></a>
 </p>
 <p align="center">
-  <a href="assets/Normality.mp4"><img src="workshop/asset/Normality.gif" width="640" alt="凡庸" /></a>
+  <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="凡庸锁住整手牌，弃掉时锁链脱落，消耗时锁扣裂开" /></a><br />
+  凡庸 · 铁索连环、弃牌与消耗　[单卡录像](assets/Normality.mp4)
 </p>
 <p align="center">
   <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="进阶之灾" /></a>
@@ -75,7 +76,7 @@
 | 卡牌 · [更新记录](CHANGELOG.md) | 动效 |
 | --- | --- |
 | [凋萎](assets/Wither.mp4) | 每次强化，枯纹沿卡框蔓延。+1 露出掌骨，+2 长出尖爪。 |
-| [凡庸](assets/Normality.mp4) | 前两次出牌各收紧一条锁链，第三次落锁，新回合解锁。 |
+| [凡庸](workshop/asset/Normality-hand.gif) | 四角锁链错落飘荡，前两次出牌各收紧一条。第三次，锁链和朱紫色光晕从凡庸向两边逐张传开。锁扣合上后，底端的链节仍轻轻摇摆。随后入手的牌也会上锁。弃掉最后一张凡庸，锁链松开落下。消耗它，锁扣裂开，链节飞散。女王的绿色魂缚独立保留。新回合凡庸解锁。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [悔恨](assets/Regret-stages.mp4) | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [进阶之灾](assets/AscendersBane.mp4) | 两缕薄云在牌名上方交错流动。回合末，进阶之灾与其他虚无牌依次转正、消耗。薄云沿两侧裹住牌面，随原版灰烟与火星从中央散开。[实战录像](demo/#ascenders-bane) · [四倍慢放](assets/AscendersBane-slow.mp4) |
 | [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |

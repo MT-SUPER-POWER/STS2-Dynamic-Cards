@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CardPreview := preload("res://previewCode/shared/card_preview.gd")
+const HandLock := preload("res://Sts2DynamicCardsCode/normality/hand_lock.gd")
 const Soot := preload("res://Sts2DynamicCardsCode/soot/soot_frame.gd")
 const EscapePreview := preload("res://previewCode/scenes/frantic_escape.gd")
 const ToxicPreview := preload("res://previewCode/scenes/toxic.gd")
@@ -36,6 +37,7 @@ func run() -> void:
     check_preview(demo, id)
     demo.free()
   check_escape_comparison()
+  check_normality_preview()
 
   # Test the exported frame separately from the standalone previews.
   var preview := CardPreview.new()
@@ -45,6 +47,7 @@ func run() -> void:
   var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
   assert(scene)
   await check_layers(preview, scene)
+  await check_normality_hand(preview, scene)
   await check_soot(preview, scene)
   await check_soot_exhaust(preview, scene)
   await check_escape_runtime(preview, scene)
@@ -753,7 +756,7 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         assert(not layer.effect.clearing and layer.effect.speed == 1.0)
       if id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
-        assert(layer.effect.border.is_visible_in_tree() == frame_only)
+        assert(layer.effect.queen.border.is_visible_in_tree() == frame_only)
       elif frame_only:
         assert(layer.surface == null and layer.effect.visible)
         assert(portrait.get_child_count() == count)
@@ -777,6 +780,181 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       await process_frame
       assert(portrait.get_child_count() == count and other.get_parent() == portrait)
     card.queue_free()
+
+func check_normality_preview() -> void:
+  var preview = load("res://preview/normality.tscn").instantiate()
+  root.add_child(preview)
+  preview.set_process(false)
+  assert(preview.taut and preview.frame.taut)
+  preview._input(key_event(KEY_B))
+  preview._input(key_event(KEY_TAB))
+  assert(preview.hand and preview.neighbors.size() == 4)
+  for count in [1, 2]:
+    preview._input(key_event(KEY_RIGHT))
+    preview._process(.6)
+    assert(preview.frame.count == count and preview.locks.is_empty())
+  preview._input(key_event(KEY_RIGHT))
+  preview._process(.21)
+  assert(preview.locks.size() == 4)
+  var left: HandLock = preview.locks[0]
+  var far: HandLock = preview.locks[2]
+  assert(left.cast.origin == preview.frame and far.cast.origin == left)
+  assert(left.cast.visible and not far.cast.visible and left.progress == Vector3.ZERO)
+  assert(left.corners.modulate.a == 0.0 and far.corners.modulate.a == 0.0)
+  preview._process(.16)
+  assert(left.progress.x > 0.0 and far.progress == Vector3.ZERO and far.cast.visible)
+  assert(left.corners.modulate.a > 0.0 and far.corners.modulate.a == 0.0)
+  preview._process(.63)
+  assert(not left.cast and not far.cast and far.progress == Vector3.ONE)
+  assert(left.corners.visible and not left.corners.taut)
+  # The long Burn description must sit above its lower run. Both passes
+  # share one continuous strand and the same sealed tint as Normality.
+  var source = preview.frame.queen
+  assert(far.corners.lower and far.corners.lower.material == far.corners.strands.material)
+  assert(far.corners.metal.get_shader_parameter("split_body"))
+  for seal in preview.locks:
+    assert(seal.corners.strands.texture == source.strands.texture)
+    assert(seal.corners.metal.shader == source.metal.shader)
+    # The lock stops ticking after impact. Its free ends still have
+    # a shader clock, including the pass behind long descriptions.
+    assert(seal.corners.metal.get_shader_parameter("hand_phase") >= 0.0)
+    assert(seal.corners.border.self_modulate.is_equal_approx(source.border.self_modulate))
+    assert(seal.corners.glow.self_modulate.is_equal_approx(source.glow.self_modulate))
+    assert(not seal.is_processing())
+  preview._input(key_event(KEY_Q))
+  preview._process(.01)
+  assert(preview.bindings.size() == 2 and not preview.frame.queen.visible)
+  assert(preview.frame.stamp.visible and preview.frame.stamp.clasp.get_shader_parameter("soulbound"))
+  assert(left == preview.locks[0] and left.clasp.get_shader_parameter("soulbound"))
+  assert(not left.corners.visible and far.corners.visible)
+  assert(not preview.locks[1].clasp.get_shader_parameter("soulbound"))
+  var stock: Control = preview.bindings[1]
+  preview._input(key_event(KEY_D))
+  preview._process(.12)
+  assert(preview.frame.departed and preview.locks.size() == 5)
+  assert(preview.locks[0].motion == HandLock.Motion.FALLING)
+  assert(not far.corners.strands.visible and not far.corners.lower.visible)
+  assert(far.corners.tint.modulate.a > 0.0 and far.corners.tint.modulate.a < .5)
+  assert(preview.locks[-1].clasp.get_shader_parameter("soulbound"))
+  assert(stock.is_visible_in_tree() and stock.get_parent() == preview.neighbors[0].get_node("%OverlayContainer"))
+  preview._process(1.0)
+  assert(not preview.frame.departed and preview.locks.size() == 4)
+  assert(not preview.frame.queen.visible and preview.locks[0].clasp.get_shader_parameter("soulbound"))
+  preview._input(key_event(KEY_Q))
+  assert(preview.frame.queen.visible and not preview.locks[0].clasp.get_shader_parameter("soulbound"))
+  preview._input(key_event(KEY_S))
+  preview._input(key_event(KEY_X))
+  preview._process(.2)
+  assert(preview.locks[0].motion == HandLock.Motion.SHATTERING)
+  assert(is_equal_approx(preview.locks[0].elapsed, .05))
+  preview._unhandled_key_input(key_event(KEY_R))
+  preview._process(.01)
+  assert(preview.locks.is_empty() and not preview.frame.departed and not preview.slow)
+  preview._input(key_event(KEY_B))
+  preview._process(.17)
+  var before: Vector4 = preview.frame.drive
+  preview._process(.35)
+  assert(preview.frame.drive.y - before.y > 30.0)
+  assert(preview.frame.queen.visible and preview.frame.queen.metal.get_shader_parameter("taut"))
+  preview._input(key_event(KEY_3))
+  preview._process(.5)
+  var caught: Vector4 = preview.frame.drive
+  preview._process(1.3)
+  assert(is_equal_approx(caught.x, preview.frame.drive.x) and is_equal_approx(caught.y, preview.frame.drive.y))
+  assert(preview.locks[2].corners.taut)
+  assert(preview.locks[2].corners.border.self_modulate.is_equal_approx(source.border.self_modulate))
+  preview._input(key_event(KEY_Q))
+  assert(not preview.frame.queen.visible and not preview.locks[0].corners.visible)
+  preview._unhandled_key_input(key_event(KEY_R))
+  preview._input(key_event(KEY_X))
+  preview._process(.6)
+  assert(preview.plays == 3 and preview.locks.size() == 4)
+  preview._process(.31)
+  assert(preview.leaving == preview.Exit.EXHAUST)
+  preview._unhandled_key_input(key_event(KEY_V))
+  preview._process(.01)
+  assert(not preview.frame.visible and not preview.locks[0].visible)
+  preview.free()
+
+func check_normality_hand(preview: CardPreview, scene: PackedScene) -> void:
+  var packed := load("res://Sts2DynamicCards/normality/hand_lock.tscn") as PackedScene
+  var hand := Control.new()
+  preview.add_child(hand)
+  var source := preview.make_card(hand, "normality")
+  source.position = Vector2(315, 307)
+  source.rotation = .12
+  var frame := scene.instantiate()
+  source.get_node("%OverlayContainer").add_child(frame)
+  frame.bind_card("normality", source.get_node("%Portrait"), func(): return 3)
+  frame.set_process(false)
+  frame._process(.07)
+  assert(frame.effect.taut and frame.effect.count == 3 and frame.effect.stamp.visible)
+  frame.normality_bound(true)
+  assert(not frame.effect.queen.visible and frame.effect.stamp.clasp.get_shader_parameter("soulbound"))
+  frame.normality_bound(false)
+  assert(frame.effect.queen.visible and not frame.effect.stamp.clasp.get_shader_parameter("soulbound"))
+  # An early reset or discard must not conjure a second strand or a lock.
+  frame.effect.pose(1.0, 1, .7)
+  frame.effect.pose(1.05, 0, .05)
+  assert(frame.effect.stamp.progress == Vector3.RIGHT)
+  frame.effect.pose(1.5, 1, .7)
+  frame.normality_left(hand, false)
+  var partial := hand.get_child(-1) as HandLock
+  assert(partial.progress == Vector3.RIGHT and not frame.effect.queen.visible)
+  partial._process(.6)
+  frame.normality_returned()
+  frame._process(.07)
+  assert(frame.effect.stamp.progress == Vector3.ONE and frame.effect.queen.visible)
+  var seals: Array[HandLock] = []
+  for i in 3:
+    var view := preview.make_card(hand, "slimed")
+    var portrait := view.get_node("%Portrait") as TextureRect
+    var children := portrait.get_child_count()
+    var seal := packed.instantiate() as HandLock
+    view.get_node("%OverlayContainer").add_child(seal)
+    seals.append(seal)
+    seal.catch_hand(i != 1, i != 0, .02 * i)
+    assert(seal.progress == Vector3.ZERO)
+    seal._process(.045)
+    assert(seal.progress.x > 0.0 and seal.progress.z == 0.0)
+    seal._process(.5)
+    assert(seal.progress == Vector3.ONE and not seal.is_processing())
+    assert(seal.clasp.get_shader_parameter("rim") == (i != 1))
+    assert(seal.clasp.get_shader_parameter("art") == (i != 0))
+    assert(portrait.get_child_count() == children)
+  assert(seals[0].mesh == seals[1].mesh and seals[0].clasp != seals[1].clasp)
+  seals[0].release(false)
+  seals[1].release(true)
+  seals[2].release(false, true)
+  for seal in seals:
+    seal._process(.1)
+  assert(seals[0].motion == HandLock.Motion.FALLING and not seals[0].clasp.get_shader_parameter("shatter"))
+  assert(seals[1].motion == HandLock.Motion.SHATTERING and seals[1].clasp.get_shader_parameter("shatter"))
+  assert(seals[2].motion == HandLock.Motion.RETURNING)
+  assert(seals[2].clasp.get_shader_parameter("catch_amount").z < 1.0)
+  # A departing source can be pooled before the broken halves finish.
+  var start: Transform2D = frame.global_transform
+  frame.normality_left(hand, true)
+  var remains := hand.get_child(-1) as HandLock
+  assert(remains.global_transform.is_equal_approx(start) and not frame.effect.stamp.visible)
+  source.position = Vector2.ZERO
+  frame.normality_returned()
+  frame._process(.06)
+  assert(frame.effect.stamp.visible and remains.global_transform.is_equal_approx(start))
+  frame.detach()
+  source.queue_free()
+  for seal in seals:
+    seal._process(.34)
+  assert(seals[1].is_queued_for_deletion() and seals[2].is_queued_for_deletion())
+  assert(not seals[0].is_queued_for_deletion())
+  seals[0]._process(.2)
+  remains._process(.5)
+  await process_frame
+  await process_frame
+  for seal in seals:
+    assert(not is_instance_valid(seal))
+  assert(not is_instance_valid(remains))
+  hand.free()
 
 func check_regret(preview: CardPreview, scene: PackedScene) -> void:
   assert(Regret.aim_at(Vector2.ZERO).is_zero_approx())

@@ -120,6 +120,19 @@ func soot_returned() -> void:
   if effect is Soot:
     effect.reset()
 
+func normality_bound(bound: bool) -> void:
+  if effect is Normality:
+    effect.set_soulbound(bound)
+
+func normality_left(hand: Node, shatter: bool) -> void:
+  if effect is Normality:
+    effect.leave(hand, shatter)
+
+func normality_returned() -> void:
+  if effect is Normality:
+    effect.departed = false
+    until_sample = 0.0
+
 func exhaust_from_hand(vfx: Node, card: Control = null) -> void:
   if effect is AscendersBane:
     effect.begin_exhaust(vfx)

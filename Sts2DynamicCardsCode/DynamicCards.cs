@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Afflictions;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
@@ -20,7 +21,7 @@ using VoidCard = MegaCrit.Sts2.Core.Models.Cards.Void;
 namespace Sts2DynamicCards;
 
 [ModInitializer(nameof(Initialize))]
-public static class DynamicCards
+public static partial class DynamicCards
 {
   private const string Path = "res://Sts2DynamicCards/frame.tscn";
   private static PackedScene? scene;
@@ -42,11 +43,8 @@ public static class DynamicCards
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
-  // Normality counts this player's plays using the current combat history.
   private static readonly Func<Wither, int> Level =
     AccessTools.MethodDelegate<Func<Wither, int>>(AccessTools.PropertyGetter(typeof(Wither), "FakeUpgradeLevel"));
-  private static readonly Func<Normality, int> Plays =
-    AccessTools.MethodDelegate<Func<Normality, int>>(AccessTools.PropertyGetter(typeof(Normality), "CardsPlayedThisTurn"));
 
   // v0.115.0: Regret.BeforeSideTurnEnd captures the hand before Ethereal
   // and earlier copies leave it. If the private getter changes, use the live hand.
@@ -78,8 +76,6 @@ public static class DynamicCards
   private static int ReadState(CardModel model) => model switch
   {
     Wither w => Level(w),
-    Normality n when n.IsMutable && n.CombatState != null && n.Pile?.Type == PileType.Hand
-      => Math.Min(3, Plays(n)),
     Regret r => RegretCount(r),
     FranticEscape escape => SandpitCount(escape),
     Beckon b when Cues.TryGetValue(b, out var cue) && Time.GetTicksMsec() - cue.Start < 2360
@@ -92,7 +88,11 @@ public static class DynamicCards
   [HarmonyPatch(typeof(NCard), "Reload")]
   private static class ReloadPatch
   {
-    private static void Postfix(NCard __instance) => Refresh(__instance);
+    private static void Postfix(NCard __instance)
+    {
+      Refresh(__instance);
+      if (NPlayerHand.Instance is { } hand) CatchHeldView(hand, __instance);
+    }
   }
 
   internal static string? Kind(CardModel model) => model switch
@@ -130,11 +130,13 @@ public static class DynamicCards
     {
       Soot soot when soot.IsMutable => Callable.From(() =>
         ReferenceEquals(NPlayerHand.Instance?.FocusedHolder?.CardNode, card) && LocalContext.IsMine(soot) ? 1 : 0),
-      Wither or Normality or Regret or Beckon or FranticEscape => Callable.From(() => ReadState(model)),
+      Normality n => Callable.From(() => NormalityCount(n, card)),
+      Wither or Regret or Beckon or FranticEscape => Callable.From(() => ReadState(model)),
       _ => default
     };
     frame.Call("bind_card", kind, card.GetNode<TextureRect>("%Portrait"), sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
+    if (model is Normality { Affliction: Bound }) frame.Call("normality_bound", true);
   }
 
   // WARNING: v0.115.0 NCard.OnFreedToPool only clears the game's own overlay.
@@ -147,6 +149,7 @@ public static class DynamicCards
 
   private static void Detach(NCard card)
   {
+    RemoveLock(card);
     if (!Frames.TryGetValue(card, out var frame)) return;
     Frames.Remove(card);
     if (!GodotObject.IsInstanceValid(frame)) return;
@@ -212,13 +215,21 @@ public static class DynamicCards
   [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand.Add))]
   private static class HandPatch
   {
-    private static void Postfix(NCard card)
+    private static void Postfix(NPlayerHand __instance, NCard card)
     {
-      if (card.IsQueuedForDeletion() || AttachedFrame(card) is not { } frame ||
-          card.Model is not { } model || !LocalContext.IsMine(model)) return;
+      if (card.IsQueuedForDeletion() || card.Model is not { } model || !LocalContext.IsMine(model)) return;
+      // The holder can appear after the pile and history notifications.
+      if (model is Normality)
+        SyncLocks(__instance, model.Owner.PlayerCombatState?.Hand);
+      else
+        CatchHeldView(__instance, card);
+      if (AttachedFrame(card) is not { } frame) return;
 
       switch (model)
       {
+        case Normality:
+          frame.Call("normality_returned");
+          break;
         case Soot:
           frame.Call("soot_returned");
           break;

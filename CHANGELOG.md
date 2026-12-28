@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- **[凡庸（Normality）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/11)**　下方两条链恢复错落飘荡，右下角链环收紧时不再拉长。第三次出牌时，四角链和朱紫色光晕向两侧逐张传开，锁扣合上后链尾仍有余摆。达到上限后抽到凡庸，或再有牌入手，都会补上锁链。回合内弃掉最后一张凡庸时锁链脱落，消耗时锁扣和链节碎开。保留到新回合的牌会自动解锁。与女王的魂缚同时生效时，绿色锁链独占四角，解除凡庸不影响魂缚。[联动动图](workshop/asset/Normality-hand.gif) · [四角链的两种动作](CONTRIBUTING.md#按英文卡牌-id-运行)
 - **交互预览**　运行 `pnpm preview` 即可选牌。回车打开当前牌，空格勾选多张后回车平铺预览。
 - **开发工具**　Windows x64 可用 [`pnpm play`](CONTRIBUTING.md#离线局内测试) 构建并启动独立游戏副本，使用单独的测试存档。
 

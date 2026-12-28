@@ -4,6 +4,7 @@
  * pnpm preview beckon --clean    直接预览一张牌，隐藏操作提示
  * pnpm preview wither --wither=38
  * pnpm preview regret --compare  同屏对比，亦支持 frantic_escape
+ * pnpm preview normality --hand --compare  对比五张手牌的铁索连环和绷紧抽链
  */
 import {spawn} from 'node:child_process';
 import {readdirSync} from 'node:fs';
@@ -89,10 +90,23 @@ export function previewArgs([name, ...args]) {
   if (args[0] === '--') args.shift();
   for (const arg of args) {
     if ((card === 'regret' || card === 'frantic_escape') && arg === '--compare') continue;
+    if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg)) continue;
     if (arg === '--clean' || (card === 'wither' && /^--wither=\d+$/.test(arg))) continue;
     throw new Error(`Unsupported argument "${arg}" for ${card}. Run pnpm preview --help for usage.`);
   }
   return [`res://preview/${card}.tscn`, '--', ...args];
+}
+
+export function previewScenes(args) {
+  const scene = previewArgs(args);
+  if (scene[0] === 'res://preview/normality.tscn') {
+    if (scene.filter(arg => arg === '--compare' || arg.startsWith('--chain=')).length > 1) {
+      throw new Error('Choose --compare or a single --chain=a / --chain=b.');
+    }
+    if (!scene.includes('--compare')) return [scene];
+    return ['a', 'b'].map(style => scene.map(arg => arg === '--compare' ? '--chain=' + style : arg));
+  }
+  return [scene];
 }
 
 async function preview(args) {
@@ -102,16 +116,20 @@ async function preview(args) {
     console.log('Usage: pnpm preview [<card> [--clean]]');
     console.log('pnpm preview    ↑↓ 移动，回车单开，空格勾选多张后回车启动，Esc 取消');
     console.log('Cards:', cards.join(', '));
-    console.log('Examples: pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview regret --compare | pnpm preview frantic_escape --compare');
+    console.log('Examples: pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare');
     return;
   }
-  const scenes = args.length ? [previewArgs(args)] : (await selectCards()).map(id => previewArgs([id]));
+  const scenes = args.length ? previewScenes(args) : (await selectCards()).map(id => previewArgs([id]));
   if (!scenes.length) return;
   const godot = godotPath();
   const pack = gamePack();
+  const start = Date.now();
   for (const [index, scene] of scenes.entries()) {
     const env = {...process.env, STS2_GAME_PCK: pack};
     if (scenes.length > 1) env.STS2_PREVIEW_TILE = `${index}/${scenes.length}`;
+    if (scenes.length > 1 && scene.some(arg => arg.startsWith('--chain='))) {
+      env.STS2_NORMALITY_START_MS = String(start);
+    }
     console.log(`Launching ${scene[0]}`);
     const child = spawn(godot, ['--path', root, ...scene], {cwd: root, stdio: 'inherit', env});
     child.on('error', error => {
