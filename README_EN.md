@@ -8,7 +8,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.6.0](CHANGELOG.md#v060) adds [Soot](workshop/asset/Soot.gif).** When you draw Soot, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Move away and the ash settles. On exhaust, pinholes along the scorched frame meet the fire spreading from the wick. Smoke rises from the last embers.
+**[v0.7.0](CHANGELOG.md#v070) · [Beckon](workshop/asset/Beckon.gif) and [Normality](workshop/asset/Normality-chains.gif)**
+
+Lift Beckon and the water gathers beside its eye. Play your third card with Normality in hand and watch the chains snap shut, one card at a time.
+
+[Watch the trailer on YouTube](https://youtu.be/y16M1RB35yc) · [Bilibili](https://www.bilibili.com/video/BV1yW2jz9Egf/)
 
 ## Installation
 
@@ -41,7 +45,7 @@ Enable both Frame and Artwork to see Soot burn away.
   <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="Four copies of Frantic Escape side by side. The first three show the cost icon at Sandpit 4, 2 and 1. Lifting the fourth reveals the burrow and the sandworm’s limbs." /></a>
 </p>
 <p align="center">
-  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a>
+  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-Showcase.gif" width="640" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a>
 </p>
 <p align="center">
   <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic bubbles over at turn end and shrinks to a single drop when played" /></a><br />
@@ -52,14 +56,13 @@ Enable both Frame and Artwork to see Soot burn away.
 </p>
 <p align="center">
   <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="Normality locks the hand. The chains fall on discard and shatter on exhaust." /></a><br />
-  Normality · Lock, discard and exhaust · [Single-card video](assets/Normality.mp4)
+  Normality · Lock, discard and exhaust · [Slow-motion relay & Bound](workshop/asset/Normality-chains.gif) · [Single-card GIF](workshop/asset/Normality.gif)
 </p>
 <p align="center">
   <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="Ascender's Bane" /></a>
 </p>
 <p align="center">
-  <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="640" alt="Beckon" /></a><br />
-  Beckon · Earlier version　[Updated interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行)
+  <a href="workshop/asset/Beckon.gif"><img src="workshop/asset/Beckon.gif" width="640" alt="Beckon tracks the cursor, fades the border water on lift, closes its eye on play, opens on reveal, draws in wisps and turns gold at turn end" /></a>
 </p>
 <p align="center">
   <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="640" alt="Slimed" /></a>
@@ -80,7 +83,7 @@ Enable both Frame and Artwork to see Soot burn away.
 | [Normality](workshop/asset/Normality-hand.gif) | The corner chains sway independently. Your first two plays each tighten a chain. On the third, the chains and crimson-violet glow spread across your hand. The clasps snap shut while the loose ends keep swaying. Later draws lock too. Discard the last copy and the chains fall away. Exhaust it and the locks shatter. The Queen’s green Bound chains stay in place. Normality unlocks on a new turn. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Regret](assets/Regret-stages.mp4) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
 | [Ascender's Bane](assets/AscendersBane.mp4) | Two wisps drift past each other above the title. At turn end, the card straightens and exhausts in sequence with other Ethereal cards. The wisps curl down the sides, then part as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
-| Beckon | The eye opens as Soul Fysh reveals the card, draws in wisps on entering your hand and tracks your cursor. Soft teal flames follow the frame. Lift the card and the water fades from the top and bottom, leaving two crests beside the eye. Lower it to reverse the fade. Play it and the eye closes as the wisps drift up and fade. At turn end, the eye narrows and opens wide, the wisps quicken and the water along the frame briefly turns gold. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [Beckon](workshop/asset/Beckon.gif) | The eye opens as Soul Fysh reveals the card, draws in wisps on entering your hand and tracks your cursor. Soft teal flames follow the frame. Lift the card and the water fades from the top and bottom, leaving two crests beside the eye. Lower it to reverse the fade. Play it and the eye closes as the wisps drift up and fade. At turn end, the eye narrows and opens wide, the wisps quicken and the water along the frame briefly turns gold. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Slimed](assets/Slimed.mp4) | The strands spring back after a gentle tug and snap after a short pull. The drops keep swaying as you move the card. |
 | [Frantic Escape](assets/FranticEscape.mp4) | Gusts sweep across each card at different times, shifting sand around the frame and uncovering loose stones at the lower corners. The cost icon sinks into sand at 2 on the Sandpit counter. Teeth appear at 1. Lift the card and the worm reaches up as the boot presses into the slope and tumbling stones nearly freeze. Cancel and the worm retreats as the sand starts flowing again. Play the card and the boot kicks sand and stones to the lower right as the burrow closes around the worm’s jaws. [In combat](demo/#frantic-escape) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Void](assets/Void.mp4) | Each Void you draw pulls shards into its vortex and flashes red once. |

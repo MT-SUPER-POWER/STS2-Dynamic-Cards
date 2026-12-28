@@ -1,11 +1,11 @@
 # Changelog
 
-## 未发布
+## v0.7.0
 
-- **[凡庸（Normality）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/11)**　下方两条链恢复错落飘荡，右下角链环收紧时不再拉长。第三次出牌时，四角链和朱紫色光晕向两侧逐张传开，锁扣合上后链尾仍有余摆。达到上限后抽到凡庸，或再有牌入手，都会补上锁链。回合内弃掉最后一张凡庸时锁链脱落，消耗时锁扣和链节碎开。保留到新回合的牌会自动解锁。与女王的魂缚同时生效时，绿色锁链独占四角，解除凡庸不影响魂缚。[联动动图](workshop/asset/Normality-hand.gif) · [四角链的两种动作](CONTRIBUTING.md#按英文卡牌-id-运行)
+- **[凡庸（Normality）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/11)**　下方两条链恢复错落飘荡，右下角链环收紧时不再拉长。第三次出牌时，四角链和朱紫色光晕向两侧逐张传开，锁扣合上后链尾仍有余摆。达到上限后抽到凡庸，或再有牌入手，都会补上锁链。回合内弃掉最后一张凡庸时锁链脱落，消耗时锁扣和链节碎开。保留到新回合的牌会自动解锁。与女王的魂缚同时生效时，绿色锁链独占四角，解除凡庸不影响魂缚。[联动动图](workshop/asset/Normality-hand.gif) · [慢放传锁与魂缚](workshop/asset/Normality-chains.gif) · [单卡动图](workshop/asset/Normality.gif) · [四角链的两种动作](CONTRIBUTING.md#按英文卡牌-id-运行)
 - **交互预览**　运行 `pnpm preview` 即可选牌。回车打开当前牌，空格勾选多张后回车平铺预览。
 - **开发工具**　Windows x64 可用 [`pnpm play`](CONTRIBUTING.md#离线局内测试) 构建并启动独立游戏副本，使用单独的测试存档。
-- **呼唤（Beckon）**　异鱼展示卡牌时睁眼，入手落稳后吸入魂火。魂火改用原版柔边火苗纹理。目光追随鼠标，魂火沿框游动。提牌越高，水光越集中在眼睛两侧，回拖时逐渐复原。打出闭眼时，魂火向上飘散、逐渐淡出。回合末留手时，眼睛微眯后睁亮，魂火沿框加速，水纹短暂泛金。用 `pnpm preview beckon --compare` 并排对比 A2 游魂和当前的 B4 火苗。
+- **呼唤（Beckon）**　异鱼展示卡牌时睁眼，入手落稳后吸入魂火。魂火改用原版柔边火苗纹理。目光追随鼠标，魂火沿框游动。提牌越高，水光越集中在眼睛两侧，回拖时逐渐复原。打出闭眼时，魂火向上飘散、逐渐淡出。回合末留手时，眼睛微眯后睁亮，魂火沿框加速，水纹短暂泛金。用 `pnpm preview beckon --compare` 并排对比 A2 游魂和当前的 B4 火苗。[单卡动图](workshop/asset/Beckon.gif)
 
 ## v0.6.0
 

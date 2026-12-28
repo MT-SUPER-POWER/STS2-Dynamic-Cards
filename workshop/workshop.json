@@ -5,5 +5,5 @@
   "tags": ["Cosmetics", "Cards"],
   "minBranch": "public-beta",
   "maxBranch": "public-beta",
-  "changeNote": "v0.6.0 · 新增煤灰，共支持 12 张原版卡牌。抽到时余烬一闪，展开时灯芯复燃。开启卡框和卡图后，消耗时整张牌会烧穿，留下几缕轻烟。普通弃牌不触发燃烧。\nSoot joins the lineup of 12 cards. The wick glows on draw and catches fire on focus. With both Frame and Artwork enabled, exhausting Soot burns the card away and leaves wisps of smoke. Discarding it does not trigger the burn."
+  "changeNote": "v0.7.0 · 呼唤入手时吸入魂火，提牌时水光向眼睛两侧收拢。凡庸在第三次出牌时逐张锁住手牌，弃掉最后一张凡庸时锁链脱落，消耗时碎开。\nBeckon draws in wisps as it enters your hand. Lift it and the water gathers beside the eye. On your third play, Normality locks your hand one card at a time. Discard the last copy to drop the chains or exhaust it to shatter them."
 }

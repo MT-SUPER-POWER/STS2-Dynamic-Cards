@@ -8,7 +8,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.6.0](CHANGELOG.md#v060) 新增[煤灰](workshop/asset/Soot.gif)**　抽到煤灰时，灯芯短暂泛红，牌边抖落灰屑。展开手牌，灯芯复燃。移开后火熄灰落。消耗时，火从灯芯烧穿卡图，沿卡框的焦痕向内蔓延。纸面烧尽后，余烟随火星升起。
+**[v0.7.0](CHANGELOG.md#v070) · [呼唤](workshop/asset/Beckon.gif)与[凡庸](workshop/asset/Normality-chains.gif)**
+
+提起呼唤，水光会收拢到眼睛两侧。手里有凡庸时，打出第三张牌，锁链就从凡庸开始向两边传开，逐张扣住手牌。
+
+[在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 
 ## 安装
 
@@ -41,7 +45,7 @@
   <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="狂乱逃离四张同屏，前三张对比沙坑计数 4、2、1 时的费用图标，第四张提起后露出沙虫洞口和触肢" /></a>
 </p>
 <p align="center">
-  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-stages.gif" width="640" alt="悔恨三档同屏对比，手牌 1 张时拖拽脚踝，2～3 张时拉扯肩腰，4 张及以上时撕裂立绘" /></a>
+  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-Showcase.gif" width="640" alt="悔恨三档同屏对比，手牌 1 张时拖拽脚踝，2～3 张时拉扯肩腰，4 张及以上时撕裂立绘" /></a>
 </p>
 <p align="center">
   <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="毒素在回合末整牌沸腾，主动打出时收成一滴" /></a><br />
@@ -52,14 +56,13 @@
 </p>
 <p align="center">
   <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="凡庸锁住整手牌，弃掉时锁链脱落，消耗时锁扣裂开" /></a><br />
-  凡庸 · 铁索连环、弃牌与消耗　[单卡录像](assets/Normality.mp4)
+  凡庸 · 铁索连环、弃牌与消耗　[慢放传锁与魂缚](workshop/asset/Normality-chains.gif) · [单卡动图](workshop/asset/Normality.gif)
 </p>
 <p align="center">
   <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="进阶之灾" /></a>
 </p>
 <p align="center">
-  <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="640" alt="呼唤" /></a><br />
-  呼唤 · 旧版录像　[新版交互预览](CONTRIBUTING.md#按英文卡牌-id-运行)
+  <a href="workshop/asset/Beckon.gif"><img src="workshop/asset/Beckon.gif" width="640" alt="呼唤在手牌中追视鼠标，提牌时水光收向眼侧，打出时闭眼散火，回合末睁亮泛金" /></a>
 </p>
 <p align="center">
   <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="640" alt="黏液" /></a>
@@ -80,7 +83,7 @@
 | [凡庸](workshop/asset/Normality-hand.gif) | 四角锁链错落飘荡，前两次出牌各收紧一条。第三次，锁链和朱紫色光晕从凡庸向两边逐张传开。锁扣合上后，底端的链节仍轻轻摇摆。随后入手的牌也会上锁。弃掉最后一张凡庸，锁链松开落下。消耗它，锁扣裂开，链节飞散。女王的绿色魂缚独立保留。新回合凡庸解锁。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [悔恨](assets/Regret-stages.mp4) | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [进阶之灾](assets/AscendersBane.mp4) | 两缕薄云在牌名上方交错流动。回合末，进阶之灾与其他虚无牌依次转正、消耗。薄云沿两侧裹住牌面，随原版灰烟与火星从中央散开。[实战录像](demo/#ascenders-bane) · [四倍慢放](assets/AscendersBane-slow.mp4) |
-| 呼唤 | 异鱼塞牌时睁眼，入手时吸入魂火，目光追随鼠标。青绿色的火苗沿框游动。慢慢提牌，水光从上下边渐淡，留在眼睛两侧。回拖时水光复原。打出时眼睛闭上，魂火向上飘散。回合末仍在手中，眼睛微眯后睁亮，魂火沿框加速，水纹短暂泛金。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [呼唤](workshop/asset/Beckon.gif) | 异鱼塞牌时睁眼，入手时吸入魂火，目光追随鼠标。青绿色的火苗沿框游动。慢慢提牌，水光从上下边渐淡，留在眼睛两侧。回拖时水光复原。打出时眼睛闭上，魂火向上飘散。回合末仍在手中，眼睛微眯后睁亮，魂火沿框加速，水纹短暂泛金。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [狂乱逃离](assets/FranticEscape.mp4) | 每张牌独立起风，沙沿边框时聚时散，底角的碎石交错翻出沙面。沙坑剩 2 时费用图标陷入流沙，剩 1 时沙虫露出牙齿。提牌时触肢从下方探出，靴底压向斜坡，碎石几乎悬停。撤回时触肢缩回，风沙恢复流动。打出时金靴蹬地，沙石斜甩出牌框，洞口随沙虫咬合一起收紧。[实战录像](demo/#frantic-escape) · [交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |
