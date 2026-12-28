@@ -32,6 +32,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
 - **Per card** — Click **Frame** or **Artwork** on a card's row to override the global settings. Clear both to turn off that card's effects. Wither has frame effects only.
 - **Use global** — Check this to remove the override. The **Enable effects** switch preserves your choices.
+- **Diagnostics** — If you hit frame drops or suspected mod conflicts, click **Export Diagnostics** in the lower-left of Card Effects, or run `dc status`, `dc export`, `dc open`, or `dc help` in the built-in console. Reports save to sanitized `data/diagnostics-latest.log`; sampling stays in memory without affecting gameplay, RNG, saves, or networking. See [diagnostics guide](docs/diagnostics.md).
 
 ## Card animations
 

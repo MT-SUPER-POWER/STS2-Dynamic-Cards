@@ -82,6 +82,7 @@ internal partial class CardSettingsScreen : NSubmenu
   private NTickbox master = null!;
   private MegaRichTextLabel labelTemplate = null!;
   private MegaRichTextLabel warning = null!;
+  private MegaRichTextLabel exportStatus = null!;
   private ColorRect highlight = null!;
   private NCard? preview;
   private int selected = -1;
@@ -123,10 +124,13 @@ internal partial class CardSettingsScreen : NSubmenu
     Put(highlight, 601, FirstRow, 918, RowHeight - 3);
     for (int i = -1; i < cards.Length; i++) AddRow(i);
 
+    ActionButton(source, "ExportDiagnostics", 143, T("导出诊断", "Export Diagnostics"), ExportDiagnostics, save: false);
     ActionButton(source, "RestoreDefaults", 665, T("恢复默认", "Restore Defaults"), options.Reset);
     ActionButton(source, "FollowAll", 1120, T("全部跟随全局", "Use Global for All"), options.Overrides.Clear);
     warning = LabelAt(T("设置未保存", "Settings not saved"), 136, 890, 380, true);
     warning.Hide();
+    exportStatus = LabelAt("", 95, 890, 416, true);
+    exportStatus.Hide();
   }
 
   public override void _Ready()
@@ -241,7 +245,7 @@ internal partial class CardSettingsScreen : NSubmenu
     return box;
   }
 
-  private void ActionButton(MarginContainer source, string name, int x, string text, Action action)
+  private void ActionButton(MarginContainer source, string name, int x, string text, Action action, bool save = true)
   {
     var button = (NOpenModdingScreenButton)source.GetNode("ModdingButton").Duplicate((int)DuplicateFlags.Scripts);
     button.UniqueNameInOwner = false;
@@ -250,7 +254,21 @@ internal partial class CardSettingsScreen : NSubmenu
     Put(button, x, FirstRow + (cards.Length + 1) * RowHeight + 10, 320, 64);
     button.MouseFilter = MouseFilterEnum.Stop;
     button.Ready += () => button.GetNode<MegaLabel>("Label").SetTextAutoSize(text);
-    button.Released += _ => { action(); Changed(); };
+    button.Released += _ =>
+    {
+      action();
+      if (save) Changed();
+    };
+  }
+
+  private void ExportDiagnostics()
+  {
+    var ok = Diagnostics.ExportReport(openFolder: true, out _);
+    warning.Hide();
+    exportStatus.Text = ok
+      ? T("已导出诊断报告", "Diagnostics exported")
+      : T("诊断报告导出失败", "Diagnostics export failed");
+    exportStatus.Show();
   }
 
   private void Sync()
@@ -262,7 +280,9 @@ internal partial class CardSettingsScreen : NSubmenu
   private void Changed()
   {
     Sync();
-    warning.Visible = !options.Save();
+    var saved = options.Save();
+    warning.Visible = !saved;
+    if (!saved) exportStatus.Hide();
     if (preview != null) DynamicCards.Refresh(preview);
   }
 

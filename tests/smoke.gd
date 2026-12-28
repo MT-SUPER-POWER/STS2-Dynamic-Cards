@@ -88,9 +88,26 @@ func run() -> void:
   await check_runtime_status(preview, scene)
   await check_status_events(preview, scene)
   await check_bane(preview, scene)
+  var sample_frame = frames.wither
+  var sample_card: Node = sample_frame
+  while sample_card.get_parent() != preview:
+    sample_card = sample_card.get_parent()
+  var sample_home: Vector2 = sample_card.position
+  sample_frame.age = 10.0
+  sample_frame.dragging = false
+  sample_frame.snapped = false
+  sample_card.position = Vector2(200, 200)
+  sample_frame._process(0.016)
+  assert(sample_frame.last_on_screen)
+  sample_card.position = Vector2(0, 5000)
+  sample_frame._process(0.016)
+  assert(not sample_frame.last_on_screen)
+  sample_card.position = sample_home
+  sample_frame._process(0.016)
+  assert(sample_frame.last_on_screen)
   for frame in frames.values():
     frame.detach()
-    assert(not frame.visible)
+    assert(not frame.visible and not frame.last_on_screen)
     frame.queue_free()
   await process_frame
   await process_frame
