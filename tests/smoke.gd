@@ -38,6 +38,7 @@ func run() -> void:
     check_preview(demo, id)
     demo.free()
   check_escape_comparison()
+  check_wither_comparison()
   check_beckon_styles()
   check_normality_preview()
 
@@ -1308,6 +1309,47 @@ func check_regret(preview: CardPreview, scene: PackedScene) -> void:
   await process_frame
   assert(not is_instance_valid(shadow) and not is_instance_valid(burst))
 
+func check_wither_comparison() -> void:
+  var demo = load("res://preview/wither.tscn").instantiate()
+  demo.compare = true
+  root.add_child(demo)
+  demo.set_process(false)
+  demo._process(.1)
+  assert(demo.samples.size() == 3)
+  for i in 3:
+    var sample = demo.samples[i]
+    assert(sample.level == i and sample.frame.level == i and sample.art.stage == i)
+    assert(sample.art.mesh == demo.samples[0].art.mesh)
+    assert(sample.art.ink.get_shader_parameter("artwork") == sample.frame.grip.portraits[i])
+    assert(not sample.art.ink.get_shader_parameter("changing"))
+    if i:
+      assert(sample.art.ink != demo.samples[0].art.ink)
+      assert(sample.card.position.x > demo.samples[i-1].card.position.x)
+  click(demo, Vector2.ZERO, true)
+  assert(demo.automatic)
+  demo._input(key_event(KEY_TAB))
+  demo._process(.05)
+  var move := InputEventMouseMotion.new()
+  move.position = demo.get_global_transform_with_canvas() * demo.samples[1].area.get_center()
+  demo._input(move)
+  click(demo, demo.samples[2].area.get_center(), true)
+  demo._process(1.25)
+  assert(not demo.automatic and demo.slow and is_equal_approx(demo.strike, .4))
+  assert(demo.samples[0].focus == 0.0 and demo.samples[1].focus > .9)
+  for sample in demo.samples:
+    assert(not sample.card.visible and sample.art.get_parent() == demo)
+    assert(is_equal_approx(sample.art.ink.get_shader_parameter("strike"), .4))
+  demo._unhandled_key_input(key_event(KEY_V))
+  demo._process(.1)
+  assert(not demo.samples[0].art.ink.get_shader_parameter("animated"))
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(.1)
+  assert(demo.automatic and not demo.close_up and demo.strike == demo.RESOLVE)
+  for sample in demo.samples:
+    assert(sample.card.visible and sample.art.get_parent() == sample.surface)
+    assert(sample.art.ink.get_shader_parameter("animated"))
+  demo.free()
+
 func check_regret_comparison() -> void:
   var demo = load("res://preview/regret.tscn").instantiate()
   demo.compare = true
@@ -1930,12 +1972,34 @@ func check_preview(preview, id: String) -> void:
       preview._process(0.0)
       assert(preview.frame.surge == 0.0)
     "wither":
+      var art = preview.samples[0].art
+      assert(art.stage == 0 and art.get_parent() == preview.card.get_node("%Portrait"))
+      preview._process(3.6)
+      assert(is_equal_approx(preview.strike, .4))
+      preview._process(1.3)
+      assert(preview.level == 1 and art.stage == 1 and preview.automatic)
+      assert(art.ink.get_shader_parameter("changing"))
+      assert(art.ink.get_shader_parameter("before") == preview.frame.grip.portraits[0])
+      preview._process(preview.INTERVAL)
+      assert(art.stage == 2 and art.ink.get_shader_parameter("before") == preview.frame.grip.portraits[1])
+      preview._process(preview.INTERVAL)
+      assert(art.stage == 0 and not art.ink.get_shader_parameter("changing"))
       preview._input(key_event(KEY_UP))
       preview._process(0.1)
       assert(preview.frame.level == 1 and preview.frame.grip.stage == 1)
       click(preview, preview.card.position, true)
       preview._process(0.1)
       assert(preview.frame.level == 2 and preview.frame.grip.stage == 2)
+      preview.upgrade(36)
+      preview._process(.1)
+      assert(preview.level == 38 and art.stage == 2 and not art.ink.get_shader_parameter("changing"))
+      assert(preview.card.get_node("%DescriptionLabel").get_parsed_text().contains("117"))
+      preview._input(key_event(KEY_ENTER))
+      preview._process(.42)
+      assert(is_equal_approx(art.ink.get_shader_parameter("strike"), .42))
+      preview._input(key_event(KEY_DOWN))
+      preview._process(.01)
+      assert(preview.strike == preview.RESOLVE and preview.level == 37)
     "normality":
       for count in [1, 2, 3, 0]:
         preview._input(key_event(KEY_RIGHT))
@@ -2053,6 +2117,9 @@ func check_preview(preview, id: String) -> void:
     assert(not preview.frame.fragments.visible)
     assert(preview.frame.surface.texture == preview.frame.original)
     assert(preview.frame.surface.material == preview.frame.original_material)
+  if id == "wither":
+    assert(not preview.samples[0].art.visible)
+    assert(preview.card.get_node("%Portrait").texture == preview.portraits[2])
   if id == "toxic":
     assert(not preview.frame.foam.visible)
   if id in ["slimed", "void", "beckon", "burn", "toxic", "dazed", "ascenders_bane", "soot"]:

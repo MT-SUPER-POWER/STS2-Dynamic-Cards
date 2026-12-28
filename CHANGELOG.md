@@ -1,5 +1,9 @@
 # Changelog
 
+## 未发布
+
+- **[凋萎卡图试作](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/21)**　仅限独立预览。五指从轻颤、抽搐到勾爪，强化时从手腕向指尖逐步露骨。运行 `pnpm preview wither --compare` 可同屏查看三档，Tab 放大卡图，回车模拟回合末收紧，Shift + 回车慢放。游戏内仍只有原有卡框动效。
+
 ## v0.7.1
 
 - **无损性能优化与晕眩（Dazed）GPU 化（#16、#17、#18、#19）**：

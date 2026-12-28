@@ -59,6 +59,9 @@ test('each card opens its own scene', () => {
 
 test('scene options follow the Godot user argument separator', () => {
   assert.deepEqual(previewArgs(['wither', '--wither=38']).slice(1), ['--', '--wither=38']);
+  assert.deepEqual(previewScenes(['wither', '--compare', '--clean']),
+    [['res://preview/wither.tscn', '--', '--compare', '--clean']]);
+  assert.throws(() => previewScenes(['wither', '--wither=2', '--compare']), /Choose/);
   assert.deepEqual(previewArgs(['void', '--', '--clean']).slice(1), ['--', '--clean']);
   assert.deepEqual(previewArgs(['regret', '--compare', '--clean']), ['res://preview/regret.tscn', '--', '--compare', '--clean']);
   assert.deepEqual(previewArgs(['normality', '--hand', '--clean']), ['res://preview/normality.tscn', '--', '--hand', '--clean']);

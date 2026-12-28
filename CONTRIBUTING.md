@@ -63,7 +63,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
 | `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 数字 1～4 直达对应沙坑计数，也可按 ↑ ↓ 调整。上拖后左右晃动，观察洞口和触肢。松手打出或按 D 演示挣脱，轻拉、右键或 Esc 撤回。Tab 放大原画，S 切换四分之一速度，空格暂停或继续。 |
-| `pnpm preview wither` | [wither.tscn](preview/wither.tscn) | ↑ ↓ 调整强化等级，或在卡上点左键增加、右键减少。 |
+| `pnpm preview wither` | [wither.tscn](preview/wither.tscn) | ↑ ↓ 或左、右键调整强化等级。Tab 放大卡图，V 对照原画。回车模拟回合末，Shift + 回车慢放。加 `--compare` 三档同屏。 |
 | `pnpm preview normality` | [normality.tscn](preview/normality.tscn) | ← → 调整出牌数，3 重播传锁。Tab 切换五张手牌，B 切换链条动作，Q 切换魂缚。D 弃掉凡庸，X 消耗凡庸，S 切换四分之一速度。 |
 | `pnpm preview regret` | [regret.tscn](preview/regret.tscn) | 鼠标沿卡边移动可牵动黑影。→ 或左键模拟抽牌，← 或右键模拟打出其他牌。滚轮也能调整手牌数（含悔恨，1 至 10 张）。回车演示回合结束，Shift + 回车慢放。 |
 | `pnpm preview ascenders_bane` | [ascenders_bane.tscn](preview/ascenders_bane.tscn) | 移动鼠标观察云海和轻烟的视差。左键点牌或按 ← 重播入手，右键点牌或按 → 模拟虚无消耗。 |
@@ -85,7 +85,9 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。战斗中按原版时机移牌和消耗，只有预览会自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
 - 运行 `pnpm preview regret --compare`，或在 `preview/regret.tscn` 的根节点勾选 Compare 后按 F6，查看 [悔恨三档同屏](assets/Regret-stages.mp4)。三张牌分别模拟 1、3、4 张手牌。点击任一张或按 Shift + 回车同步慢放，回车按正常速度重播。战斗中各自按原版回合末记录的手牌数结算，只有 4 张及以上会撕裂并喷出碎片。
 - 除狂乱逃离外，空格切换自动和手动演示。V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane、Beckon、Frantic Escape 和 Soot 支持 H 在放大尺寸和手牌尺寸之间切换。默认只显示一张卡。
-- `pnpm preview wither --wither=38` 会停在强化 38 次的状态。所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
+- 凋萎的卡图动效只在独立预览中试作。单卡自动演示未强化、+1、+2 和两次蜕变。按 ↑ 可继续强化，+2 之后沿用骨爪立绘。`pnpm preview wither --wither=38` 会停在强化 38 次的状态。
+- 运行 `pnpm preview wither --compare`，或在 `preview/wither.tscn` 的根节点勾选 Compare 后按 F6。点击任意一张同步慢放，回车按正常速度重播。鼠标移入可单独看这张牌的五指张开，Tab 切换三张完整立绘和卡面。
+- 所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在独立预览里用拖动高度模拟出牌。战斗中，黏丝拉到 180 个卡牌局部坐标单位时开始断开，出牌结果仍由游戏决定。虚空预览可手动重播，游戏里每张虚空在抽到时独立触发。直接加入手牌时保持待机。
 
 ## 导出工坊动图

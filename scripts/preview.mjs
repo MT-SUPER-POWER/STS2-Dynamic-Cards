@@ -4,7 +4,7 @@
  * pnpm preview beckon --clean    直接预览一张牌，隐藏操作提示
  * pnpm preview beckon --compare  并排打开 A2 游魂和 B4 火苗
  * pnpm preview wither --wither=38
- * pnpm preview regret --compare  同屏对比，亦支持 frantic_escape
+ * pnpm preview regret --compare  同屏对比，亦支持 frantic_escape 和 wither
  * pnpm preview normality --hand --compare  对比五张手牌的铁索连环和绷紧抽链
  */
 import {spawn} from 'node:child_process';
@@ -89,8 +89,11 @@ export function previewArgs([name, ...args]) {
   const card = name.trim().toLowerCase();
   if (!cards.includes(card)) throw new Error(`Unknown card "${name}". Available cards: ${cards.join(', ')}`);
   if (args[0] === '--') args.shift();
+  if (card === 'wither' && args.includes('--compare') && args.some(arg => arg.startsWith('--wither='))) {
+    throw new Error('Choose --compare or a single --wither=LEVEL.');
+  }
   for (const arg of args) {
-    if ((card === 'regret' || card === 'frantic_escape') && arg === '--compare') continue;
+    if (['regret', 'frantic_escape', 'wither'].includes(card) && arg === '--compare') continue;
     if (card === 'beckon' && ['--compare', '--soul=a2', '--soul=b4'].includes(arg)) continue;
     if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg)) continue;
     if (arg === '--clean' || (card === 'wither' && /^--wither=\d+$/.test(arg))) continue;
@@ -123,7 +126,7 @@ async function preview(args) {
     console.log('Usage: pnpm preview [<card> [--clean]]');
     console.log('pnpm preview    ↑↓ 移动，回车单开，空格勾选多张后回车启动，Esc 取消');
     console.log('Cards:', cards.join(', '));
-    console.log('Examples: pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare');
+    console.log('Examples: pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare');
     return;
   }
   const scenes = args.length ? previewScenes(args) : (await selectCards()).map(id => previewArgs([id]));
