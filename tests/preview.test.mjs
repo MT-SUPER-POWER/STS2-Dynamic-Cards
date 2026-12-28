@@ -66,6 +66,16 @@ test('scene options follow the Godot user argument separator', () => {
     ['res://preview/frantic_escape.tscn', '--', '--compare', '--clean']);
 });
 
+test('Beckon compares the same single-card scene in two windows', () => {
+  assert.deepEqual(previewScenes(['Beckon', '--compare', '--clean']), [
+    ['res://preview/beckon.tscn', '--', '--soul=a2', '--clean'],
+    ['res://preview/beckon.tscn', '--', '--soul=b4', '--clean'],
+  ]);
+  assert.throws(() => previewScenes(['beckon', '--soul=a2', '--compare']), /Choose/);
+  assert.throws(() => previewScenes(['beckon', '--soul=c1']), /Unsupported/);
+  assert.throws(() => previewScenes(['void', '--soul=b4']), /Unsupported/);
+});
+
 test('compare Normality chain motion on the same simulated hand', () => {
   assert.deepEqual(previewScenes(['normality', '--hand', '--compare']), [
     ['res://preview/normality.tscn', '--', '--hand', '--chain=a'],

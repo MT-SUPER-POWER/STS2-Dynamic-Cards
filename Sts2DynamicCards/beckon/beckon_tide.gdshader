@@ -7,9 +7,10 @@ uniform sampler2D mist : repeat_enable, filter_linear;
 uniform float phase;
 uniform float heartbeat;
 uniform float pull;
-uniform float flare;
+uniform float hand_lift;
+uniform float warmth;
 uniform float released;
-uniform float undertow;
+uniform float wave = -1.;
 varying vec4 shade;
 void vertex() {
   shade = COLOR;
@@ -36,14 +37,19 @@ void fragment() {
   float phi = 0.5 + 0.46 * sin(angle * 3. + phase * 1.45);
   vec2 uv = vec2(radial * 0.00140 - phase * 0.147 + pull * 0.14, phi);
   float echo = texture(waves, uv).r;
-  float wave = smoothstep(0.04, 0.61, echo);
+  float swell_wave = mix(smoothstep(0.04, 0.61, echo), 0.24, warmth);
   // Two opposing currents break up the silhouette and expose the original frame.
   vec2 flow = p * vec2(0.0036,0.0042) + vec2(-0.065,0.27)*phase;
   float current = texture(mist, flow).r;
   float curl = texture(mist, flow * 1.86 + vec2(0.1, -0.32)*phase + current * 0.225).r;
   float foam = texture(tide, p / 205. + vec2(current * 0.18, phase * 0.085)).r;
   float current_d = d + (current - 0.46)*15.0 + (curl - 0.53)*7. + sin(phase * 3. + angle * 7.)*2.;
-  float swell = (7.5 + current * 8. + 3. * heartbeat + 4. * wave);
+  float swell = (7.5 + current * 8. + 3. * heartbeat + 4. * swell_wave);
+  // As the card rises the water recedes toward two short crests at eye level.
+  // Keep the same moving water underneath so lowering the card reverses it.
+  float side_y = abs(delta.y - 8. + (curl - 0.5) * 12.);
+  float side = 1. - smoothstep(12., mix(150., 94., hand_lift), side_y);
+  swell *= 1. + hand_lift * (0.52 * side - 0.24);
   float band = abs(current_d - 3.*pull) / swell;
   float body = 1. - smoothstep(0.65,1.13,band);
   float edge = 1. - smoothstep(0.04,0.19, abs(band - 0.87));
@@ -52,24 +58,28 @@ void fragment() {
   vec3 dark = vec3(0.015, 0.071, 0.095);
   vec3 green = vec3(0.042, 0.297, 0.304);
   vec3 aqua = vec3(0.16, 0.69, 0.64);
-  vec3 gold = vec3(1.0, 0.58, 0.12);
   vec3 color = mix(dark, green, luster * 0.89);
   color = mix(color,aqua, (0.34 + 0.15 * heartbeat) * smoothstep(0.28, 0.72, foam));
   color *= 1. - edge * 0.53;
   color += vec3(0.25,0.82,0.83) * glint * (0.53 + 0.34 * heartbeat);
-  float ripple = (1. - smoothstep(0., 30., abs(current_d))) * wave;
-  color += mix(vec3(0.39,0.97,0.90),gold,pull) * ripple * (0.36 + heartbeat);
+  float ripple = (1. - smoothstep(0., 30., abs(current_d))) * swell_wave;
+  color += vec3(0.39,0.97,0.90) * ripple * (0.36 + heartbeat + 0.67 * pull);
+  color += vec3(0.20,0.76,0.70) * (1. - smoothstep(14., 122., abs(delta.y))) * 0.52 * pull;
+  color += vec3(0.10,0.40,0.35) * side * hand_lift * body;
   float haze = 1.0 - smoothstep(0.09, 1.65, band);
   float a = max(max(body * 0.91, edge), max(haze * 0.59, ripple * 0.92));
-  // A warm answering wave travels back along the rim only when life is lost.
-  float backwash = exp(-0.00097 * pow(abs(dist - undertow * 365.),2.0));
-  float heated = clamp(0.24 * pull + flare * 0.35 + backwash * 0.86, 0., 1.);
-  color = mix(color, mix(vec3(0.44,0.06,0.02), gold, luster) + glint * 0.6 + ripple * 0.57, heated);
-  // The first crest escapes the silhouette, then fades into the water.
-  float echo_out = smoothstep(10.,20.,d) * wave * heartbeat;
-  color += mix(vec3(0.19,0.8,0.75), gold, heated) * echo_out;
+  // Only the initial reveal has a moving crest.
+  float backwash = wave >= 0. ? exp(-0.00086 * pow(abs(dist - wave * 365.),2.0)) : 0.;
+  color += vec3(0.15,0.81,0.77) * backwash;
+  float echo_out = smoothstep(10.,20.,d) * (swell_wave * heartbeat + backwash);
+  color += vec3(0.19,0.8,0.75) * echo_out;
   a = max(a, echo_out * 0.42);
+  // Tint the existing water highlights together without adding a light layer.
+  float value = dot(color, vec3(0.07, 0.70, 0.23));
+  vec3 amber = mix(vec3(0.08,0.05,0.02), vec3(1.0,0.76,0.30), smoothstep(0.03,0.75,value));
+  color = mix(color, amber, 0.86 * warmth);
   a *= deep * outside;
+  a *= 1. - hand_lift * (0.84 - 0.74 * side);
   a *= 1. - 0.94 * released;
   COLOR = vec4(color, a) * shade;
 }

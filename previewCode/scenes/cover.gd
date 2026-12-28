@@ -122,7 +122,7 @@ func place(stage: Control, id: String, x: int, y: int, angle: float, zoom: float
       frame.effect.pose(1.2, 3, 1.0)
     "beckon":
       portrait.position.x += 12
-      frame.effect.pose(0.06, Vector2.ZERO, false, false, 1.0, true)
+      frame.effect.pose(0.06, Vector2.ZERO, true)
     "slimed":
       frame.effect.pose(1.2, 0.0, Vector2.ZERO, card.rotation, -1.0, false, true)
     "void":

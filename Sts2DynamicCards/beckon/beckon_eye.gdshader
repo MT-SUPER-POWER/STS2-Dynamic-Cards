@@ -1,7 +1,10 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform vec2 gaze;
+uniform vec2 shift;
+uniform float attention;
+uniform float glimmer;
+uniform float wave = -1.;
 uniform float blink;
 uniform float heartbeat;
 uniform float phase;
@@ -28,12 +31,20 @@ void fragment() {
   vec2 size = vec2(1000.,760.);
   vec2 pos = UV * size;
   vec2 center = vec2(478.,323.);
-  vec2 shift = gaze * vec2(55.,26.);
   vec2 ray = pos - center - shift;
   float pupil = length(ray / vec2(244.,139.));
-  float lens = 1. - smoothstep(0.26, 1.11, pupil);
-  float contract = 0.08 * sin(phase * 3.6) + heartbeat * 0.12 + flare * 0.53;
-  vec2 iris_uv = (pos - shift * lens + ray * lens * contract) / size;
+  // Interpolate along straight spokes from the moving pupil to a fixed
+  // ellipse. A falloff centred on the moving pupil bends the painted rays.
+  vec2 radius = vec2(264., 154.);
+  vec2 s = shift / radius;
+  vec2 q = ray / radius;
+  float a = 1. - dot(s, s);
+  float b = dot(q, s);
+  float t = min(1., (b + sqrt(b*b + a*dot(q,q))) / a);
+  vec2 spoke = ray + shift * t;
+  // Confine dilation to the black star, leaving the surrounding iris still.
+  float contract = 0.025 * sin(phase * 3.6) + heartbeat * 0.045 + flare * 0.19 + attention * 0.075 - glimmer * 0.08;
+  vec2 iris_uv = (center + spoke * (1. + contract * (1. - smoothstep(0.12, 0.53, t)))) / size;
   // The original large portrait has no mipmaps. Filter the moving slivers
   // around the star so a look across the hand does not cause them to sparkle.
   vec2 dx = dFdx(iris_uv) * 0.25;
@@ -41,12 +52,18 @@ void fragment() {
   vec3 pigment = texture(TEXTURE, iris_uv).rgb * 0.28;
   pigment += 0.18 * (texture(TEXTURE, iris_uv - dx - dy).rgb + texture(TEXTURE, iris_uv - dx + dy).rgb
     + texture(TEXTURE, iris_uv + dx - dy).rgb + texture(TEXTURE, iris_uv + dx + dy).rgb);
-  float glint = exp(-pow(abs(ray.x * 0.002 - ray.y * 0.004 - 0.95 * sin(phase * 1.7)), 2.) * 92.);
+  vec2 reflection = ray - shift * 0.48;
+  float glint = exp(-pow(abs(reflection.x * 0.002 - reflection.y * 0.004 - 0.95 * sin(phase * 1.7)), 2.) * 92.);
   float outside = 1. - smoothstep(0.68,1.28, pupil);
   pigment += vec3(0.13,0.24,0.19) * glint * outside * 0.64;
-  float fire = (0.19 * heartbeat + flare * 0.86) * exp(-2.55 * pupil * pupil);
+  float fire = (0.19 * heartbeat + flare * 0.86 + attention * 0.19) * exp(-2.55 * pupil * pupil);
   pigment += vec3(1.,0.62,0.14) * fire * smoothstep(0., 0.5, pigment.r);
   pigment += vec3(1.,0.43,0.06) * flare * exp(-20. * pupil);
+  pigment += vec3(0.08,0.64,0.70) * glimmer * exp(-3.6 * pupil * pupil) * smoothstep(0.,0.26,pupil);
+  if (wave >= 0. && wave < 0.5) {
+    float crest = (length(pos - center) * 0.25 - wave * 365.) / 14.;
+    pigment += mix(vec3(0.19,0.7,0.65),vec3(1.,0.56,0.12),flare) * exp(-crest * crest) * outside;
+  }
   pigment *= mix(vec3(1.), vec3(0.53,0.86,0.90), released);
 
   vec2 bounds = lid_edges(pos.x);

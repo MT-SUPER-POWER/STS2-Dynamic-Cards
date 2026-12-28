@@ -12,6 +12,7 @@ const Burn := preload("res://Sts2DynamicCardsCode/burn/burn_frame.gd")
 const Toxic := preload("res://Sts2DynamicCardsCode/toxic/toxic_frame.gd")
 const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
+const Beckon := preload("res://Sts2DynamicCardsCode/beckon/beckon_frame.gd")
 const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
 const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
@@ -37,6 +38,7 @@ func run() -> void:
     check_preview(demo, id)
     demo.free()
   check_escape_comparison()
+  check_beckon_styles()
   check_normality_preview()
 
   # Test the exported frame separately from the standalone previews.
@@ -62,7 +64,7 @@ func run() -> void:
     frame.bind_card(id, portrait, func(): return states[id])
     frame.set_process(false)
     frames[id] = frame
-  for turn in [[0,0,0], [1,1,1], [2,2,0], [38,3,2], [38,0,0], [0,0,0]]:
+  for turn in [[0,0,0], [1,1,1], [2,2,0], [38,3,1], [38,0,0], [0,0,0]]:
     states.wither = turn[0]
     states.normality = turn[1]
     states.beckon = turn[2]
@@ -78,12 +80,10 @@ func run() -> void:
     if stage > 0:
       assert(grip.uv_sets[stage] != grip.uv_sets[stage - 1])
     assert(frames.normality.effect.count == turn[1])
-    assert(frames.beckon.state == turn[2])
+    assert(frames.beckon.effect.hovering == (turn[2] == 1))
     assert(frames.beckon.surface.material == frames.beckon.effect.eye)
-    if turn[2] == 1:
-      assert(frames.beckon.effect.release > 0)
-    if turn[2] == 2:
-      assert(frames.beckon.effect.draw_in > 0)
+    assert(frames.beckon.effect.action == Beckon.Action.WATCH)
+  check_beckon(frames.beckon)
   var eye = frames.beckon.surface
   await check_runtime_status(preview, scene)
   await check_status_events(preview, scene)
@@ -104,6 +104,150 @@ func run() -> void:
   passed = true
   print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, soot, independent copies, pool cleanup and single-card previews" % CARDS.size())
   quit()
+
+func check_beckon_styles() -> void:
+  var paths := {"a2": "vfx_heal_osty/spirit_asset.png", "b4": "fire/flame_paricle_tex.png"}
+  for style in paths:
+    var demo = load("res://preview/beckon.tscn").instantiate()
+    demo.style = style
+    root.add_child(demo)
+    demo.set_process(false)
+    assert(demo.frame.sprite.resource_path.ends_with(paths[style]))
+    assert(demo.get_window().title.contains(style.to_upper()))
+    assert(demo.find_children("OverlayContainer", "", true, false).size() == 1)
+    demo.sync_demo(3.0, 0.0)
+    demo._process(0.0)
+    assert(demo.action == Beckon.Action.WATCH)
+    check_beckon_rim(demo.frame)
+    demo.sync_demo(5.02, 0.0)
+    demo._process(0.0)
+    assert(demo.frame.drift_out > 0.4 and demo.frame.presence > 0.5)
+    var positions: PackedVector2Array = demo.frame._head_positions.duplicate()
+    demo.frame.drift_out = 0.0
+    for i in positions.size():
+      var origin: Vector2 = demo.frame._soul_pos(i)
+      if origin.y < 140.0:
+        assert(positions[i].y < origin.y)
+      if absf(origin.x) > 130.0:
+        assert(absf(positions[i].x) > absf(origin.x))
+    demo._process(0.45)
+    assert(demo.frame.presence == 0.0)
+    demo.free()
+
+func check_beckon_rim(fx) -> void:
+  for head in fx._head_positions:
+    assert(absf(head.x) > 120.0 or absf(head.y) > 170.0)
+
+func check_beckon(frame) -> void:
+  var fx = frame.effect
+  assert(fx.sprite.resource_path == "res://images/vfx/fire/flame_paricle_tex.png")
+  frame.beckon_revealed()
+  frame._process(0.09)
+  assert(fx.aperture < 0.05 and fx.wave > 0.0 and fx.flare == 0.0)
+  frame._process(0.48)
+  assert(fx.aperture == 1.0 and fx.action == Beckon.Action.WATCH)
+  frame.card_drawn()
+  frame._process(Beckon.SETTLE_TIME)
+  assert(fx.inhale_age == 0.0 and fx.draw_in == 0.0)
+  frame._process(0.56)
+  assert(fx.draw_in > 0.9 and fx.focus.is_zero_approx() and fx.flare == 0.0)
+  assert(fx._head_positions[0].distance_to(fx.pupil) < 12.0)
+  frame._process(0.1)
+  assert(fx.glimmer > 0.95 and fx.tide.get_shader_parameter("warmth") == 0.0)
+  frame._process(0.4)
+  assert(fx.presence == 1.0 and fx.draw_in == 0.0 and fx.inhale_age < 0)
+  for head in fx._head_positions:
+    assert(head.distance_to(fx.pupil) > 65.0)
+  frame.status_triggered()
+  frame._process(0.09)
+  assert(fx.warmth > 0.0 and fx.warmth < 1.0 and fx.flare == 0.0)
+  frame._process(0.11)
+  assert(fx.action == Beckon.Action.LIFT and fx.focus.is_zero_approx() and fx.wave < 0.0)
+  var before_strike: float = fx.rim_offset
+  assert(fx.warmth == 1.0 and fx.aperture < 0.75)
+  frame.beckon_strike()
+  assert(fx.flare == Beckon.EYE_ACCENT and fx.aperture == 1.0 and fx.wave < 0.0)
+  frame._process(0.01)
+  assert(fx.rim_offset > before_strike and fx.draw_in == 0.0)
+  assert(fx.tide.get_shader_parameter("warmth") == 1.0)
+  for tick in 16:
+    frame._process(1.0 / 30.0)
+    assert(fx.eye.get_shader_parameter("wave") < 0.0 and fx.tide.get_shader_parameter("wave") < 0.0)
+    assert(fx.drift_out == 0.0 and fx.glimmer == 0.0)
+    check_beckon_rim(fx)
+  assert(fx.action == Beckon.Action.WATCH and fx.flare == 0.0 and fx.warmth == 0.0)
+  var settled: float = fx.rim_offset
+  frame._process(0.1)
+  assert(fx.rim_offset == settled)
+  # Direct addition, immediate play, then the same view returning to hand.
+  frame.card_drawn()
+  frame._process(0.3)
+  frame.beckon_played()
+  frame._process(Beckon.PLAY_TIME)
+  assert(fx.aperture == 0.0 and fx.release == 1.0 and fx.inhale_age < 0)
+  frame.card_drawn()
+  frame._process(0.47)
+  assert(fx.release == 0.0 and fx.draw_in > 0.0 and fx.aperture == 1.0)
+  var rest: Vector2 = frame.position
+  frame.begin_drag()
+  frame._process(0.1)
+  assert(fx.tide.get_shader_parameter("hand_lift") == 0.0)
+  frame.position.y -= frame.get_viewport_rect().size.y * 0.08
+  frame._process(0.2)
+  var halfway: float = fx.tide.get_shader_parameter("hand_lift")
+  assert(absf(halfway - 0.5) < 0.01)
+  frame._process(0.4)
+  assert(is_equal_approx(fx.tide.get_shader_parameter("hand_lift"), halfway))
+  frame.position = rest
+  frame.position.y -= frame.get_viewport_rect().size.y * 0.22
+  frame._process(0.42)
+  assert(fx.action == Beckon.Action.WATCH and fx.grip == 1.0)
+  assert(fx.tide.get_shader_parameter("hand_lift") == 1.0)
+  assert(fx.aperture < 0.6 and fx.release == 0.0)
+  check_beckon_rim(fx)
+  frame.position.y = rest.y - frame.get_viewport_rect().size.y * 0.08
+  frame._process(0.2)
+  assert(is_equal_approx(fx.tide.get_shader_parameter("hand_lift"), halfway))
+  frame.finish_play(false)
+  frame.position = rest
+  frame._process(0.46)
+  assert(fx.grip == 0.0 and fx.release == 0.0)
+  assert(fx.tide.get_shader_parameter("hand_lift") == 0.0)
+  # Hovering during entry still returns every wisp to the rim.
+  var original_sample: Callable = frame.read_state
+  frame.read_state = func(): return 1
+  frame.card_drawn()
+  for tick in 38:
+    frame._process(1.0 / 30.0)
+  assert(fx.action == Beckon.Action.WATCH and fx.hovering)
+  assert(fx.tide.get_shader_parameter("hand_lift") == 0.0)
+  check_beckon_rim(fx)
+  frame.read_state = original_sample
+  frame._process(0.45)
+  check_beckon_rim(fx)
+  for travel in [0.25, 0.10, 0.01]:
+    frame.begin_drag()
+    frame.position.y -= frame.get_viewport_rect().size.y * 0.08
+    frame._process(0.2)
+    frame.finish_play(true)
+    frame.beckon_played(travel)
+    assert(is_equal_approx(fx.tide.get_shader_parameter("hand_lift"), halfway))
+    if travel == 0.01:
+      assert(fx.aperture == 0.0)
+    frame._process(travel)
+    assert(fx.aperture == 0 and fx.release >= 0.4)
+    assert(is_equal_approx(fx.tide.get_shader_parameter("hand_lift"), halfway))
+    frame.position = rest
+    frame.card_drawn()
+    frame._process(Beckon.DRAW_TIME)
+    assert(fx.tide.get_shader_parameter("hand_lift") == 0.0)
+    frame.status_triggered(travel)
+    frame._process(travel)
+    assert(fx.aperture < 0.7)
+    frame.beckon_strike(travel)
+    frame._process(maxf(0.05, travel))
+    assert(fx.wave < 0.0 and fx.warmth > 0.0 and fx.aperture == 1.0)
+    frame._process(0.5)
 
 func check_soot(preview: CardPreview, scene: PackedScene) -> void:
   var a := preview.make_card(preview, "soot")
@@ -677,6 +821,21 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
+      if id == "beckon":
+        layer.card_drawn()
+        layer._process(0.88)
+        if frame_only:
+          for head in layer.effect._head_positions:
+            assert(absf(head.x) > 125.0)
+          assert(layer.effect.tide.get_shader_parameter("pull") > 0.95)
+        else:
+          assert(layer.surface.material.get_shader_parameter("glimmer") > 0.8)
+        # Instant mode may skip the anticipation entirely.
+        layer.beckon_strike()
+        if frame_only:
+          assert(layer.effect.tide.get_shader_parameter("warmth") == 1.0)
+        else:
+          assert(is_equal_approx(layer.surface.material.get_shader_parameter("flare"), Beckon.EYE_ACCENT))
       if id == "soot":
         layer.card_drawn()
         layer._process(.3)
@@ -1756,12 +1915,57 @@ func check_preview(preview, id: String) -> void:
       preview._process(.16)
       assert(not preview.frame.shadows.visible and not preview.frame.fragments.visible)
     "beckon":
+      assert(preview.frame.get_script() == Beckon)
+      assert(preview.frame.sprite.resource_path == "res://images/vfx/fire/flame_paricle_tex.png")
+      assert(preview.action == Beckon.Action.REVEAL)
+      preview._process(1.2)
+      assert(preview.action == Beckon.Action.DRAW)
+      preview._process(Beckon.DRAW_TIME)
+      assert(preview.action == Beckon.Action.WATCH)
+      preview._process(3.7)
+      assert(preview.action == Beckon.Action.LIFT)
+      preview._input(key_event(KEY_D))
+      preview._input(key_event(KEY_S))
+      preview._process(3.2)
+      assert(preview.slow and preview.frame.draw_in > 0.95)
+      preview._input(key_event(KEY_S))
+      preview._process(0.5)
+      assert(preview.frame.action == Beckon.Action.WATCH)
+      drag(preview, Vector2(20,20), 0.4)
+      assert(preview.frame.focus.x < -0.65)
+      drag(preview, Vector2(1900,20), 0.4)
+      assert(preview.frame.focus.x > 0.65)
+      var shift: Vector2 = preview.frame.eye.get_shader_parameter("shift")
+      assert(absf(shift.x) <= 48.0 and absf(shift.y) <= 25.0)
+      assert(shift.is_equal_approx((preview.frame.pupil - Beckon.EYE) * 4.0))
+      var right: float = preview.frame.focus.x
+      preview._process(2.05)
+      assert(preview.frame.focus.x < right - 0.2)
+      preview._process(0.6)
+      assert(absf(preview.frame.focus.x - right) < 0.05)
+      drag(preview, preview.card.position + Beckon.EYE * preview.card.scale, 0.07)
+      assert(preview.frame.hovering and preview.frame.eye.get_shader_parameter("attention") > 1.0)
+      preview._process(0.45)
+      check_beckon_rim(preview.frame)
       click(preview, preview.card.position, true)
+      drag(preview, preview.card.position - Vector2(0, preview.size.y * 0.22), 0.3)
+      assert(preview.holding and preview.frame.grip == 1.0)
+      check_beckon_rim(preview.frame)
+      click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
+      preview._process(0.21)
+      assert(not preview.holding and preview.frame.release == 0.0 and preview.frame.grip == 0.0)
+      assert(preview.speed == 1)
+      preview._input(key_event(KEY_F))
+      assert(preview.speed == 2)
+      click(preview, preview.card.position, true)
+      click(preview, preview.card.position, false)
       preview._process(0.22)
       assert(preview.frame.release > 0)
       click(preview, preview.card.position, true, MOUSE_BUTTON_RIGHT)
-      preview._process(0.22)
-      assert(preview.frame.draw_in > 0)
+      preview._process(0.26)
+      preview._process(0.04)
+      assert(preview.frame.flare == Beckon.EYE_ACCENT and preview.frame.draw_in == 0.0)
+      assert(preview.frame.wave < 0.0 and preview.frame.warmth == 1.0)
   assert(not preview.automatic)
   preview._unhandled_key_input(key_event(KEY_H))
   preview._unhandled_key_input(key_event(KEY_V))

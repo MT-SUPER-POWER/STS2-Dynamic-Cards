@@ -24,6 +24,7 @@ var until_sample := 0.0
 var gaze := Vector2.ZERO
 var dragging := false
 var snapped := false
+var drag_start_y := 0.0
 
 func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame := true, show_art := true) -> void:
   read_state = sample
@@ -77,13 +78,20 @@ func detach() -> void:
     surface.queue_free()
 
 func card_drawn() -> void:
-  if effect is VoidFrame:
+  if effect is Beckon:
+    dragging = false
+    effect.start(Beckon.Action.DRAW)
+  elif effect is VoidFrame:
     age = 0.0
   elif effect is Soot:
     age = 0.0
     effect.drawn()
 
-func status_triggered() -> void:
+func status_triggered(travel := 0.25) -> void:
+  if effect is Beckon:
+    effect.start(Beckon.Action.LIFT, travel)
+    effect.pose(clock, effect.gaze, true)
+    return
   if effect is Regret:
     age = 0.0
     # A draw can land after the last periodic sample, just before turn end.
@@ -95,6 +103,22 @@ func status_triggered() -> void:
     # boiling clusters on that same frame, even in instant mode.
     if effect is Toxic:
       effect.present(clock, 0.0, 0.0, -1.0, true)
+
+func beckon_revealed() -> void:
+  if effect is Beckon:
+    effect.start(Beckon.Action.REVEAL)
+
+func beckon_played(travel := 0.25) -> void:
+  if effect is Beckon:
+    dragging = false
+    effect.start(Beckon.Action.PLAY, travel)
+    effect.pose(clock, effect.gaze, true)
+
+func beckon_strike(travel := 0.25) -> void:
+  if effect is Beckon:
+    effect.start(Beckon.Action.STRIKE, travel)
+    # The damage callback may arrive after this frame's _process in fast mode.
+    effect.pose(clock, effect.gaze, true)
 
 func regret_strike() -> void:
   if effect is Regret:
@@ -146,6 +170,11 @@ func exhaust_status(card: Control = null, vfx: Control = null, shortened := fals
     effect.ignite(card,vfx,false,shortened)
 
 func begin_drag() -> void:
+  if effect is Beckon:
+    dragging = true
+    drag_start_y = get_global_transform_with_canvas().origin.y
+    effect.pull(0.0)
+    return
   if not (effect is Slimed or effect is Escape) or is_zero_approx(global_transform.determinant()):
     return
   dragging = true
@@ -153,6 +182,10 @@ func begin_drag() -> void:
   effect.begin_drag()
 
 func finish_play(played: bool) -> void:
+  if effect is Beckon and not is_queued_for_deletion():
+    dragging = false
+    effect.pull(-1.0)
+    return
   if effect is Escape and not is_queued_for_deletion():
     effect.release(played)
     dragging = false
@@ -198,6 +231,13 @@ func _process(delta: float) -> void:
   if effect is Soot:
     effect.present(clock, delta, read_state.is_valid() and read_state.call() == 1, true)
     return
+  if effect is Beckon:
+    if dragging:
+      var rise := drag_start_y - get_global_transform_with_canvas().origin.y
+      effect.pull(clampf(rise / (get_viewport_rect().size.y * 0.16), 0.0, 1.0))
+    effect.present(clock, delta, get_viewport().get_mouse_position(),
+      read_state.is_valid() and read_state.call() == 1, true)
+    return
   if effect is StatusFrame:
     effect.pose(clock, age, true)
     return
@@ -212,7 +252,7 @@ func _process(delta: float) -> void:
   if until_sample <= 0.0:
     var value: int = read_state.call()
     if value != state:
-      if state >= 0 or effect is Beckon:
+      if state >= 0:
         age = 0.0
       state = value
     until_sample = 0.05
@@ -223,9 +263,5 @@ func _process(delta: float) -> void:
     if not is_zero_approx(global_transform.determinant()):
       aim = Regret.aim_at(get_local_mouse_position())
     effect.pose(clock, delta, state, aim, true)
-  elif effect is Beckon:
-    var aim := ((get_local_mouse_position() - Beckon.EYE) / 123.0).limit_length()
-    gaze = gaze.lerp(aim, 1.0 - exp(-delta * 10.5))
-    effect.pose(clock, gaze, state == 1, state == 2, age, true)
   else:
     effect.pose(clock, state, age)

@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Settings;
@@ -26,8 +27,6 @@ public static partial class DynamicCards
   private const string Path = "res://Sts2DynamicCards/frame.tscn";
   private static PackedScene? scene;
   private static readonly ConditionalWeakTable<NCard, Node2D> Frames = new();
-  private static readonly ConditionalWeakTable<Beckon, Cue> Cues = new();
-  private sealed record Cue(int Action, ulong Start);
 
   public static void Initialize()
   {
@@ -78,8 +77,6 @@ public static partial class DynamicCards
     Wither w => Level(w),
     Regret r => RegretCount(r),
     FranticEscape escape => SandpitCount(escape),
-    Beckon b when Cues.TryGetValue(b, out var cue) && Time.GetTicksMsec() - cue.Start < 2360
-      => cue.Action,
     _ => 0
   };
 
@@ -128,15 +125,27 @@ public static partial class DynamicCards
     // Recheck the holder on layout changes. No input hooks or hit testing.
     var sample = model switch
     {
-      Soot soot when soot.IsMutable => Callable.From(() =>
-        ReferenceEquals(NPlayerHand.Instance?.FocusedHolder?.CardNode, card) && LocalContext.IsMine(soot) ? 1 : 0),
+      Soot or Beckon when model.IsMutable => Callable.From(() =>
+        ReferenceEquals(NPlayerHand.Instance?.FocusedHolder?.CardNode, card) && LocalContext.IsMine(model) ? 1 : 0),
       Normality n => Callable.From(() => NormalityCount(n, card)),
-      Wither or Regret or Beckon or FranticEscape => Callable.From(() => ReadState(model)),
+      Wither or Regret or FranticEscape => Callable.From(() => ReadState(model)),
       _ => default
     };
     frame.Call("bind_card", kind, card.GetNode<TextureRect>("%Portrait"), sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
     if (model is Normality { Affliction: Bound }) frame.Call("normality_bound", true);
+    // v0.115.0: CardCmd.PreviewInternal parents pile previews directly to
+    // these containers. A pooled NCard may reload before it is parented.
+    // Check once after insertion. Never infer a reveal from the pile alone.
+    if (model is Beckon { IsMutable: true } && model.Pile?.Type is PileType.Draw or PileType.Discard)
+      Callable.From(() =>
+      {
+        if (!GodotObject.IsInstanceValid(card) || AttachedFrame(card) != frame ||
+            NCombatRoom.Instance?.Ui is not { } ui || !LocalContext.IsMine(model)) return;
+        var parent = card.GetParent();
+        if (parent == ui.CardPreviewContainer || parent == ui.MessyCardPreviewContainer)
+          frame.Call("beckon_revealed");
+      }).CallDeferred();
   }
 
   // WARNING: v0.115.0 NCard.OnFreedToPool only clears the game's own overlay.
@@ -163,14 +172,15 @@ public static partial class DynamicCards
 
   // v0.115.0: both mouse and controller plays enter NCardPlay._Ready after
   // BeginDrag. Finished(bool) reports acceptance even if the holder has lost
-  // its card to the play queue. Recheck this order and signal on updates.
+  // its card to the play queue. Beckon tracks the lift to fade the rim
+  // until cancellation or play. Recheck this order and signal on updates.
   [HarmonyPatch(typeof(NCardPlay), nameof(NCardPlay._Ready))]
   private static class DragPatch
   {
     private static void Postfix(NCardPlay __instance)
     {
       if (__instance.Holder?.CardNode is not { } card ||
-        card.Model is not (Slimed or FranticEscape) || !LocalContext.IsMine(card.Model) ||
+        card.Model is not (Slimed or FranticEscape or Beckon) || !LocalContext.IsMine(card.Model) ||
         AttachedFrame(card) is not { } frame)
         return;
 
@@ -208,7 +218,8 @@ public static partial class DynamicCards
   }
 
   // v0.115.0: Dazed and AscendersBane have no draw hook. NPlayerHand.Add receives the actual
-  // view for both draws and direct additions. Clear any previous Toxic or Regret cue
+  // view for both draws and direct additions, including Soul Fysh's extra Beckon.
+  // Clear any previous Toxic or Regret cue
   // if an effect returns its view to hand. Reset Soot here as well, but
   // only a successful draw should stir the embers.
   // Recheck holder timing and pile insertion order on updates.
@@ -230,6 +241,9 @@ public static partial class DynamicCards
         case Normality:
           frame.Call("normality_returned");
           break;
+        case Beckon:
+          frame.Call("card_drawn");
+          break;
         case Soot:
           frame.Call("soot_returned");
           break;
@@ -250,6 +264,15 @@ public static partial class DynamicCards
   // in Instant mode and at combat end. Never hold the original card open.
   private static bool SkipsExhaustWait =>
     SaveManager.Instance.PrefsSave.FastMode == FastModeType.Instant || CombatManager.Instance.IsEnding;
+
+  // v0.115.0: CardPileCmd.AppendPileLerpTween uses these durations. Fit the
+  // first beat to the upright card. The hand and the fade run in real time.
+  private static float PlayTravel => SaveManager.Instance.PrefsSave.FastMode switch
+  {
+    FastModeType.Instant => 0.01f,
+    FastModeType.Fast => 0.10f,
+    _ => 0.25f
+  };
 
   // v0.115.0: QuickVfx starts on the upright card. Soot captures its
   // drawing until PlayAnimation moves the VFX to the combat UI and frees
@@ -282,15 +305,30 @@ public static partial class DynamicCards
   // v0.115.0: CardModel.OnPlayWrapper returns a Task before the card leaves
   // play. For manual Toxic, AddDuringManualCardPlay has put the real view
   // in Play before the normal 0.30 s wait and exhaust. End-of-turn damage
-  // bypasses this hook. Frantic Escape also uses the real play view for its
+  // bypasses this hook. Beckon and Frantic Escape use the real play view for their
   // burst. A cancelled drag never reaches this point. Recheck the first
   // await and pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
   private static class PlayedPatch
   {
-    private static void Postfix(CardModel __instance, bool isAutoPlay, bool skipCardPileVisuals)
+    // In Instant mode a 1-cost Beckon can already be in Discard when the
+    // wrapper returns. Remember its view in the hand/play queue before the
+    // move. Recheck FindOnTable's queue fallback if play ordering changes.
+    private static void Prefix(CardModel __instance, bool skipCardPileVisuals, out NCard? __state)
     {
-      if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(1, Time.GetTicksMsec()));
+      __state = __instance is Beckon card && !skipCardPileVisuals && LocalContext.IsMine(card)
+        ? NCard.FindOnTable(card) : null;
+    }
+
+    private static void Postfix(CardModel __instance, bool isAutoPlay, bool skipCardPileVisuals, NCard? __state)
+    {
+      if (__instance is Beckon beckon && !skipCardPileVisuals &&
+          LocalContext.IsMine(beckon) && beckon.Pile?.Type is PileType.Play or PileType.Discard)
+      {
+        var view = NCard.FindOnTable(beckon) ?? __state;
+        if (GodotObject.IsInstanceValid(view) && view.Model == beckon)
+          AttachedFrame(view)?.Call("beckon_played", PlayTravel);
+      }
       if (__instance is FranticEscape escape && !skipCardPileVisuals &&
           LocalContext.IsMine(escape) && escape.Pile?.Type == PileType.Play)
         AttachedFrame(NCard.FindOnTable(escape))?.Call("escape_played");
@@ -313,7 +351,7 @@ public static partial class DynamicCards
   {
     private static void Postfix(CardModel card, Task waitTask, Task __result)
     {
-      if (card is Toxic or Regret && LocalContext.IsMine(card) && !__result.IsCompleted)
+      if (card is Toxic or Regret or Beckon && LocalContext.IsMine(card) && !__result.IsCompleted)
         TurnEndWindows.AddOrUpdate(card, new(waitTask, __result));
     }
   }
@@ -334,20 +372,24 @@ public static partial class DynamicCards
         return;
       }
       if (window.Wait.IsCompletedSuccessfully && TurnEndWindows.Remove(model))
-        AttachedFrame(card)?.Call("status_triggered");
+      {
+        if (model is Beckon) AttachedFrame(card)?.Call("status_triggered", PlayTravel);
+        else AttachedFrame(card)?.Call("status_triggered");
+      }
     }
   }
 
   // WARNING: v0.115.0 CardModel.OnTurnEndInHandWrapper delegates to the damage
-  // effect. Burn and Regret are now in Play. Regret winds up at lift-off,
-  // but the shadows only tear when this copy reaches its own damage step.
+  // effect. Burn, Regret and Beckon are now in Play. Regret and Beckon wind
+  // up at lift-off, then strike when this copy reaches its own damage step.
   // Capture the view before damage can move it. Recheck pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnTurnEndInHandWrapper))]
   private static class HeldPatch
   {
     private static void Prefix(CardModel __instance)
     {
-      if (__instance is Beckon b) Cues.AddOrUpdate(b, new Cue(2, Time.GetTicksMsec()));
+      if (__instance is Beckon beckon && LocalContext.IsMine(beckon))
+        AttachedFrame(NCard.FindOnTable(beckon))?.Call("beckon_strike", PlayTravel);
       if (__instance is Burn burn && LocalContext.IsMine(burn))
         AttachedFrame(NCard.FindOnTable(burn))?.Call("status_triggered");
       if (__instance is Regret regret && LocalContext.IsMine(regret))

@@ -2,6 +2,7 @@
  * pnpm preview                   ↑↓ 选牌，回车单开，空格勾选多张后回车平铺，Esc 取消
  * pnpm preview --list            列出全部英文 ID
  * pnpm preview beckon --clean    直接预览一张牌，隐藏操作提示
+ * pnpm preview beckon --compare  并排打开 A2 游魂和 B4 火苗
  * pnpm preview wither --wither=38
  * pnpm preview regret --compare  同屏对比，亦支持 frantic_escape
  * pnpm preview normality --hand --compare  对比五张手牌的铁索连环和绷紧抽链
@@ -90,6 +91,7 @@ export function previewArgs([name, ...args]) {
   if (args[0] === '--') args.shift();
   for (const arg of args) {
     if ((card === 'regret' || card === 'frantic_escape') && arg === '--compare') continue;
+    if (card === 'beckon' && ['--compare', '--soul=a2', '--soul=b4'].includes(arg)) continue;
     if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg)) continue;
     if (arg === '--clean' || (card === 'wither' && /^--wither=\d+$/.test(arg))) continue;
     throw new Error(`Unsupported argument "${arg}" for ${card}. Run pnpm preview --help for usage.`);
@@ -106,7 +108,12 @@ export function previewScenes(args) {
     if (!scene.includes('--compare')) return [scene];
     return ['a', 'b'].map(style => scene.map(arg => arg === '--compare' ? '--chain=' + style : arg));
   }
-  return [scene];
+  if (scene[0] !== 'res://preview/beckon.tscn') return [scene];
+  if (scene.filter(arg => arg === '--compare' || arg.startsWith('--soul=')).length > 1) {
+    throw new Error('Choose --compare or a single --soul=a2 / --soul=b4.');
+  }
+  if (!scene.includes('--compare')) return [scene];
+  return ['a2', 'b4'].map(style => scene.map(arg => arg === '--compare' ? '--soul=' + style : arg));
 }
 
 async function preview(args) {
@@ -129,6 +136,9 @@ async function preview(args) {
     if (scenes.length > 1) env.STS2_PREVIEW_TILE = `${index}/${scenes.length}`;
     if (scenes.length > 1 && scene.some(arg => arg.startsWith('--chain='))) {
       env.STS2_NORMALITY_START_MS = String(start);
+    }
+    if (scenes.length > 1 && scene.some(arg => arg.startsWith('--soul='))) {
+      env.STS2_BECKON_START_MS = String(start);
     }
     console.log(`Launching ${scene[0]}`);
     const child = spawn(godot, ['--path', root, ...scene], {cwd: root, stdio: 'inherit', env});

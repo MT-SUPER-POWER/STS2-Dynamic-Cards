@@ -58,7 +58,8 @@
   <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="进阶之灾" /></a>
 </p>
 <p align="center">
-  <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="640" alt="呼唤" /></a>
+  <a href="assets/Beckon.mp4"><img src="workshop/asset/Beckon.gif" width="640" alt="呼唤" /></a><br />
+  呼唤 · 旧版录像　[新版交互预览](CONTRIBUTING.md#按英文卡牌-id-运行)
 </p>
 <p align="center">
   <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="640" alt="黏液" /></a>
@@ -79,7 +80,7 @@
 | [凡庸](workshop/asset/Normality-hand.gif) | 四角锁链错落飘荡，前两次出牌各收紧一条。第三次，锁链和朱紫色光晕从凡庸向两边逐张传开。锁扣合上后，底端的链节仍轻轻摇摆。随后入手的牌也会上锁。弃掉最后一张凡庸，锁链松开落下。消耗它，锁扣裂开，链节飞散。女王的绿色魂缚独立保留。新回合凡庸解锁。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [悔恨](assets/Regret-stages.mp4) | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [进阶之灾](assets/AscendersBane.mp4) | 两缕薄云在牌名上方交错流动。回合末，进阶之灾与其他虚无牌依次转正、消耗。薄云沿两侧裹住牌面，随原版灰烟与火星从中央散开。[实战录像](demo/#ascenders-bane) · [四倍慢放](assets/AscendersBane-slow.mp4) |
-| [呼唤](assets/Beckon.mp4) | 目光追随鼠标。打出时闭眼，留到回合结束则吸入魂火。 |
+| 呼唤 | 异鱼塞牌时睁眼，入手时吸入魂火，目光追随鼠标。青绿色的火苗沿框游动。慢慢提牌，水光从上下边渐淡，留在眼睛两侧。回拖时水光复原。打出时眼睛闭上，魂火向上飘散。回合末仍在手中，眼睛微眯后睁亮，魂火沿框加速，水纹短暂泛金。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [黏液](assets/Slimed.mp4) | 黏丝从手牌底边拉起，轻拉可回弹，拉开一小段就会断。继续晃牌时胶滴仍会摆动。 |
 | [狂乱逃离](assets/FranticEscape.mp4) | 每张牌独立起风，沙沿边框时聚时散，底角的碎石交错翻出沙面。沙坑剩 2 时费用图标陷入流沙，剩 1 时沙虫露出牙齿。提牌时触肢从下方探出，靴底压向斜坡，碎石几乎悬停。撤回时触肢缩回，风沙恢复流动。打出时金靴蹬地，沙石斜甩出牌框，洞口随沙虫咬合一起收紧。[实战录像](demo/#frantic-escape) · [交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [虚空](assets/Void.mp4) | 每抽到一张，碎屑就从这张牌的卡框卷入漩涡，涡心闪过一道红光。 |

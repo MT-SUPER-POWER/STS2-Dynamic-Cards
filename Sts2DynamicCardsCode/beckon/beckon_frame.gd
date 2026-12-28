@@ -3,26 +3,25 @@ extends Node2D
 const EyeShader := preload("res://Sts2DynamicCards/beckon/beckon_eye.gdshader")
 const TideShader := preload("res://Sts2DynamicCards/beckon/beckon_tide.gdshader")
 const EYE := Vector2(-5.5, -87.25)
+const TRAVEL := Vector2(12, 6.25)
+enum Action { WATCH, REVEAL, DRAW, PLAY, LIFT, STRIKE }
+const REVEAL_TIME := 0.52
+const SETTLE_TIME := 0.22
+const DRAW_TIME := SETTLE_TIME + 1.02
+const STRIKE_TIME := 0.50
+const EYE_ACCENT := 0.38
+const PLAY_TIME := 0.42
+const DRIFT_TIME := 0.62
+const PICKUP_GRIP := 0.28
 const SEA := Color("031c27")
-const JADE := Color("24866e")
 const MINT := Color("67e3d9")
 const AMBER := Color("ffbc39")
 const SOULS := 8
 
-# Trace the curled turquoise spirit on the right of the source illustration.
-# Its head follows the tangent of the current, its tail follows earlier points.
-const HOOK := [
-  Vector2(856,141), Vector2(884,144), Vector2(886,197), Vector2(917,222),
-  Vector2(945,197), Vector2(970,153), Vector2(979,189), Vector2(977,231),
-  Vector2(960,266), Vector2(942,288), Vector2(912,305), Vector2(862,297),
-  Vector2(829,263), Vector2(820,221), Vector2(835,177)
-]
 static var _shared_rim: Curve2D
 static var _shared_size_along := 0.0
 static var _shared_gates := Vector2.ZERO
-static var _shared_body := PackedVector2Array()
-static var _shared_tex_coords := PackedVector2Array()
-static var _shared_head_indices := PackedInt32Array()
+static var _shared_flame: Texture2D
 static var _shared_additive: CanvasItemMaterial
 static var _shared_artwork: Texture2D
 static var _shared_bubble: Texture2D
@@ -46,23 +45,34 @@ var light: Texture2D
 var star: Texture2D
 var halo := Node2D.new()
 var clock := 0.0
+var action := Action.WATCH
+var age := 0.0
+var gaze := Vector2.ZERO
+var last_pointer := Vector2.INF
+var still := 0.0
+var hovering := false
+var hover_age := 1.0
+var attention := 0.0
 var focus := Vector2.ZERO
 var heartbeat := 0.0
 var flare := 0.0
+var warmth := 0.0
+var rim_offset := 0.0
+var glimmer := 0.0
+var wave := -1.0
 var draw_in := 0.0
 var release := 0.0
 var inhale_age := -1.0
 var presence := 1.0
 var aperture := 1.0
+var entry_lid := 0.0
+var play_travel := 0.25
+var grip := 0.0
+var pull_height := -1.0
+var drift_out := 0.0
 var pupil := EYE
 var _head_positions := PackedVector2Array()
-var _tail_verts := PackedVector2Array()
-var _tail_colors := PackedColorArray()
-var _tail_indices := PackedInt32Array()
-var _head_verts := PackedVector2Array()
-var _head_colors := PackedColorArray()
-var _head_uvs := PackedVector2Array()
-var _head_indices := PackedInt32Array()
+var sprite: Texture2D
 
 static func _ensure_shared() -> void:
   if _shared_rim != null:
@@ -76,10 +86,7 @@ static func _ensure_shared() -> void:
   _shared_mist = load("res://images/vfx/noise_cloud_seamless.png")
   _shared_additive = CanvasItemMaterial.new()
   _shared_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-  for p: Vector2 in HOOK:
-    _shared_body.append(Vector2(p.y - 230, p.x - 900) * 0.18)
-    _shared_tex_coords.append(p / Vector2(1000, 760))
-  _shared_head_indices = Geometry2D.triangulate_polygon(_shared_body)
+  _shared_flame = load("res://images/vfx/fire/flame_paricle_tex.png")
   _shared_rim = Curve2D.new()
   # Explicit tangents make the turns continuous at the four corners.
   _shared_rim.bake_interval = 2.0
@@ -107,6 +114,7 @@ func bind(portrait: TextureRect) -> void:
   surface = portrait
   original = portrait.texture if portrait else null
   artwork = _shared_artwork
+  sprite = _shared_flame
   bubble = _shared_bubble
   light = _shared_light
   star = _shared_star
@@ -130,7 +138,60 @@ func bind(portrait: TextureRect) -> void:
   halo.draw.connect(_shine)
   add_child(halo)
 
-func pose(time: float, aim: Vector2, played: bool, held: bool, age: float, enabled: bool) -> void:
+func start(event: Action, travel := 0.25) -> void:
+  play_travel = travel
+  pull_height = -1.0
+  if event == Action.DRAW or event == Action.REVEAL:
+    entry_lid = release
+    grip = 0.0
+  action = event
+  age = 0.0
+
+func pull(height: float) -> void:
+  pull_height = height
+  if height >= 0.0 and action == Action.DRAW:
+    action = Action.WATCH
+
+# Near the eye, use portrait units for fine movement. Farther out, let each
+# axis use its own share of the viewport, even on a tilted card in the fan.
+func present(time: float, delta: float, pointer: Vector2, hovered: bool, enabled: bool) -> void:
+  # Keep the distance already travelled when the wisps slow down again.
+  if warmth > 0.0 and show_frame:
+    rim_offset = fposmod(rim_offset + 620.0 * warmth * delta, size_along)
+  age += delta
+  if pointer.distance_squared_to(last_pointer) > 2.0:
+    last_pointer = pointer
+    still = 0.0
+  else:
+    still += delta
+  if hovered and not hovering:
+    hover_age = 0.0
+  hovering = hovered
+  hover_age += delta
+  if action != Action.PLAY:
+    var target := lerpf(PICKUP_GRIP, 1.0, pull_height) if pull_height >= 0.0 else 0.0
+    grip = move_toward(grip, target, delta * 7.0)
+  var aim := Vector2.ZERO
+  var near := 0.0
+  var xform := get_global_transform_with_canvas()
+  if not is_zero_approx(xform.determinant()):
+    var local := xform.affine_inverse() * pointer - EYE
+    var close := local / Vector2(84, 58)
+    near = 1.0 - smoothstep(0.3, 1.9, close.length())
+    var card_scale := Vector2(xform.x.length(), xform.y.length())
+    var far := local * card_scale / (get_viewport_rect().size * Vector2(0.24, 0.62))
+    aim = 0.4 * close / sqrt(1.0 + close.length_squared()) + Vector2(0.78 * tanh(far.x), 0.66 * tanh(far.y))
+    # A brief glance away and back, never a continuous orbit.
+    if still > 1.8:
+      var t := fposmod(still - 1.8, 3.1)
+      var glance := smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.43, 0.69, t))
+      var side := -1.0 if aim.x > 0.0 else 1.0
+      aim = aim.lerp(Vector2(side * 0.68, 0.23), glance * (0.15 if hovered else 0.34))
+  attention = lerpf(attention, maxf(near, 0.45 if hovered else 0.0), 1.0 - exp(-delta * 14.0))
+  gaze = gaze.lerp(aim.limit_length(), 1.0 - exp(-delta * (20.0 if hovered else 13.0)))
+  pose(time, gaze, enabled)
+
+func pose(time: float, aim: Vector2, enabled: bool) -> void:
   visible = enabled and show_frame
   if surface and (surface.material == eye) != enabled:
     surface.material = eye if enabled else null
@@ -145,21 +206,73 @@ func pose(time: float, aim: Vector2, played: bool, held: bool, age: float, enabl
   heartbeat = 0.3 + 0.7 * rise * fall
   var blink_age := fposmod(clock, 5.68)
   var lid := smoothstep(2.84, 2.98, blink_age) * (1.0 - smoothstep(3.02,3.26,blink_age))
-  var return_amount := smoothstep(1.58,2.36,age) if held or played else 0.0
-  release = smoothstep(0.02,0.78,age) * (1.0 - return_amount) if played else 0.0
-  inhale_age = age if held and age < 1.58 else -1.0
-  draw_in = smoothstep(0.01,0.96,age) * (1.0 - return_amount) if held else 0.0
-  presence = 1.0 - smoothstep(0.85, 1.12, age) + return_amount if held else 1.0 - release
-  flare = smoothstep(0.83,1.02,age) * (1.0 - smoothstep(1.02,1.49,age)) if held else 0.0
-  if played:
-    lid = smoothstep(0.02, 0.34, age) * (1.0 - return_amount)
-  elif held:
-    lid = 0.49 * smoothstep(0.04,0.53,age) * (1.0 - smoothstep(0.53,0.82,age))
+  var lock := smoothstep(0.0, 0.055, hover_age) * (1.0 - smoothstep(0.055, 0.23, hover_age))
+  var center := 0.0
+  draw_in = 0.0
+  inhale_age = -1.0
+  release = 0.0
+  drift_out = 0.0
+  presence = 1.0
+  glimmer = 0.0
+  flare = 0.0
+  warmth = 0.0
+  wave = -1.0
+  match action:
+    Action.REVEAL:
+      lid = 1.0 - smoothstep(0.07, 0.42, age)
+      center = 1.0 - smoothstep(0.30, REVEAL_TIME, age)
+      wave = age / REVEAL_TIME
+      glimmer = 0.44 * sin(PI * clampf(wave, 0.0, 1.0))
+      if age >= REVEAL_TIME:
+        action = Action.WATCH
+    Action.DRAW:
+      # Wait for the fan to spread before the wisps leave the visible corners.
+      var t := maxf(0.0, age - SETTLE_TIME)
+      lid = maxf(entry_lid, 0.56 * smoothstep(0.0, 0.14, age)) * (1.0 - smoothstep(0.0, 0.19, t))
+      inhale_age = t if age >= SETTLE_TIME and t < 0.75 else -1.0
+      var recovery := smoothstep(0.68, DRAW_TIME - SETTLE_TIME, t)
+      draw_in = smoothstep(0.0, 0.54, t) * (1.0 - recovery)
+      center = smoothstep(0.0, 0.25, t) * (1.0 - recovery)
+      presence = 1.0 - smoothstep(0.60, 0.75, t) + smoothstep(0.75, DRAW_TIME - SETTLE_TIME, t)
+      glimmer = smoothstep(0.45, 0.67, t) * (1.0 - smoothstep(0.67, 1.0, t))
+      if age >= DRAW_TIME:
+        action = Action.WATCH
+    Action.WATCH:
+      # The wisps keep swimming along the rim as the lids narrow.
+      lid = lerpf(lid, 0.58, grip)
+      center = grip
+    Action.PLAY:
+      var snap := smoothstep(0.0, play_travel, age) if play_travel > 0.02 else 1.0
+      lid = lerpf(maxf(0.58 * grip, 0.25), 1.0, snap)
+      release = 0.42 * snap + 0.58 * smoothstep(0.0, PLAY_TIME, age)
+      # The lids snap shut at game speed, but the wisps drift in real time.
+      drift_out = 1.0 - pow(1.0 - minf(age / DRIFT_TIME, 1.0), 1.7)
+      presence = 1.0 - smoothstep(0.025, DRIFT_TIME, age)
+      center = lid
+    Action.LIFT:
+      center = smoothstep(0.0, play_travel * 0.72, age)
+      lid = 0.53 * center
+      warmth = smoothstep(0.0, 0.18, age)
+    Action.STRIKE:
+      # Open the eye on resolution. The water changes colour in place.
+      lid = 0.0
+      center = 1.0 - smoothstep(0.23, STRIKE_TIME, age)
+      flare = EYE_ACCENT * (1.0 - smoothstep(0.05, 0.27, age))
+      warmth = 1.0 - smoothstep(0.07, STRIKE_TIME, age)
+      if age >= STRIKE_TIME:
+        action = Action.WATCH
+  if action != Action.WATCH or pull_height >= 0.0:
+    lock = 0.0
+  lid *= 1.0 - lock
   aperture = 1.0 - smoothstep(0.28,0.9,lid)
-  focus = aim * (1.0 - draw_in) * (1.0 - flare)
-  pupil = EYE + focus * Vector2(13.75, 6.5)
+  focus = aim * (1.0 - center)
+  pupil = EYE + focus * TRAVEL
   eye.set_shader_parameter("phase", time)
-  eye.set_shader_parameter("gaze", focus)
+  # One source of truth for the 1000x760 painting and the 250x190 overlay.
+  eye.set_shader_parameter("shift", focus * TRAVEL * 4.0)
+  eye.set_shader_parameter("attention", attention * (1.0 - center) + lock * 1.4)
+  eye.set_shader_parameter("glimmer", glimmer)
+  eye.set_shader_parameter("wave", wave)
   eye.set_shader_parameter("heartbeat", heartbeat)
   eye.set_shader_parameter("blink", lid)
   eye.set_shader_parameter("flare", flare)
@@ -168,12 +281,16 @@ func pose(time: float, aim: Vector2, played: bool, held: bool, age: float, enabl
     return
   tide.set_shader_parameter("phase", time)
   tide.set_shader_parameter("heartbeat", heartbeat)
-  tide.set_shader_parameter("pull", draw_in * (1.0 - smoothstep(0.97, 1.59, age)))
-  tide.set_shader_parameter("flare", flare)
+  tide.set_shader_parameter("pull", draw_in)
+  # A press alone only narrows the lids. Keep the last drag height during
+  # play so the rim fades from its current brightness without flashing back.
+  var lift := smoothstep(PICKUP_GRIP, 1.0, grip) if action == Action.WATCH or action == Action.PLAY else 0.0
+  tide.set_shader_parameter("hand_lift", lift)
+  tide.set_shader_parameter("warmth", warmth)
   tide.set_shader_parameter("released", release)
-  tide.set_shader_parameter("undertow", (age - 0.94) / 0.69 if held else -1.0)
+  tide.set_shader_parameter("wave", wave)
   for j in SOULS:
-    _head_positions[j] = _soul_pos(j, 0.0)
+    _head_positions[j] = _soul_pos(j)
   queue_redraw()
   halo.queue_redraw()
 
@@ -182,30 +299,41 @@ func _current(distance: float, drift: float) -> Vector2:
   return point.origin + point.y * drift
 
 func _distance(index: int, time: float) -> float:
-  return size_along * index / SOULS + 39 * sin(2.4 * index) + 96 * time - 10 * cos(time * 2.66)
+  return size_along * index / SOULS + 39 * sin(2.4 * index) + 96 * time - 10 * cos(time * 2.66) + rim_offset
 
-func _soul_pos(index: int, depth: float) -> Vector2:
+func _soul_pos(index: int) -> Vector2:
   var seed := 2.4 * index
-  var s := _distance(index, clock)
-  var d := s - depth * (83.0 + 19.0 * sin(seed))
-  var drift := 2.8 + (6.7 + depth * 4.0) * sin(clock * 4.1 - depth * 6.5 + seed)
-  var p := _current(d, drift)
-  if surface and inhale_age >= 0:
-    # Pick a route once, at turn end. Slide around the edge first, then spiral
-    # into the eye at staggered intervals without crossing the rules text.
+  # Release from the position each wisp actually occupied at play time.
+  var swim_time := clock - age if action == Action.PLAY else clock
+  var s := _distance(index, swim_time)
+  var drift := 2.8 + 6.7 * sin(swim_time * 4.1 + seed)
+  var p := _current(s, drift)
+  if inhale_age >= 0:
+    # Pick the nearer side on entry. Follow the rim to eye level before
+    # diving inward, so the wisps never sweep across the rules text.
     var origin := _distance(index, clock - inhale_age)
     var side := signf(_current(origin, 0).x)
     var gate := gates.x if side < 0 else gates.y
     var delta := fposmod(gate - origin + size_along * 0.5, size_along) - size_along * 0.5
-    var wait := 0.03 + 0.043 * (index * 3 % SOULS)
-    var travel := inhale_age - depth * 0.20 - wait
-    var bend := smoothstep(0.0,0.43,travel)
-    var dive := smoothstep(0.34,0.70,travel)
-    p = _current(lerpf(d, origin + delta, bend), drift * (1 - bend))
+    var wait := 0.018 * (index * 3 % SOULS)
+    var travel := inhale_age * 0.80 - wait
+    var bend := smoothstep(0.0,0.27,travel)
+    var dive := smoothstep(0.21,0.46,travel) if surface else 0.0
+    p = _current(lerpf(s, origin + delta, bend), drift * (1 - bend))
     var curve := Vector2(-side * 9, 46.0 * sin(seed + 1.0))
     p = p.lerp(pupil, dive) + curve * sin(PI * dive)
-  elif release > 0:
-    p += p.normalized() * release * 71.0
+  elif drift_out > 0.0:
+    # Fan gently upward. Lower wisps skim the bottom corners until they
+    # are clear of the rules text instead of rising through the description.
+    var progress := drift_out
+    var spread := p.normalized() * (65.0 + 16.0 * sin(seed))
+    var rise := Vector2(11.0 * sin(clock * 5.0 + seed), -102.0 - 20.0 * cos(seed))
+    if p.y > 155.0 and absf(p.x) < 146.0:
+      var side := -1.0 if _current(s, 0.0).x < 0.0 else 1.0
+      p.x = lerpf(p.x, side * 184.0, 1.0 - pow(1.0 - progress, 2.0))
+      p.y += rise.y * smoothstep(0.46, 1.0, progress)
+    else:
+      p += (spread + rise) * progress
   # Leave room for the wider head of each spirit beside multi-line text.
   var text_band := smoothstep(9.0, 36.0, p.y) * (1.0 - smoothstep(169.0, 196.0, p.y))
   p.x += 4.6 * signf(p.x) * text_band
@@ -214,13 +342,6 @@ func _soul_pos(index: int, depth: float) -> Vector2:
 func _draw() -> void:
   if presence <= 0.012:
     return
-  _tail_verts.clear()
-  _tail_colors.clear()
-  _tail_indices.clear()
-  _head_verts.clear()
-  _head_colors.clear()
-  _head_uvs.clear()
-  _head_indices.clear()
   for j in 31:
     var life := fposmod(clock * (0.34 + 0.09 * sin(j)) + j * 0.618, 1.0)
     var x := 148 + sin(j * 1.1 + life * 7) * 13
@@ -229,101 +350,45 @@ func _draw() -> void:
     draw_texture_rect(bubble, Rect2(pos - Vector2.ONE * radius, Vector2.ONE * radius * 2), false, Color(0.63,1,0.94,sin(life*PI) * presence))
   for i in SOULS:
     _swim(i, presence)
-  # Pass 2: all soul tails and dark head outlines in one untextured draw call.
-  if not _tail_indices.is_empty():
-    RenderingServer.canvas_item_add_triangle_array(
-      get_canvas_item(), _tail_indices, _tail_verts, _tail_colors
-    )
-  # Pass 3: all textured soul heads in one draw call.
-  if not _head_indices.is_empty():
-    RenderingServer.canvas_item_add_triangle_array(
-      get_canvas_item(), _head_indices, _head_verts, _head_colors,
-      _head_uvs, PackedInt32Array(), PackedFloat32Array(), artwork.get_rid()
-    )
 
 func _swim(i: int, alpha: float) -> void:
   var head := _head_positions[i]
-  var distance_to_eye := head.distance_to(pupil)
-  alpha *= smoothstep(3.0,22.0,distance_to_eye)
+  alpha *= smoothstep(3.0, 22.0, head.distance_to(pupil))
   if alpha < 0.01:
     return
-  var course := (head - _soul_pos(i,0.09)).angle()
-  var size := (0.90 + 0.19 * sin(i * 1.74) + 0.07 * heartbeat) * (1.0 - 0.28 * draw_in)
-  var spine := PackedVector2Array()
-  for j in 14:
-    spine.append(_soul_pos(i, (j + 0.9) / 14.0))
-  var tail_base := _tail_verts.size()
-  for j in spine.size():
-    var t := j / float(spine.size() - 1)
-    var direction := (spine[maxi(j-1,0)] - spine[mini(j+1,spine.size()-1)]).normalized()
-    var cross := Vector2(-direction.y, direction.x)
-    var p := spine[j] - cross * (1.0 - t) * size * 9
-    var r := cross * (1.0 - t) * (5.5 + 1.1 * sin(clock * 5.0 - t * 11 + i)) * size
-    _tail_verts.append(p - r)
-    _tail_verts.append(p + r)
-    _tail_colors.append(Color(SEA.lerp(JADE, 0.63), alpha * (1 - t)))
-    _tail_colors.append(Color(JADE.lerp(MINT, 0.26 + heartbeat * 0.45), alpha * (1 - t)))
-    if j:
-      var k := tail_base + (j - 1) * 2
-      _tail_indices.append(k)
-      _tail_indices.append(k + 1)
-      _tail_indices.append(k + 2)
-      _tail_indices.append(k + 1)
-      _tail_indices.append(k + 3)
-      _tail_indices.append(k + 2)
+  var seed := 2.4 * i
+  var sway := sin(clock * 3.8 + seed)
+  var scale_factor := (0.96 + 0.13 * sin(seed) + 0.06 * heartbeat) * (1.0 - 0.25 * draw_in)
+  var tilt := 0.18 * sway + 0.18 * cos(seed + clock * 1.8)
+  draw_set_transform(head, tilt, Vector2(-1 if i % 2 else 1, 1) * scale_factor)
+  _draw_wisp(i, sway, alpha)
+  draw_set_transform(Vector2.ZERO)
 
-  var cos_c := cos(course) * size
-  var sin_c := sin(course) * size
-  var axis_x := Vector2(cos_c, sin_c)
-  var axis_y := Vector2(-sin_c, cos_c)
-  var body_count := _shared_body.size()
-  var head_base := _head_verts.size()
-  var head_color := Color(1.0 + heartbeat * 0.25, 1.02 + heartbeat * 0.36, 1.07 + heartbeat * 0.33, alpha)
-  for k in body_count:
-    var lp := _shared_body[k]
-    _head_verts.append(head + axis_x * lp.x + axis_y * lp.y)
-    _head_colors.append(head_color)
-    _head_uvs.append(_shared_tex_coords[k])
-  for idx in _shared_head_indices:
-    _head_indices.append(head_base + idx)
+func _draw_wisp(i: int, sway: float, alpha: float) -> void:
+  var size := Vector2(63.0 - 5.0 * sway, 62.0 + 7.0 * sin(clock * 6.2 + 2.4 * i))
+  var src := Rect2(Vector2.ZERO, sprite.get_size())
+  _silhouette(size, src, alpha)
+  var core := size * Vector2(0.56, 0.67)
+  draw_texture_rect_region(sprite, Rect2(-core * 0.5 + Vector2(0, 5), core), src,
+    Color(0.75, 1.0, 0.93, alpha * 0.85))
 
-  # Ribbon outline replaces antialiased draw_polyline + draw_set_transform.
-  var out_base := _tail_verts.size()
-  var out_col := Color(SEA, alpha)
-  var half_w := 1.9 * size
-  var normal := Vector2.UP
-  for k in body_count:
-    var p_prev := _head_verts[head_base + maxi(k - 1, 0)]
-    var p_next := _head_verts[head_base + mini(k + 1, body_count - 1)]
-    var dir := p_next - p_prev
-    if dir.length_squared() > 0.0001:
-      dir = dir.normalized()
-      normal = Vector2(-dir.y, dir.x)
-    var p := _head_verts[head_base + k]
-    var off := normal * half_w
-    _tail_verts.append(p - off)
-    _tail_verts.append(p + off)
-    _tail_colors.append(out_col)
-    _tail_colors.append(out_col)
-    if k > 0:
-      var m := out_base + (k - 1) * 2
-      _tail_indices.append(m)
-      _tail_indices.append(m + 1)
-      _tail_indices.append(m + 2)
-      _tail_indices.append(m + 1)
-      _tail_indices.append(m + 3)
-      _tail_indices.append(m + 2)
+func _silhouette(size: Vector2, src: Rect2, alpha: float) -> void:
+  # A dark base keeps the soft flame readable against the bright water.
+  var tint := MINT.lerp(Color("c2fff0"), 0.25 + 0.2 * heartbeat)
+  var rect := Rect2(-size * 0.5, size)
+  draw_texture_rect_region(sprite, rect.grow(3.0), src, Color(SEA, alpha * 0.92))
+  draw_texture_rect_region(sprite, rect, src, Color(tint, alpha))
 
 func _shine() -> void:
   if not surface:
     return
-  var core := 0.08 + 0.16 * heartbeat + 0.28 * flare
+  var core := 0.08 + 0.16 * heartbeat + 0.12 * glimmer
   var brightness := core * aperture * (1.0 - release)
-  var size := Vector2(170,135) * (0.8 + 0.74 * flare)
-  halo.draw_texture_rect(light, Rect2(pupil - size * 0.5, size), false, Color(AMBER,brightness))
-  if flare > 0.0:
-    var rays := Vector2(265,92) * flare
-    halo.draw_texture_rect(star, Rect2(pupil - rays * 0.5,rays),false,Color(1.0,0.83,0.49,0.40*flare))
+  var size := Vector2(170,135) * (0.8 + 0.74 * glimmer)
+  halo.draw_texture_rect(light, Rect2(pupil - size * 0.5, size), false, Color(AMBER.lerp(MINT,glimmer),brightness))
+  if glimmer > 0.0:
+    var rays := Vector2(265,92) * glimmer
+    halo.draw_texture_rect(star, Rect2(pupil - rays * 0.5,rays),false,Color(1.0,0.9,0.7,0.23*glimmer))
   if presence > 0.01:
     for j in SOULS:
       var p := _head_positions[j]

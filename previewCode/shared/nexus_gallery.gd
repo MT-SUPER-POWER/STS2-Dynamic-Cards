@@ -63,7 +63,7 @@ func animate_cover(t: float, effects: Dictionary) -> void:
   var chain := fposmod(t + 4.0, 4.8)
   effects.normality.pose(t + 1.2, int(chain / 1.2), fposmod(chain, 1.2))
   effects.dazed.pose(t + 2.5, fposmod(t + 0.55, 4.8), true)
-  effects.beckon.pose(t + 0.06, aim, false, false, 1.0, true)
+  effects.beckon.pose(t + 0.06, aim, true)
   effects.burn.pose(t + 2.5, fposmod(t - 3.25, 4.8), true)
 
 func animate_cards(t: float, demos: Dictionary) -> void:

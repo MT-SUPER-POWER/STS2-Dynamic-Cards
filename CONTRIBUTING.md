@@ -67,7 +67,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview normality` | [normality.tscn](preview/normality.tscn) | ← → 调整出牌数，3 重播传锁。Tab 切换五张手牌，B 切换链条动作，Q 切换魂缚。D 弃掉凡庸，X 消耗凡庸，S 切换四分之一速度。 |
 | `pnpm preview regret` | [regret.tscn](preview/regret.tscn) | 鼠标沿卡边移动可牵动黑影。→ 或左键模拟抽牌，← 或右键模拟打出其他牌。滚轮也能调整手牌数（含悔恨，1 至 10 张）。回车演示回合结束，Shift + 回车慢放。 |
 | `pnpm preview ascenders_bane` | [ascenders_bane.tscn](preview/ascenders_bane.tscn) | 移动鼠标观察云海和轻烟的视差。左键点牌或按 ← 重播入手，右键点牌或按 → 模拟虚无消耗。 |
-| `pnpm preview beckon` | [beckon.tscn](preview/beckon.tscn) | 移动鼠标看眼睛追视。左键模拟打出，右键模拟留到回合结束。 |
+| `pnpm preview beckon` | [beckon.tscn](preview/beckon.tscn) | 默认显示游戏内使用的 B4 柔边火苗。加 `--compare` 并排看 A2 四帧游魂与 B4 柔边火苗，或用 `--soul=a2`、`--soul=b4` 单独看。D 重播入手，左键慢慢上拖看水光向两侧收拢，回拖恢复，松开打出，拖动时右键撤回，平时右键触发反噬。F 切换结算速度，S 四分之一慢放，H 切换手牌尺寸，R 恢复自动演示。 |
 | `pnpm preview slimed` | [slimed.tscn](preview/slimed.tscn) | 按住并左右晃动或上下颠动，观察胶滴的惯性和余摆。轻拉松手回弹，拉高松手断丝。 |
 | `pnpm preview void` | [void.tscn](preview/void.tscn) | 左键点击卡牌或按右键，观察碎屑绕转入涡后涡心泛起红光。 |
 | `pnpm preview burn` | [burn.tscn](preview/burn.tscn) | 左键点击卡牌或按右键，模拟回合末灼伤结算，看熔泡升温、火星迸出。 |
