@@ -10,7 +10,7 @@
 
 | 命令 | 作用 |
 | --- | --- |
-| `dc status` | 打印实时摘要（FPS、Draw Calls、活跃卡数、Reload 速率、当前战斗与晕眩数量），不写文件。 |
+| `dc status` | 打印实时摘要（FPS、Draw Calls、活跃卡数、Reload / 复用速率、当前战斗与晕眩数量），不写文件。 |
 | `dc export` | 导出脱敏日志到 `data/diagnostics/<时间>_<场景>.log`，提示本次文件名并弹出数据目录。 |
 | `dc open` | 直接打开 Mod 数据目录。 |
 | `dc help` | 查看命令帮助（也支持 `dc --help`）。 |
@@ -39,7 +39,7 @@
 1. **`LOADED MODS`**：检查本 Mod 版本与来源；带 `[LOCAL_OVERRIDE_CHECK]` 表示本地 `mods/` 目录覆盖了工坊包。
 2. **`LIVE SNAPSHOT` / `AUTO LOW-FPS SNAPSHOT`**：
    - 场上存在活跃动效卡且 `< 25 FPS` 持续 `≥ 1.5s` 时，会在内存中自动冻结最差 3 份快照（冷却 `15s`），打完退回主菜单导出也能还原卡顿现场。
-   - 核对 `rates`（`rld/s`、`balance`）、`hosts`（容器分布与 `zero_alpha` / `tiny_scale`）和 `pipeline`（祖先链及卡面异构子节点）。
+   - 核对 `rates`（`rld/s`、`ref/s`、`rsu/s`、`balance`）、`hosts`（容器分布与 `zero_alpha` / `tiny_scale`）和 `pipeline`（祖先链及卡面异构子节点）。
 3. **`HARMONY CONFLICT MAP`**：带 `[SHARED]` 表示有其他 Mod 同时补丁了同一个卡牌/手牌/VFX 方法。
 4. **`RECENT TIMELINE`**：最近 60 秒（每 0.5 秒一行，满 120 格覆盖最早行）的帧率与活跃卡趋势，区分瞬时尖峰与持续恶化。
 5. **`ENVIRONMENT` 与 `GAME LOG SUMMARY & TAIL`**：核对显卡、渲染驱动、分辨率、FastMode 与近期告警/报错。
@@ -84,7 +84,7 @@ uptime_s | fps   | proc_ms | dc   | prim   | nodes | orph | a/v/on | rld/s | ref
 | 在日志里看到的特征 | 对应区块 | 大概率原因与排查方向 |
 | --- | --- | --- |
 | `Sts2DynamicCards` 版本偏旧或带 `[LOCAL_OVERRIDE_CHECK]` | `LOADED MODS` | 本地 `mods/` 残留旧包覆盖了工坊新版 |
-| `rld/s` / `ref/s` 持续高于 `30～50/s` | `SNAPSHOT` / `TIMELINE` + `HARMONY CONFLICT MAP` | 第三方 Mod 反复触发 `NCard.Reload` 风暴，查 `[SHARED]` 归属 |
+| `rld/s` / `ref/s` 持续高于 `30～50/s` | `SNAPSHOT` / `TIMELINE` + `HARMONY CONFLICT MAP` | 第三方 Mod 反复触发 `NCard.Reload` 风暴（若 `rsu/s` 同步升高表示本 Mod 已原地复用避开拆建），查 `[SHARED]` 归属 |
 | `hosts` 出现 `other:...`，或 `zero_alpha` / `tiny_scale` 很多，或 `a/v/on` 里 `alive` 远大于 `on_screen` | `SNAPSHOT` / `TIMELINE` | 记牌器或 UI 类 Mod 在后台持有了大量隐藏/微缩 `NCard` |
 | `pipeline` 报出 `CanvasGroup` / `BackBufferCopy` / `SubViewport` 或 `foreign portrait/overlay` | `SNAPSHOT` | 第三方 Mod 往手牌或卡面注入了读屏/离屏节点，打断合批 |
 | `hosts` 集中在 `MessyCardPreviewContainer` 或 `NCardGrid`，`dazed` 冲到 `20～50`，`dc` / `prim` / `proc_ms` 随 `a/v/on` 暴涨后回落 | `SNAPSHOT` / `TIMELINE` | 多段塞牌预览爆发或打开大牌堆导致的同屏渲染瓶颈 |
