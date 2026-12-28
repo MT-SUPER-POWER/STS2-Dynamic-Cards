@@ -25,6 +25,7 @@ var gaze := Vector2.ZERO
 var dragging := false
 var snapped := false
 var drag_start_y := 0.0
+var last_on_screen := false
 
 func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame := true, show_art := true) -> void:
   read_state = sample
@@ -66,6 +67,7 @@ func detach() -> void:
   set_process(false)
   read_state = Callable()
   dragging = false
+  last_on_screen = false
   hide()
   if effect is AscendersBane or effect is Soot:
     effect.cancel_exhaust()
@@ -214,10 +216,12 @@ func _is_on_screen() -> bool:
 
 func _process(delta: float) -> void:
   if not is_visible_in_tree() or not effect:
+    last_on_screen = false
     return
   clock += delta
   age += delta
-  if not _is_on_screen():
+  last_on_screen = _is_on_screen()
+  if not last_on_screen:
     return
   if effect is Slimed:
     effect.pose_in_hand(clock, delta, age, dragging, snapped)

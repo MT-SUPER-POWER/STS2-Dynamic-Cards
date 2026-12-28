@@ -38,6 +38,7 @@ public static partial class DynamicCards
     }
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
+    Diagnostics.Install();
     GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot");
   }
 
@@ -87,6 +88,7 @@ public static partial class DynamicCards
   {
     private static void Postfix(NCard __instance)
     {
+      Diagnostics.RecordReload();
       Refresh(__instance);
       if (NPlayerHand.Instance is { } hand) CatchHeldView(hand, __instance);
     }
@@ -111,6 +113,7 @@ public static partial class DynamicCards
 
   internal static void Refresh(NCard card)
   {
+    Diagnostics.RecordRefresh();
     Detach(card);
     if (card.Model is not { } model || card.Visibility != ModelVisibility.Visible ||
         !card.IsNodeReady() || Kind(model) is not { } kind) return;
@@ -119,6 +122,7 @@ public static partial class DynamicCards
 
     var frame = scene!.Instantiate<Node2D>();
     Frames.Add(card, frame);
+    Diagnostics.TrackAttach(card, frame, kind, layers);
     card.OverlayContainer.AddChild(frame);
     // v0.115.0: NPlayerHand.RefreshLayout expands FocusedHolder for both
     // mouse and controller. Match the view, not another copy of its model.
@@ -160,6 +164,7 @@ public static partial class DynamicCards
   {
     RemoveLock(card);
     if (!Frames.TryGetValue(card, out var frame)) return;
+    Diagnostics.TrackDetach(card);
     Frames.Remove(card);
     if (!GodotObject.IsInstanceValid(frame)) return;
     frame.Call("detach");

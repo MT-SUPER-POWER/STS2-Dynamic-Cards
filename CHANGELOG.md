@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **诊断与冲突排查（#13）**　新增纯只读诊断埋点、内存 60 秒环形采样与低帧自动快照（`< 25 FPS` 持续 `1.5s`，最多保留 3 份最差现场）。支持在内置控制台输入 `dc status`、`dc export`、`dc open`、`dc help`（本地非调试命令，不标记作弊、不影响联机），也可在「设置 → 游戏设置 → 动态卡牌 → 动效设置」左下角点击「导出诊断」导出经 `LogSanitizer` 脱敏的 `data/diagnostics-latest.log`。详见[诊断使用说明](docs/diagnostics.md)。
+
 ## v0.7.0
 
 - **[凡庸（Normality）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/11)**　下方两条链恢复错落飘荡，右下角链环收紧时不再拉长。第三次出牌时，四角链和朱紫色光晕向两侧逐张传开，锁扣合上后链尾仍有余摆。达到上限后抽到凡庸，或再有牌入手，都会补上锁链。回合内弃掉最后一张凡庸时锁链脱落，消耗时锁扣和链节碎开。保留到新回合的牌会自动解锁。与女王的魂缚同时生效时，绿色锁链独占四角，解除凡庸不影响魂缚。[联动动图](workshop/asset/Normality-hand.gif) · [慢放传锁与魂缚](workshop/asset/Normality-chains.gif) · [单卡动图](workshop/asset/Normality.gif) · [四角链的两种动作](CONTRIBUTING.md#按英文卡牌-id-运行)
