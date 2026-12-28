@@ -25,15 +25,15 @@
 
 ```mermaid
 flowchart LR
-  Game["STS2 原版 NCard / NPlayerHand / Combat"] -->|"Harmony Postfix / Prefix"| DC["DynamicCards.cs (挂载、只读采样、回收)"]
-  Opt["CardOptions.cs (data/appearance.cfg)"] -->|"Active(kind): Frame / Art 开关"| DC
-  Settings["CardSettingsEntry.cs (动效设置界面)"] -->|"读写配置 & 刷新预览"| Opt
-  DC -->|"bind_card / 事件回调 / detach"| Frame["frame.gd (统一宿主与视口裁剪)"]
-  Frame -->|"分发状态与帧更新"| CardFx["<card_id>/*_frame.gd + 着色器"]
-  DC -->|"只读计数与弱引用"| Diag["Diagnostics.cs (0.5s 采样、低帧快照、dc 命令)"]
-  Frame -->|"last_on_screen"| Diag
-  Settings -->|"导出按钮"| Diag
-  Diag -->|"脱敏归档 (留最新 10 份)"| Logs["data/diagnostics/<时间>_<场景>.log"]
+    Game["STS2 原版 NCard / NPlayerHand / Combat"] -->|"Harmony Postfix / Prefix"| DC["DynamicCards.cs (挂载、只读采样、回收)"]
+    Opt["CardOptions.cs (data/appearance.cfg)"] -->|"Active(kind): Frame / Art 开关"| DC
+    Settings["CardSettingsEntry.cs (动效设置界面)"] -->|"读写配置 & 刷新预览"| Opt
+    DC -->|"bind_card / 事件回调 / detach"| Frame["frame.gd (统一宿主与视口裁剪)"]
+    Frame -->|"分发状态与帧更新"| CardFx["<card_id>/*_frame.gd + 着色器"]
+    DC -->|"只读计数与弱引用"| Diag["Diagnostics.cs (0.5s 采样、低帧快照、dc 命令)"]
+    Frame -->|"last_on_screen"| Diag
+    Settings -->|"导出按钮"| Diag
+    Diag -->|"脱敏归档 (留最新 10 份)"| Logs["data/diagnostics/<时间>_<场景>.log"]
 ```
 
 | 模块 | 职责边界 | 输入 | 输出 / 产物 |
@@ -59,7 +59,7 @@ flowchart LR
 
 ## 5. 验证与发布链路
 
-```text
+```bash
 pnpm preview <card_id>   # 独立单卡/多卡视觉与交互调试（不启动游戏）
 dotnet build             # 编译 DLL 并通过 Godot 导出 PCK 到 dist/Sts2DynamicCards/
 pnpm test                # Node 单测 + PCK 清单/边界校验 + smoke.gd 冒烟测试

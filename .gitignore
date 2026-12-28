@@ -17,3 +17,4 @@ workshop/tmp/
 !/libs/0Harmony.dll
 *.pck
 __pycache__/
+docs/drafts/
