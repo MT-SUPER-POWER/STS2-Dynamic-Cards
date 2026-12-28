@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using Godot;
@@ -25,7 +26,8 @@ internal static partial class Diagnostics
 {
   private const string ModId = "Sts2DynamicCards";
   private const string HarmonyId = "Momo.Sts2DynamicCards";
-  private const string ReportFileName = "diagnostics-latest.log";
+  private const string ReportDir = "diagnostics";
+  private const int MaxRetainedReports = 10;
   private const double SampleIntervalSeconds = 0.5;
   private const double LowFpsThreshold = 25.0;
   private const double LowFpsHoldSeconds = 1.5;
@@ -276,13 +278,16 @@ internal static partial class Diagnostics
     return sb.ToString();
   }
 
-  internal static bool ExportReport(bool openFolder, out string summary)
+  internal static bool ExportReport(bool openFolder, out string summary, out string fileName)
   {
+    fileName = "";
     try
     {
+      var now = DateTimeOffset.Now;
       var sb = new StringBuilder(16384);
       sb.AppendLine("=== STS2 Dynamic Cards Diagnostics Report ===");
-      sb.AppendLine($"generated_utc: {DateTimeOffset.UtcNow:O}");
+      sb.AppendLine($"generated_local: {now:yyyy-MM-dd HH:mm:ss zzz}");
+      sb.AppendLine($"generated_utc: {now.UtcDateTime:O}");
       sb.AppendLine($"uptime_s: {clockSeconds:F1}");
       sb.AppendLine();
 
@@ -319,7 +324,10 @@ internal static partial class Diagnostics
 
       var sanitized = LogSanitizer.Sanitize(sb.ToString());
       var storage = ModStorage.For(ModId);
-      var ok = storage.WriteText(ReportFileName, sanitized);
+      var relativePath = PickReportPath(storage, now, ResolveSceneTag());
+      fileName = Path.GetFileName(relativePath);
+      var ok = storage.WriteText(relativePath, sanitized);
+      if (ok) PruneOldReports(storage);
       if (openFolder)
       {
         try
@@ -332,8 +340,8 @@ internal static partial class Diagnostics
         }
       }
       summary = ok
-        ? $"Exported data/{ReportFileName} ({sanitized.Length} chars, {AutoSnapshots.Count} auto snapshots)."
-        : $"Failed to write data/{ReportFileName}.";
+        ? $"Exported data/{relativePath} ({sanitized.Length} chars, {AutoSnapshots.Count} auto snapshots)."
+        : $"Failed to write data/{relativePath}.";
       return ok;
     }
     catch (Exception e)
@@ -341,6 +349,68 @@ internal static partial class Diagnostics
       GD.PushWarning($"[{ModId}] Diagnostics export failed: {e.Message}");
       summary = $"Export failed: {e.Message}";
       return false;
+    }
+  }
+
+  private static string ResolveSceneTag()
+  {
+    try
+    {
+      if (CombatManager.Instance.IsInProgress)
+      {
+        var entry = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.Id.Entry;
+        return SanitizeTag(entry, "combat");
+      }
+      if (RunManager.Instance.IsInProgress) return "run";
+    }
+    catch
+    {
+      // Fall back to menu when combat/run singletons are not initialized.
+    }
+    return "menu";
+  }
+
+  private static string SanitizeTag(string? raw, string fallback)
+  {
+    if (string.IsNullOrWhiteSpace(raw)) return fallback;
+    var sb = new StringBuilder(Math.Min(raw.Length, 40));
+    foreach (var ch in raw)
+    {
+      if (sb.Length >= 40) break;
+      if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+          (ch >= '0' && ch <= '9') || ch == '_' || ch == '-')
+        sb.Append(ch);
+    }
+    return sb.Length > 0 ? sb.ToString() : fallback;
+  }
+
+  private static string PickReportPath(ModStorage storage, DateTimeOffset now, string sceneTag)
+  {
+    var stamp = now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
+    var stem = $"{ReportDir}/{stamp}_{sceneTag}";
+    var candidate = stem + ".log";
+    if (!storage.Exists(candidate)) return candidate;
+    for (int i = 2; i <= 99; i++)
+    {
+      candidate = $"{stem}_{i}.log";
+      if (!storage.Exists(candidate)) return candidate;
+    }
+    return $"{stem}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}.log";
+  }
+
+  private static void PruneOldReports(ModStorage storage)
+  {
+    try
+    {
+      var logs = storage.List(ReportDir)
+        .Where(name => name.EndsWith(".log", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+      var excess = logs.Count - MaxRetainedReports;
+      for (int i = 0; i < excess; i++) storage.Delete(logs[i]);
+    }
+    catch (Exception e)
+    {
+      GD.PushWarning($"[{ModId}] Could not prune old diagnostics logs: {e.Message}");
     }
   }
 
@@ -873,13 +943,13 @@ public sealed class DynamicCardsConsoleCmd : AbstractConsoleCmd
       case "status":
         return new CmdResult(true, Diagnostics.FormatStatus());
       case "export":
-        var ok = Diagnostics.ExportReport(openFolder: true, out var msg);
+        var ok = Diagnostics.ExportReport(openFolder: true, out var msg, out _);
         return new CmdResult(ok, msg);
       case "open":
         try
         {
           ModStorage.For("Sts2DynamicCards").ShowFolder();
-          return new CmdResult(true, "Opened STS2 Dynamic Cards data folder (report: data/diagnostics-latest.log).");
+          return new CmdResult(true, "Opened STS2 Dynamic Cards data folder (reports: data/diagnostics/).");
         }
         catch (Exception e)
         {
@@ -890,7 +960,7 @@ public sealed class DynamicCardsConsoleCmd : AbstractConsoleCmd
       case "-h":
         return new CmdResult(true,
           "dc status  - show live FPS, draw calls, active frames and combat counts\n" +
-          "dc export  - write sanitized data/diagnostics-latest.log and open folder\n" +
+          "dc export  - write sanitized data/diagnostics/<timestamp>_<scene>.log (keeps latest 10) and open folder\n" +
           "dc open    - open the STS2DynamicCards data folder");
       default:
         return new CmdResult(false, "Usage: dc <status|export|open|help>");
