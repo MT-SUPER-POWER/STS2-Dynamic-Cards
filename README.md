@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.0](CHANGELOG.md#v070) · [呼唤](workshop/asset/Beckon.gif)与[凡庸](workshop/asset/Normality-chains.gif)**
+**[v0.7.1](CHANGELOG.md#v071) · 渲染性能优化与内置诊断**
 
-提起呼唤，水光会收拢到眼睛两侧。手里有凡庸时，打出第三张牌，锁链就从凡庸开始向两边传开，逐张扣住手牌。
+全卡精确视口裁剪、同卡重载原地复用，并将晕眩、凋萎、灼伤、虚空与呼唤全面迁至共享静态 GPU 网格（视觉无损）；新增纯只读诊断导出（动效设置左下角或控制台 `dc export`）。上个版本：[v0.7.0 呼唤与凡庸](CHANGELOG.md#v070)。
 
 [在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 

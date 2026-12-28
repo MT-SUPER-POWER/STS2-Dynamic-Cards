@@ -5,5 +5,5 @@
   "tags": ["Cosmetics", "Cards"],
   "minBranch": "public-beta",
   "maxBranch": "public-beta",
-  "changeNote": "v0.7.0 · 呼唤入手时吸入魂火，提牌时水光向眼睛两侧收拢。凡庸在第三次出牌时逐张锁住手牌，弃掉最后一张凡庸时锁链脱落，消耗时碎开。\nBeckon draws in wisps as it enters your hand. Lift it and the water gathers beside the eye. On your third play, Normality locks your hand one card at a time. Discard the last copy to drop the chains or exhaust it to shatter them."
+  "changeNote": "v0.7.1 · 全卡渲染无损性能优化与内置诊断工具。优化屏外裁剪与同卡重载复用，并将晕眩、凋萎、灼伤、虚空、呼唤全部迁至共享 GPU 网格，大幅降低蜂群术士等多卡同屏战斗掉帧；新增纯只读诊断日志导出（动效设置左下角「导出诊断」或控制台 dc export）。欢迎在评论区反馈优化后的流畅度，若仍有卡顿可附诊断日志排查。\nLossless rendering optimization across all cards (precise off-screen culling, same-card reload reuse, and GPU mesh migration for Dazed, Wither, Burn, Void, and Beckon) to reduce stuttering in heavy fights like Entomancer, plus read-only diagnostics export (Card Effects → Export Diagnostics, or console dc export). Please let us know in the comments how combat FPS feels now—and share a diagnostic log if any lag remains!"
 }

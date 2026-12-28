@@ -5,6 +5,13 @@ Animated artwork and frames for 12 original cards. This mod only changes visuals
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
 [hr][/hr]
+[h2]v0.7.1 · Rendering Performance & Built-in Diagnostics[/h2]
+
+[b]Lossless optimization[/b]  Improved off-screen culling and same-card reload reuse, and migrated Dazed, Wither, Burn, Void, and Beckon to shared static GPU meshes to significantly reduce stuttering in multi-card fights (such as Entomancer) with identical visuals.
+
+[b]Diagnostics export[/b]  Added an Export Diagnostics button in the lower-left of Card Effects, plus console commands [code]dc status[/code] / [code]dc export[/code] for sanitized read-only logs (no impact on gameplay, saves, or networking) to help troubleshoot lag or mod conflicts.
+
+[hr][/hr]
 [h2]v0.7.0 · Beckon and Normality[/h2]
 
 [b]Beckon[/b] opens its eye when Soul Fysh reveals it. Wisps gather as the card settles in your hand. Lift it and the water draws back from the top and bottom of the frame. Lower it and the water flows back.
