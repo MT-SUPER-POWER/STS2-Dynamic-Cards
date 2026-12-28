@@ -1,6 +1,6 @@
 extends "res://previewCode/shared/single_card.gd"
 
-const WitherFrame := preload("res://Sts2DynamicCardsCode/wither/wither_frame.gd")
+const WitherFrame := preload("res://previewCode/wither/frame.gd")
 const Portrait := preload("res://previewCode/wither/portrait.gd")
 const INTERVAL := 4.85
 const TIME_TO_RESET := 1.65
@@ -34,6 +34,8 @@ var phase := 0.0
 var strike := RESOLVE
 var slow := false
 var close_up := false
+var refined := true
+var draw_age := 0.0
 var pointer := Vector2.ZERO
 
 func _ready() -> void:
@@ -60,6 +62,8 @@ func _ready() -> void:
 func reset_demo() -> void:
   level = 0
   phase = 0.0
+  draw_age = 0.0
+  refined = true
   pointer = Vector2.ZERO
   for sample in samples:
     sample.focus = 0.0
@@ -75,6 +79,8 @@ func upgrade(change: int) -> void:
   for i in samples.size():
     var sample := samples[i]
     var n := i if compare else level
+    # Track the source even while Tab or V has hidden the frame.
+    sample.frame.previous = mini(sample.level if change > 0 else n, 2)
     sample.level = n
     sample.surface.texture = portraits[mini(n, 2)]
     sample.art.set_stage(sample.frame.grip.portraits, n, change > 0)
@@ -94,6 +100,7 @@ func _resolve(slow_motion: bool) -> void:
   automatic = false
   slow = slow_motion
   strike = 0.0
+  draw_age = WitherFrame.DRAW_TIME
   remaining = INTERVAL
 
 func _present(sample: Sample, index: int, dt: float) -> void:
@@ -102,8 +109,6 @@ func _present(sample: Sample, index: int, dt: float) -> void:
   sample.card.position = center
   sample.card.scale = Vector2.ONE * zoom
   sample.frame.visible = effects and not close_up
-  if sample.frame.visible:
-    sample.frame.pose(phase, sample.level, age)
   var half := Vector2(150, 211) * zoom
   if close_up:
     var scale_art := minf((size.x / samples.size() - 40.) / Portrait.ART.x, (size.y - 212.) / Portrait.ART.y)
@@ -115,6 +120,8 @@ func _present(sample: Sample, index: int, dt: float) -> void:
     sample.art.scale = sample.surface.size / Portrait.ART
   sample.area = Rect2(center - half, half * 2.)
   sample.focus = lerpf(sample.focus, 1.0 if sample.area.has_point(pointer) else 0.0, 1.0-exp(-dt*9.0))
+  if sample.frame.visible:
+    sample.frame.present(phase, sample.level, age, draw_age, strike, sample.focus, refined)
   sample.art.visible = effects or close_up
   if sample.art.visible:
     sample.art.pose(phase, age, strike, sample.focus, effects)
@@ -125,12 +132,17 @@ func _present(sample: Sample, index: int, dt: float) -> void:
     action = "原版"
   elif slow and strike < RESOLVE:
     action += "慢放"
+  elif draw_age < WitherFrame.DRAW_TIME and not close_up and refined and age > 1.12:
+    action = "入手"
+  if not refined and not close_up and effects:
+    title += "   旧卡框"
   sample.label.text = title + "   ·   " + (action + "   " if action else "") + "%d 点伤害" % (3 + 3*sample.level)
 
 func update_card(delta: float) -> String:
   var dt := delta * .32 if slow and strike < RESOLVE else delta
   age += dt
   phase += dt
+  draw_age = minf(WitherFrame.DRAW_TIME,draw_age+dt)
   strike = minf(RESOLVE, strike + dt)
   if automatic:
     if remaining > TIME_TO_RESET and remaining - dt <= TIME_TO_RESET:
@@ -142,9 +154,13 @@ func update_card(delta: float) -> String:
         remaining = INTERVAL
       else:
         upgrade(1 if level < 2 else -level)
+        if level == 0:
+          draw_age = 0.0
   for i in samples.size():
     _present(samples[i], i, dt)
   var controls := "点击  同步慢放" if compare else "↑ ↓  强化"
+  if effects and not close_up:
+    controls += "     D  入手     B  旧卡框" if refined else "     B  新卡框"
   return controls + "     回车  结算     Shift + 回车  慢放     Tab  " + ("卡牌" if close_up else "放大卡图")
 
 func _input(event: InputEvent) -> void:
@@ -162,6 +178,16 @@ func _input(event: InputEvent) -> void:
     if event.keycode == KEY_H and close_up:
       _zoom(false)
       hand_size = false
+    if event.keycode == KEY_B and not close_up and effects:
+      refined = not refined
+      return
+    if event.keycode == KEY_D and refined and not close_up and effects:
+      automatic = false
+      draw_age = 0.0
+      strike = RESOLVE
+      remaining = INTERVAL
+      slow = false
+      return
   if event is InputEventMouseButton and event.pressed:
     var point := make_canvas_position_local(event.position)
     for sample in samples:

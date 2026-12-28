@@ -1320,11 +1320,38 @@ func check_wither_comparison() -> void:
     var sample = demo.samples[i]
     assert(sample.level == i and sample.frame.level == i and sample.art.stage == i)
     assert(sample.art.mesh == demo.samples[0].art.mesh)
+    assert(sample.frame.clasp.mesh == demo.samples[0].frame.clasp.mesh)
+    assert(sample.frame.clasp.visible and not sample.frame.grip.visible)
+    assert(sample.frame.ink.get_shader_parameter("form_index") == i)
+    assert(sample.frame.ink.get_shader_parameter("previous") == i)
     assert(sample.art.ink.get_shader_parameter("artwork") == sample.frame.grip.portraits[i])
     assert(not sample.art.ink.get_shader_parameter("changing"))
     if i:
       assert(sample.art.ink != demo.samples[0].art.ink)
+      assert(sample.frame.ink != demo.samples[0].frame.ink)
       assert(sample.card.position.x > demo.samples[i-1].card.position.x)
+  # B changes only the frame. Both renditions share the same time and portrait.
+  var before = demo.samples[2].art.ink.get_shader_parameter("phase")
+  demo._input(key_event(KEY_B))
+  demo._process(0.)
+  assert(not demo.refined and demo.automatic)
+  assert(demo.samples[2].art.ink.get_shader_parameter("phase") == before)
+  for sample in demo.samples:
+    assert(not sample.frame.clasp.visible and sample.frame.grip.visible)
+    assert(sample.frame.grip.stage == sample.level and sample.art.visible)
+  demo._input(key_event(KEY_B))
+  demo._input(key_event(KEY_D))
+  demo._process(.32)
+  assert(not demo.automatic and demo.refined)
+  for sample in demo.samples:
+    assert(is_equal_approx(sample.frame.ink.get_shader_parameter("draw_age"),.32))
+  demo._input(key_event(KEY_ENTER))
+  demo._process(.42)
+  for sample in demo.samples:
+    assert(is_equal_approx(sample.frame.ink.get_shader_parameter("strike"),.42))
+    assert(sample.frame.ink.get_shader_parameter("strike") == sample.art.ink.get_shader_parameter("strike"))
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(.1)
   click(demo, Vector2.ZERO, true)
   assert(demo.automatic)
   demo._input(key_event(KEY_TAB))
@@ -1978,10 +2005,12 @@ func check_preview(preview, id: String) -> void:
       assert(is_equal_approx(preview.strike, .4))
       preview._process(1.3)
       assert(preview.level == 1 and art.stage == 1 and preview.automatic)
+      assert(preview.frame.ink.get_shader_parameter("previous") == 0)
       assert(art.ink.get_shader_parameter("changing"))
       assert(art.ink.get_shader_parameter("before") == preview.frame.grip.portraits[0])
       preview._process(preview.INTERVAL)
       assert(art.stage == 2 and art.ink.get_shader_parameter("before") == preview.frame.grip.portraits[1])
+      assert(preview.frame.ink.get_shader_parameter("previous") == 1)
       preview._process(preview.INTERVAL)
       assert(art.stage == 0 and not art.ink.get_shader_parameter("changing"))
       preview._input(key_event(KEY_UP))
@@ -1993,6 +2022,7 @@ func check_preview(preview, id: String) -> void:
       preview.upgrade(36)
       preview._process(.1)
       assert(preview.level == 38 and art.stage == 2 and not art.ink.get_shader_parameter("changing"))
+      assert(preview.frame.ink.get_shader_parameter("previous") == 2)
       assert(preview.card.get_node("%DescriptionLabel").get_parsed_text().contains("117"))
       preview._input(key_event(KEY_ENTER))
       preview._process(.42)
@@ -2000,6 +2030,18 @@ func check_preview(preview, id: String) -> void:
       preview._input(key_event(KEY_DOWN))
       preview._process(.01)
       assert(preview.strike == preview.RESOLVE and preview.level == 37)
+      # Changing forms while the frame is hidden must still animate 1 → 2.
+      preview._input(key_event(KEY_TAB))
+      preview.upgrade(-36)
+      preview._input(key_event(KEY_UP))
+      preview._process(.25)
+      preview._input(key_event(KEY_TAB))
+      preview._process(.02)
+      assert(preview.frame.ink.get_shader_parameter("previous") == 1)
+      assert(preview.frame.ink.get_shader_parameter("form_index") == 2)
+      assert(is_equal_approx(preview.frame.ink.get_shader_parameter("upgrade"), .27))
+      preview._input(key_event(KEY_B))
+      assert(not preview.refined)
     "normality":
       for count in [1, 2, 3, 0]:
         preview._input(key_event(KEY_RIGHT))
@@ -2144,6 +2186,7 @@ func check_preview(preview, id: String) -> void:
     assert(preview.frame.surge == 0.0)
   elif id == "wither":
     assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
+    assert(preview.refined and preview.frame.clasp.visible and not preview.frame.grip.visible)
 
 func check_toxic_preview(p: ToxicPreview) -> void:
   var text: String = p.card.get_node("%DescriptionLabel").text
