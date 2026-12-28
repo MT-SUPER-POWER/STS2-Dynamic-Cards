@@ -58,6 +58,7 @@ internal static partial class Diagnostics
     public int OnScreen;
     public double ReloadsPerSec;
     public double RefreshesPerSec;
+    public double ReusedPerSec;
     public string Kinds;
   }
 
@@ -75,8 +76,10 @@ internal static partial class Diagnostics
     public required double Orphans;
     public required double ReloadsPerSec;
     public required double RefreshesPerSec;
+    public required double ReusedPerSec;
     public required long TotalAttaches;
     public required long TotalDetaches;
+    public required long TotalReused;
     public required int AliveCount;
     public required int VisibleCount;
     public required int OnScreenCount;
@@ -95,12 +98,15 @@ internal static partial class Diagnostics
   private static bool installed;
   private static long totalReloads;
   private static long totalRefreshes;
+  private static long totalReused;
   private static long totalAttaches;
   private static long totalDetaches;
   private static long lastSampleReloads;
   private static long lastSampleRefreshes;
+  private static long lastSampleReused;
   private static double reloadsPerSec;
   private static double refreshesPerSec;
+  private static double reusedPerSec;
   private static double clockSeconds;
   private static double lowFpsSeconds;
   private static double lastAutoSnapshotSeconds = -AutoSnapshotCooldownSeconds;
@@ -143,6 +149,8 @@ internal static partial class Diagnostics
 
   internal static void RecordRefresh() => totalRefreshes++;
 
+  internal static void RecordReuse() => totalReused++;
+
   internal static void TrackAttach(NCard card, Node2D frame, string kind, Layers layers)
   {
     totalAttaches++;
@@ -168,8 +176,10 @@ internal static partial class Diagnostics
 
     reloadsPerSec = (totalReloads - lastSampleReloads) / elapsed;
     refreshesPerSec = (totalRefreshes - lastSampleRefreshes) / elapsed;
+    reusedPerSec = (totalReused - lastSampleReused) / elapsed;
     lastSampleReloads = totalReloads;
     lastSampleRefreshes = totalRefreshes;
+    lastSampleReused = totalReused;
 
     CountActive(out var alive, out var visible, out var onScreen, out var kindSummary);
 
@@ -188,6 +198,7 @@ internal static partial class Diagnostics
       OnScreen = onScreen,
       ReloadsPerSec = reloadsPerSec,
       RefreshesPerSec = refreshesPerSec,
+      ReusedPerSec = reusedPerSec,
       Kinds = kindSummary
     };
     ringHead = (ringHead + 1) % RingCapacity;
@@ -272,7 +283,7 @@ internal static partial class Diagnostics
     var sb = new StringBuilder();
     sb.AppendLine($"[DynamicCards] FPS={fps:F1} process={processMs:F2}ms dc={dc:F0} prim={prim:F0}");
     sb.AppendLine($"  frames: alive={alive} visible={visible} on_screen={onScreen} ({kinds})");
-    sb.AppendLine($"  rates: reload={reloadsPerSec:F1}/s refresh={refreshesPerSec:F1}/s balance={totalAttaches - totalDetaches} (attach={totalAttaches}, detach={totalDetaches})");
+    sb.AppendLine($"  rates: reload={reloadsPerSec:F1}/s refresh={refreshesPerSec:F1}/s reused={reusedPerSec:F1}/s balance={totalAttaches - totalDetaches} (attach={totalAttaches}, detach={totalDetaches}, reused={totalReused})");
     sb.AppendLine($"  combat: {BuildCombatLine()}");
     sb.Append($"  auto-snapshots: {AutoSnapshots.Count}/{MaxAutoSnapshots} | use 'dc export' to save report");
     return sb.ToString();
@@ -439,8 +450,10 @@ internal static partial class Diagnostics
       Orphans = orphans,
       ReloadsPerSec = reloadsPerSec,
       RefreshesPerSec = refreshesPerSec,
+      ReusedPerSec = reusedPerSec,
       TotalAttaches = totalAttaches,
       TotalDetaches = totalDetaches,
+      TotalReused = totalReused,
       AliveCount = alive,
       VisibleCount = visible,
       OnScreenCount = onScreen,
@@ -830,7 +843,7 @@ internal static partial class Diagnostics
     sb.AppendLine($"--- {title} ({snap.Reason}) ---");
     sb.AppendLine($"time_utc: {snap.Timestamp} | uptime_s: {snap.ElapsedSeconds:F1}");
     sb.AppendLine($"perf: fps={snap.Fps:F1} process_ms={snap.ProcessMs:F2} dc={snap.DrawCalls:F0} prim={snap.Primitives:F0} obj={snap.Objects:F0} nodes={snap.Nodes:F0} orphans={snap.Orphans:F0}");
-    sb.AppendLine($"rates: reload={snap.ReloadsPerSec:F1}/s refresh={snap.RefreshesPerSec:F1}/s attach={snap.TotalAttaches} detach={snap.TotalDetaches} balance={snap.TotalAttaches - snap.TotalDetaches}");
+    sb.AppendLine($"rates: reload={snap.ReloadsPerSec:F1}/s refresh={snap.RefreshesPerSec:F1}/s reused={snap.ReusedPerSec:F1}/s attach={snap.TotalAttaches} detach={snap.TotalDetaches} reused={snap.TotalReused} balance={snap.TotalAttaches - snap.TotalDetaches}");
     sb.AppendLine($"frames: alive={snap.AliveCount} visible={snap.VisibleCount} on_screen={snap.OnScreenCount} [{snap.KindSummary}]");
     sb.AppendLine("combat:");
     sb.AppendLine(snap.CombatSummary);
@@ -844,12 +857,12 @@ internal static partial class Diagnostics
   private static void AppendTimeline(StringBuilder sb)
   {
     sb.AppendLine("--- RECENT TIMELINE (0.5s interval, up to 60s) ---");
-    sb.AppendLine("uptime_s | fps   | proc_ms | dc   | prim   | nodes | orph | a/v/on | rld/s | ref/s | kinds");
+    sb.AppendLine("uptime_s | fps   | proc_ms | dc   | prim   | nodes | orph | a/v/on | rld/s | ref/s | rsu/s | kinds");
     int start = (ringHead - ringCount + RingCapacity) % RingCapacity;
     for (int i = 0; i < ringCount; i++)
     {
       var s = Ring[(start + i) % RingCapacity];
-      sb.AppendLine($"{s.TimeSeconds,8:F1} | {s.Fps,5:F1} | {s.ProcessMs,7:F2} | {s.DrawCalls,4:F0} | {s.Primitives,6:F0} | {s.Nodes,5:F0} | {s.Orphans,4:F0} | {s.Alive}/{s.Visible}/{s.OnScreen} | {s.ReloadsPerSec,5:F1} | {s.RefreshesPerSec,5:F1} | {s.Kinds}");
+      sb.AppendLine($"{s.TimeSeconds,8:F1} | {s.Fps,5:F1} | {s.ProcessMs,7:F2} | {s.DrawCalls,4:F0} | {s.Primitives,6:F0} | {s.Nodes,5:F0} | {s.Orphans,4:F0} | {s.Alive}/{s.Visible}/{s.OnScreen} | {s.ReloadsPerSec,5:F1} | {s.RefreshesPerSec,5:F1} | {s.ReusedPerSec,5:F1} | {s.Kinds}");
     }
     sb.AppendLine();
   }

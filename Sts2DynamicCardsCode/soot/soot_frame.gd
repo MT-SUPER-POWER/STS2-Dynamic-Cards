@@ -13,6 +13,7 @@ const DRAW_TIME := 1.0
 const DRAW_FLAKES := 44
 
 # Only idle oscillations vary by view. All response times stay in seconds.
+static var _noise_texture: Texture2D
 var phase_offset := (hash(get_instance_id()) & 1023) * .0121
 var flakes: MultiMeshInstance2D
 var ash := ShaderMaterial.new()
@@ -28,9 +29,12 @@ var burn: BurnThrough
 
 func bind(target: TextureRect) -> void:
   setup(target, "soot", Wick, Rim)
-  var noise := load("res://images/vfx/noise_cloud_seamless.png")
-  portrait_fx.set_shader_parameter("cloud", noise)
-  rim.set_shader_parameter("cloud", noise)
+  if _noise_texture == null:
+    _noise_texture = load("res://images/vfx/noise_cloud_seamless.png")
+  if surface:
+    portrait_fx.set_shader_parameter("cloud", _noise_texture)
+  if show_frame:
+    rim.set_shader_parameter("cloud", _noise_texture)
   # Individual flakes move in the vertex shader. No mouse trail texture,
   # particle nodes, per-frame instance uploads or calls to the game RNG.
   flakes = MultiMeshInstance2D.new()

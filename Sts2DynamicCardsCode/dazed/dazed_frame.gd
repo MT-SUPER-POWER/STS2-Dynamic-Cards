@@ -2,11 +2,12 @@ extends "res://Sts2DynamicCardsCode/status_frame.gd"
 
 const Helmet := preload("res://Sts2DynamicCards/dazed/helmet.gdshader")
 const Silk := preload("res://Sts2DynamicCards/dazed/silk.gdshader")
+const FlockShader := preload("res://Sts2DynamicCards/dazed/flock.gdshader")
+const GlowsShader := preload("res://Sts2DynamicCards/dazed/glows.gdshader")
 const DURATION := 1.47
 const FLOCK := 5
 const TRAIL_STEPS := 13
-const AQUA := Color("24cbee")
-const LILAC := Color("9874ee")
+const BOUNDS := AABB(Vector3(-240.0, -280.0, -1.0), Vector3(480.0, 560.0, 2.0))
 const WING := [
   Vector2(0,0), Vector2(3,-6), Vector2(10,-11), Vector2(17,-13),
   Vector2(15,-5), Vector2(10,-1), Vector2(5,0)
@@ -27,20 +28,137 @@ const CORE_HEX := [
   Vector2(1.0, 0.0), Vector2(0.5, 0.8660254), Vector2(-0.5, 0.8660254),
   Vector2(-1.0, 0.0), Vector2(-0.5, -0.8660254), Vector2(0.5, -0.8660254)
 ]
+const CORE_TRIS := [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]
+
+static var _mesh_full: ArrayMesh
+static var _mesh_frame: ArrayMesh
+static var _glows_full: MultiMesh
+static var _glows_frame: MultiMesh
 
 var turn := 0.0
 var flow := 0.0
-var _tri_verts := PackedVector2Array()
-var _tri_colors := PackedColorArray()
-var _tri_indices := PackedInt32Array()
-var _glow_pos := PackedVector2Array()
-var _glow_rad := PackedFloat32Array()
-var _glow_col := PackedColorArray()
-var _trail_pts := PackedVector2Array()
-var _trail_col := PackedColorArray()
+var glows_fx: ShaderMaterial
+var flock_fx: ShaderMaterial
+
+static func _append_butterfly(
+  verts: PackedVector2Array, uvs: PackedVector2Array,
+  custom: PackedFloat32Array, indices: PackedInt32Array,
+  kind: float, id_or_side: float
+) -> void:
+  for side: int in [-1, 1]:
+    var wing_base := verts.size()
+    for k in WING.size():
+      verts.append(WING[k])
+      uvs.append(Vector2(float(side), 1.0 if WING_TIP[k] else 0.0))
+      custom.append_array(PackedFloat32Array([kind, id_or_side, 0.0, 0.0]))
+    for idx: int in WING_TRIS:
+      indices.append(wing_base + idx)
+    var tail_base := verts.size()
+    for k in TAIL.size():
+      verts.append(TAIL[k])
+      uvs.append(Vector2(float(side), 1.0 if TAIL_TIP[k] else 0.0))
+      custom.append_array(PackedFloat32Array([kind, id_or_side, 0.0, 0.0]))
+    for idx: int in TAIL_TRIS:
+      indices.append(tail_base + idx)
+  var core_base := verts.size()
+  for v: Vector2 in CORE_HEX:
+    verts.append(v)
+    uvs.append(Vector2(0.0, 1.0))
+    custom.append_array(PackedFloat32Array([kind, id_or_side, 1.0, 0.0]))
+  for idx: int in CORE_TRIS:
+    indices.append(core_base + idx)
+
+static func _build_flock_mesh(with_orbit: bool) -> ArrayMesh:
+  var verts := PackedVector2Array()
+  var uvs := PackedVector2Array()
+  var custom := PackedFloat32Array()
+  var indices := PackedInt32Array()
+
+  if with_orbit:
+    for i in FLOCK:
+      var base := verts.size()
+      for j in TRAIL_STEPS:
+        for edge_sign: float in [-1.0, 0.0, 1.0]:
+          verts.append(Vector2.ZERO)
+          uvs.append(Vector2(float(j), edge_sign))
+          custom.append_array(PackedFloat32Array([0.0, float(i), 0.0, 0.0]))
+        if j > 0:
+          var k := base + (j - 1) * 3
+          indices.append_array(PackedInt32Array([
+            k, k + 1, k + 4, k, k + 4, k + 3,
+            k + 1, k + 2, k + 5, k + 1, k + 5, k + 4
+          ]))
+      _append_butterfly(verts, uvs, custom, indices, 1.0, float(i))
+
+  for side: int in [-1, 1]:
+    _append_butterfly(verts, uvs, custom, indices, 2.0, float(side))
+
+  var data := []
+  data.resize(Mesh.ARRAY_MAX)
+  data[Mesh.ARRAY_VERTEX] = verts
+  data[Mesh.ARRAY_TEX_UV] = uvs
+  data[Mesh.ARRAY_CUSTOM0] = custom
+  data[Mesh.ARRAY_INDEX] = indices
+  var mesh := ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {},
+    Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+  mesh.custom_aabb = BOUNDS
+  return mesh
+
+static func _build_glows_mesh(with_orbit: bool) -> MultiMesh:
+  var items: Array[Color] = []
+  if with_orbit:
+    for i in FLOCK:
+      for j in TRAIL_STEPS:
+        if j % 2:
+          items.append(Color(0.0, float(i), float(j), 0.0))
+      items.append(Color(1.0, float(i), 0.0, 0.0))
+  for side: int in [-1, 1]:
+    items.append(Color(2.0, float(side), 0.0, 0.0))
+
+  var mesh := MultiMesh.new()
+  mesh.transform_format = MultiMesh.TRANSFORM_2D
+  mesh.use_custom_data = true
+  var quad := QuadMesh.new()
+  quad.size = Vector2(2.0, 2.0)
+  mesh.mesh = quad
+  mesh.instance_count = items.size()
+  mesh.custom_aabb = BOUNDS
+  for idx in items.size():
+    mesh.set_instance_transform_2d(idx, Transform2D.IDENTITY)
+    mesh.set_instance_custom_data(idx, items[idx])
+  return mesh
 
 func bind(target: TextureRect) -> void:
   setup(target, "dazed", Helmet, Silk)
+  if not show_frame:
+    return
+  var with_orbit := surface != null
+  if with_orbit:
+    if _mesh_full == null:
+      _mesh_full = _build_flock_mesh(true)
+      _glows_full = _build_glows_mesh(true)
+  else:
+    if _mesh_frame == null:
+      _mesh_frame = _build_flock_mesh(false)
+      _glows_frame = _build_glows_mesh(false)
+
+  # Pass 1: glows and dust motes share one additive MultiMesh draw call.
+  glows_fx = ShaderMaterial.new()
+  glows_fx.shader = GlowsShader
+  var glows := MultiMeshInstance2D.new()
+  glows.multimesh = _glows_full if with_orbit else _glows_frame
+  glows.texture = light
+  glows.material = glows_fx
+  add_child(glows)
+
+  # Pass 2: all trails and butterflies share one additive ArrayMesh draw call.
+  flock_fx = ShaderMaterial.new()
+  flock_fx.shader = FlockShader
+  var flock := MeshInstance2D.new()
+  flock.mesh = _mesh_full if with_orbit else _mesh_frame
+  flock.material = flock_fx
+  add_child(flock)
 
 func pose(clock: float, age: float, enabled: bool) -> void:
   var progress := smoothstep(0.0, DURATION, age)
@@ -53,147 +171,17 @@ func pose(clock: float, age: float, enabled: bool) -> void:
   flow = clock * 1.12 + turn
   var tilt := .061 * sin(clock * 2.65) + .027 * sin(clock * 4.1) + .13 * surge * sin(turn * 1.5)
   var bob := 1.75 * sin(clock * 3.7) + 3.25 * surge
-  portrait_fx.set_shader_parameter("flow", flow)
-  portrait_fx.set_shader_parameter("tilt", tilt)
-  portrait_fx.set_shader_parameter("bob", bob)
-  rim.set_shader_parameter("flow", flow)
-  rim.set_shader_parameter("tilt", tilt)
-  rim.set_shader_parameter("bob", bob)
-
-# Tilt the orbits in opposite directions. At the back the butterflies pass
-# behind the horns, at the front they skim the lower edge of the visor.
-func orbit(i: int, angle: float) -> Vector2:
-  var x := cos(angle) * (158.0 + 12.0 * sin(i * 2.4) + 12.0 * surge)
-  var y := -80.0 + sin(angle) * 44.0 + x * (0.14 if i % 2 else -0.13)
-  y += sin(angle * 3.0 + i + time * 3.7) * 6.0
-  return Vector2(x, y)
-
-func _draw() -> void:
-  _tri_verts.clear()
-  _tri_colors.clear()
-  _tri_indices.clear()
-  _glow_pos.clear()
-  _glow_rad.clear()
-  _glow_col.clear()
-
-  for i in (FLOCK if surface else 0):
-    var angle := TAU * i / FLOCK + flow
-    var color := AQUA if i % 2 == 0 else LILAC
-    var pos := orbit(i, angle)
-    var depth := sin(angle)
-    var alpha := _visibility(pos, depth)
-    _trail(i, angle, color)
-    if alpha > .01:
-      var roll := cos(angle) * .52 + sin(time * 3.6 + i) * .23
-      _butterfly(pos, i, .85 + depth * .23, roll, Color(color, alpha))
-  for side: int in [-1, 1]:
-    # The two lower butterflies ride the same folds as the silk.
-    var beat := time * 1.66 + side
-    var y := 144.0 + 36.0 * cos(beat) - surge * 74.0
-    var arc := atan2(y * .71, side * 152.0)
-    var x := 152.0 + sin(arc * 4.0 - flow) * (7.0 + 4.0 * surge) + 3.0 * cos(arc * 7.0 + time)
-    var pos := Vector2(side * (x + 5.0 * sin(beat)), y)
-    _butterfly(pos, side + 7, .83, -side * (.54 + .21 * sin(beat)), LILAC if side < 0 else AQUA)
-
-  # Pass 1: all glows and dust motes share one light.png texture batch.
-  for g in _glow_pos.size():
-    glow(_glow_pos[g], _glow_rad[g], _glow_col[g])
-  # Pass 2: all trails, wings, tails and cores in a single untextured draw call.
-  if not _tri_indices.is_empty():
-    RenderingServer.canvas_item_add_triangle_array(
-      get_canvas_item(), _tri_indices, _tri_verts, _tri_colors
-    )
-
-func _visibility(pos: Vector2, depth: float) -> float:
-  var behind := smoothstep(-.65,.05,depth)
-  return maxf(behind, smoothstep(67.0,117.0,absf(pos.x))) * (.78 + .22 * depth)
-
-func _queue_glow(pos: Vector2, radius: float, color: Color) -> void:
-  _glow_pos.append(pos)
-  _glow_rad.append(radius)
-  _glow_col.append(color)
-
-func _trail(i: int, angle: float, color: Color) -> void:
-  _trail_pts.clear()
-  _trail_col.clear()
-  for j in TRAIL_STEPS:
-    var t := j / 12.0
-    var a := angle - t * (.45 + surge * .58)
-    var point := orbit(i, a)
-    var fade := _visibility(point, sin(a)) * (1.0 - t)
-    _trail_pts.append(point)
-    _trail_col.append(Color(color, fade * (.4 + .4 * surge)))
-    if j % 2:
-      var drift := Vector2.from_angle(i * 7.3 + j * 2.4 + time * 2.6)
-      var dust := point + drift * (3.0 + 11.0 * t)
-      var radius := 1.1 + .57 * sin(j * 3.8 + time * 5.2)
-      _queue_glow(dust, radius * 3.2, Color(color, fade * 0.95))
-
-  # Soft-edged ribbon strip replaces antialiased polyline generation.
-  var base := _tri_verts.size()
-  var half_w := (1.1 + surge) * 1.15
-  var normal := Vector2.UP
-  for j in TRAIL_STEPS:
-    var prev := _trail_pts[maxi(j - 1, 0)]
-    var next := _trail_pts[mini(j + 1, TRAIL_STEPS - 1)]
-    var dir := next - prev
-    if dir.length_squared() > 0.0001:
-      dir = dir.normalized()
-      normal = Vector2(-dir.y, dir.x)
-    var p := _trail_pts[j]
-    var c := _trail_col[j]
-    var edge := Color(c.r, c.g, c.b, 0.0)
-    var off := normal * half_w
-    _tri_verts.append(p - off)
-    _tri_verts.append(p)
-    _tri_verts.append(p + off)
-    _tri_colors.append(edge)
-    _tri_colors.append(c)
-    _tri_colors.append(edge)
-    if j > 0:
-      var k := base + (j - 1) * 3
-      _tri_indices.append(k)
-      _tri_indices.append(k + 1)
-      _tri_indices.append(k + 4)
-      _tri_indices.append(k)
-      _tri_indices.append(k + 4)
-      _tri_indices.append(k + 3)
-      _tri_indices.append(k + 1)
-      _tri_indices.append(k + 2)
-      _tri_indices.append(k + 5)
-      _tri_indices.append(k + 1)
-      _tri_indices.append(k + 5)
-      _tri_indices.append(k + 4)
-
-func _append_part(
-  pts: Array, tips: Array, tris: Array,
-  pos: Vector2, axis: Vector2, down: Vector2, span: float,
-  color: Color, tip: Color
-) -> void:
-  var base := _tri_verts.size()
-  for k in pts.size():
-    var v: Vector2 = pts[k]
-    _tri_verts.append(pos + axis * (v.x * span) + down * (v.y * span))
-    _tri_colors.append(tip if tips[k] else color)
-  for idx: int in tris:
-    _tri_indices.append(base + idx)
-
-func _butterfly(pos: Vector2, i: int, span: float, roll: float, color: Color) -> void:
-  _queue_glow(pos, 44.0 * span, Color(color, color.a * .47))
-  var beat := time * (16.0 + sin(i) * 2.0) + i * 3.7
-  var pitch := .64 + .54 * sin(beat)
-  var tip := Color(color.lerp(Color.WHITE,.74), color.a)
-  var down := Vector2.DOWN.rotated(roll)
-  for side: int in [-1, 1]:
-    # Project the hinged wings with a slight phase offset between the two sides.
-    var flap := pitch + side * .16 * cos(beat)
-    var axis := Vector2(side * cos(flap), -.53 * sin(flap)).rotated(roll)
-    _append_part(WING, WING_TIP, WING_TRIS, pos, axis, down, span, color, tip)
-    _append_part(TAIL, TAIL_TIP, TAIL_TRIS, pos, axis, down, span, color, tip)
-  var core_base := _tri_verts.size()
-  var core_r := 1.85 * span
-  for v: Vector2 in CORE_HEX:
-    _tri_verts.append(pos + v * core_r)
-    _tri_colors.append(tip)
-  for idx in [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]:
-    _tri_indices.append(core_base + idx)
+  if surface:
+    portrait_fx.set_shader_parameter("flow", flow)
+    portrait_fx.set_shader_parameter("tilt", tilt)
+    portrait_fx.set_shader_parameter("bob", bob)
+  if show_frame:
+    rim.set_shader_parameter("flow", flow)
+    rim.set_shader_parameter("tilt", tilt)
+    rim.set_shader_parameter("bob", bob)
+    glows_fx.set_shader_parameter("phase", time)
+    glows_fx.set_shader_parameter("flow", flow)
+    glows_fx.set_shader_parameter("surge", surge)
+    flock_fx.set_shader_parameter("phase", time)
+    flock_fx.set_shader_parameter("flow", flow)
+    flock_fx.set_shader_parameter("surge", surge)

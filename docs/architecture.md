@@ -38,9 +38,9 @@ flowchart LR
 
 | 模块 | 职责边界 | 输入 | 输出 / 产物 |
 | --- | --- | --- | --- |
-| **挂载与桥接**（`DynamicCards.cs`、`normality/NormalityHand.cs`） | 通过 Harmony 监听卡牌刷新、入池回收、抽牌/打出/回合末/消耗时机；封装只读状态采样器 | 原版 `NCard`、`CardModel`、`NPlayerHand` 事件 | 在 `%OverlayContainer` 挂载或卸载 `frame.tscn`，向 GDScript 转发只读事件 |
+| **挂载与桥接**（`DynamicCards.cs`、`normality/NormalityHand.cs`） | 通过 Harmony 监听卡牌刷新、入池回收、抽牌/打出/回合末/消耗时机；同一 `CardModel`、卡种、层级开关与立绘未变化时原地复用节点；封装只读状态采样器 | 原版 `NCard`、`CardModel`、`NPlayerHand` 事件 | 在 `%OverlayContainer` 挂载、原地复用或卸载 `frame.tscn`，向 GDScript 转发只读事件 |
 | **外观配置与设置页**（`CardOptions.cs`、`CardSettingsEntry.cs`） | 管理全局与单卡的「卡框 / 卡图」独立开关；在主菜单「游戏设置」接入带实卡预览的设置页 | 玩家勾选操作与 `data/appearance.cfg` | 持久化配置并驱动 `DynamicCards.Refresh` 即时生效 |
-| **统一卡框宿主**（`frame.gd`、`status_frame.gd`） | 按卡种实例化对应动效节点；负责立绘叠层挂载/清理、视口外裁剪与统一事件分发 | 卡种 ID、原版 `%Portrait`、只读采样回调、层级开关 | 驱动单卡动效更新，并在 `detach()` 统一释放子节点 |
+| **统一卡框宿主**（`frame.gd`、`status_frame.gd`） | 按卡种实例化对应动效节点；保留原版虚拟列表屏外节点预载，按变换后包围盒裁剪屏外空转与近透明/微缩态，并跳过未启用层的节点与参数更新 | 卡种 ID、原版 `%Portrait`、只读采样回调、层级开关 | 驱动单卡动效更新，并在 `detach()` 统一释放子节点 |
 | **单卡动效层**（`Sts2DynamicCardsCode/<card_id>/` + `Sts2DynamicCards/<card_id>/`） | 实现每张卡独立的视觉动画与着色器表现 | 时间推进、只读状态值、生命周期事件 | 独立 `Node2D` 叠层与立绘 `ShaderMaterial` |
 | **只读诊断模块**（`Diagnostics.cs`，详见 [diagnostics.md](diagnostics.md)） | 常驻 0.5 秒内存采样、低帧自动留档、Harmony 与渲染管线扫描、`dc` 控制台命令 | `Godot.Performance`、活跃帧弱引用、原版只读 Mod/战斗/日志 API | 控制台状态摘要与脱敏归档 `data/diagnostics/<时间>_<场景>.log` |
 
@@ -52,7 +52,7 @@ flowchart LR
 2. **卡框与卡图解耦**：
    - 关闭「卡图」时不得向原版 `%Portrait` 添加子节点，确保兼容其他立绘替换 Mod。
 3. **渲染性能路线**：
-   - 优先跨同种卡实例共享静态 `ArrayMesh` / `MultiMesh`、贴图与材质，将逐帧运动计算下沉到顶点/片元着色器，避免每帧在 GDScript `_draw()` 中重建大量顶点与散碎绘制调用。
+   - 优先跨同种卡实例共享只读静态 `ArrayMesh` / `MultiMesh` 与贴图缓存，将逐帧运动计算下沉到顶点/片元着色器，避免每帧在 GDScript `_draw()` 中重建大量顶点与散碎绘制调用。因 2D 卡牌按完整单卡先后绘制（卡框/文字穿插在两张卡之间），每卡保留独立 `ShaderMaterial` 即可兼顾简洁与性能。
    - 避免在每帧渲染循环中扫描完整战斗历史；复杂状态统一走 `DynamicCards.cs` 的只读采样封装。
 4. **Harmony 补丁约束**：
    - 每个补丁须在注释中标明目标版本、原版方法职责与升级核查点；优先使用 Postfix，并针对 `D:\Game\Sts2Code` 只读反编译目录核实真实调用顺序。

@@ -93,12 +93,36 @@ func run() -> void:
   while sample_card.get_parent() != preview:
     sample_card = sample_card.get_parent()
   var sample_home: Vector2 = sample_card.position
+  var sample_scale: Vector2 = sample_card.scale
+  var sample_rot: float = sample_card.rotation
+  var vp_end: Vector2 = sample_frame.get_viewport_rect().end
   sample_frame.age = 10.0
   sample_frame.dragging = false
   sample_frame.snapped = false
   sample_card.position = Vector2(200, 200)
   sample_frame._process(0.016)
   assert(sample_frame.last_on_screen)
+  # Scaled-down grid card outside real half-height (285 * 0.45 = 128 < 220) is culled.
+  sample_card.scale = Vector2.ONE * 0.45
+  sample_card.position = Vector2(200, vp_end.y + 220.0)
+  sample_frame._process(0.016)
+  assert(not sample_frame.last_on_screen)
+  # Full-scale card whose glow still overlaps viewport stays active.
+  sample_card.scale = Vector2.ONE
+  sample_card.position = Vector2(200, vp_end.y + 200.0)
+  sample_frame._process(0.016)
+  assert(sample_frame.last_on_screen)
+  # Near-transparent and tiny-scale hidden cards skip updates cleanly.
+  sample_card.position = Vector2(200, 200)
+  sample_card.modulate.a = 0.0
+  sample_frame._process(0.016)
+  assert(not sample_frame.last_on_screen)
+  sample_card.modulate.a = 1.0
+  sample_card.scale = Vector2.ONE * 0.005
+  sample_frame._process(0.016)
+  assert(not sample_frame.last_on_screen)
+  sample_card.scale = sample_scale
+  sample_card.rotation = sample_rot
   sample_card.position = Vector2(0, 5000)
   sample_frame._process(0.016)
   assert(not sample_frame.last_on_screen)
@@ -930,6 +954,19 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         layer.toxic_returned()
         layer._process(0.02)
         assert(not layer.effect.clearing and layer.effect.speed == 1.0)
+      if id in ["dazed", "burn", "toxic", "soot"]:
+        if frame_only:
+          assert(layer.effect.portrait_fx == null and layer.effect.rim != null)
+        else:
+          assert(layer.effect.rim == null and layer.effect.portrait_fx != null)
+          assert(layer.effect.get_child_count() == 0)
+      if id == "dazed":
+        assert(not layer.effect.uses_custom_draw)
+        if frame_only:
+          var glows: MultiMeshInstance2D = layer.effect.get_child(1)
+          assert(glows.multimesh.instance_count == 2)
+        else:
+          assert(layer.effect.glows_fx == null and layer.effect.flock_fx == null)
       if id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
         assert(layer.effect.queen.border.is_visible_in_tree() == frame_only)
@@ -1614,6 +1651,14 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       assert(active.effect.modulate.a == 1.0 and active.effect.portrait_fx.shader == Toxic.Liquid)
     elif kind == "dazed":
       assert(is_equal_approx(active.effect.turn, PI))
+      assert(not active.effect.uses_custom_draw)
+      var a_glows: MultiMeshInstance2D = active.effect.get_child(1)
+      var i_glows: MultiMeshInstance2D = idle.effect.get_child(1)
+      var a_flock: MeshInstance2D = active.effect.get_child(2)
+      var i_flock: MeshInstance2D = idle.effect.get_child(2)
+      assert(a_glows.multimesh == i_glows.multimesh and a_glows.multimesh.instance_count == 37)
+      assert(a_flock.mesh == i_flock.mesh)
+      assert(active.effect.glows_fx != idle.effect.glows_fx and active.effect.flock_fx != idle.effect.flock_fx)
       # The helmet and the arcs crossing the bevel share motion even at peak tilt.
       for key in ["tilt", "bob", "flow"]:
         var motion: float = active.effect.portrait_fx.get_shader_parameter(key)
