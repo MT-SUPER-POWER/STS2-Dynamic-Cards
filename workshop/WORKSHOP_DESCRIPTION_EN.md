@@ -17,7 +17,7 @@ Animated artwork and frames for 12 original cards. This mod only changes visuals
 From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynamic Cards → Card Effects[/b]. Hover over a card name to preview it. Changes save automatically.
 
 • [b]Frames only[/b]  In the Global row, keep Frame checked and clear Artwork to keep the game's art or a replacement from another mod.
-• [b]Per card[/b]  Change Frame or Artwork on any card's row to override the global settings. Check Use global to restore them. Wither has frame effects only.
+• [b]Per card[/b]  Change Frame or Artwork on any card's row to override the global settings. Check Use global to restore them.
 
 [hr][/hr]
 [h2]Card animations[/h2]

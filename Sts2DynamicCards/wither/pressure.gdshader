@@ -6,6 +6,7 @@ uniform float phase; // start of the squeeze, held at the same time for both han
 uniform float focus;
 uniform float strike;
 uniform int form_index;
+uniform bool frame_only;
 const float draw_age = .96;
 const float upgrade = 2.;
 const int previous = 0;
@@ -53,7 +54,7 @@ void fragment() {
   float bone_stage = min(1.,grade);
   float broken = max(.0,grade-1.);
   // Keep the title, central illustration and text out of the displacement.
-  float limit = mix(72.,22.5,smoothstep(-3.,40.,paper.y));
+  float limit = frame_only ? 19.5 : mix(72.,22.5,smoothstep(-3.,40.,paper.y));
   float bounds = envelope(paper.x,-17.,-9.,limit-5.,limit)
                * envelope(paper.y,-152.,-138.,170.,193.);
   if (bounds < .001) { discard; }
@@ -75,6 +76,9 @@ void fragment() {
   vec2 pull = vec2(.0);
   for (int i = 0; i<4; ++i) {
     vec2 tip = i == 0 ? upper.xy : (i == 1 ? upper.zw : (i == 2 ? lower.xy : lower.zw));
+    // With custom art disabled, leave the reskinned illustration untouched
+    // and keep the impression where the nail crosses the bevel.
+    if (frame_only) { tip.x = min(tip.x,12.); }
     float j = float(i);
     float age = strike - .323 - abs(j-1.4)*.019;
     float pressure = smoothstep(.0,.103,age);

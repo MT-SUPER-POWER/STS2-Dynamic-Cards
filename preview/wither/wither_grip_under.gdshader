@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-#include "wither_grip.gdshaderinc"
+#include "legacy_grip.gdshaderinc"
 
 uniform float phase;
 uniform int stage;

@@ -1,10 +1,10 @@
 extends "res://previewCode/shared/single_card.gd"
 
 const WitherFrame := preload("res://previewCode/wither/frame.gd")
-const Portrait := preload("res://previewCode/wither/portrait.gd")
+const Portrait := WitherFrame.Portrait
 const INTERVAL := 4.85
 const TIME_TO_RESET := 1.65
-const RESOLVE := 1.12
+const RESOLVE := WitherFrame.RESOLVE
 @export var compare := false
 
 class Sample:
@@ -12,7 +12,7 @@ class Sample:
   var frame: WitherFrame
   var label: Label
   var surface: TextureRect
-  var art := Portrait.new()
+  var art: Portrait
   var focus := 0.0
   var level := 0
   var area := Rect2()
@@ -22,7 +22,7 @@ class Sample:
     frame = fx
     label = caption
     surface = card.get_node("%Portrait")
-    surface.add_child(art)
+    art = frame.bind_art(surface)
 
 var frame := WitherFrame.new()
 var samples: Array[Sample] = []
@@ -80,10 +80,9 @@ func upgrade(change: int) -> void:
     var sample := samples[i]
     var n := i if compare else level
     # Track the source even while Tab or V has hidden the frame.
-    sample.frame.previous = mini(sample.level if change > 0 else n, 2)
     sample.level = n
     sample.surface.texture = portraits[mini(n, 2)]
-    sample.art.set_stage(sample.frame.grip.portraits, n, change > 0)
+    sample.frame.set_level(n, change > 0)
     sample.card.get_node("%TitleLabel").text = strings["WITHER.title"] + ("+%d" % n if n else "")
     var text: String = strings["WITHER.description"].replace("{Damage:diff()}", str(3 + 3*n))
     set_text(sample.card, "[gold]" + keywords["UNPLAYABLE.title"] + "[/gold]。\n" + text)
@@ -123,7 +122,7 @@ func _present(sample: Sample, index: int, dt: float) -> void:
   if sample.frame.visible:
     sample.frame.present(phase, sample.level, age, draw_age, strike, sample.focus, refined)
   sample.art.visible = effects or close_up
-  if sample.art.visible:
+  if close_up:
     sample.art.pose(phase, age, strike, sample.focus, effects)
   sample.label.position = center + Vector2(-500., half.y + (24. if close_up else 30.*zoom))
   var action := "回合末" if strike < RESOLVE else ("强化" if age < 1.12 else "")

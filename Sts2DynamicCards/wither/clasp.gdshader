@@ -14,7 +14,7 @@ uniform sampler2D talon : source_color, filter_linear, repeat_disable;
 
 #include "clasp_pose.gdshaderinc"
 
-// Paint order matches Part in previewCode/wither/frame.gd.
+// Paint order matches Part in Sts2DynamicCardsCode/wither/wither_grip.gd.
 const int VEIN = 0;
 const int CONTACT = 1;
 const int SHADOW = 2;

@@ -4,7 +4,7 @@ extends MeshInstance2D
 # of a limb in the 1000 × 760 source, in pairs of (left x,y / right x,y).
 # Fingers overlap the palm at the knuckles so a bent finger never opens a seam.
 const ART := Vector2(1000, 760)
-const INK := preload("res://preview/wither/portrait.gdshader")
+const INK := preload("res://Sts2DynamicCards/wither/portrait.gdshader")
 const FRONT := [
   # Forearm, wrist and metacarpals.
   [615,760, 741,760, 559,709, 753,693, 505,618, 696,598, 456,551, 626,552,
@@ -147,6 +147,11 @@ func _init() -> void:
   mesh = _skin
   ink.shader = INK
   material = ink
+
+func fit() -> void:
+  var portrait := get_parent() as TextureRect
+  if portrait:
+    scale = portrait.size / ART
 
 func set_stage(portraits: Array[Texture2D], level: int, morph: bool) -> void:
   var next := mini(level, 2)

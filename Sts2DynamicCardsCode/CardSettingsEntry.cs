@@ -201,8 +201,7 @@ internal partial class CardSettingsScreen : NSubmenu
     }
     else LabelAt("—", Columns[0] - 50, y, 100, true);
     AddLayer(id, index, y, Layers.Frame, Columns[1]);
-    if (model is Wither) LabelAt("—", Columns[2] - 50, y, 100, true);
-    else AddLayer(id, index, y, Layers.Art, Columns[2]);
+    AddLayer(id, index, y, Layers.Art, Columns[2]);
     Divider(y + RowHeight - 2);
   }
 

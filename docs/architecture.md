@@ -51,6 +51,8 @@ flowchart LR
    - 独立预览放 `preview/<card_id>.tscn` 与 `previewCode/scenes/<card_id>.gd`（继承 `previewCode/shared/single_card.gd`），使 `pnpm preview <card_id>` 与 Godot F6 运行同一场景。
 2. **卡框与卡图解耦**：
    - 关闭「卡图」时不得向原版 `%Portrait` 添加子节点，确保兼容其他立绘替换 Mod。
+   - 凋萎用独立的 `MeshInstance2D` 显示卡图，按原版 `FakeUpgradeLevel` 选择三档立绘。只开卡图时跳过卡框网格、烟雾和压痕。只开卡框时，压痕只显示在边框上。
+   - 凋萎在抬牌时蓄力，由当前卡牌自己的 `OnTurnEndInHandWrapper` 触发扣紧。首次受力才建立两侧的 `BackBufferCopy`，只在压痕可见时读取局部区域。升级 Godot 后要检查缩放与旋转时的取样坐标。
 3. **渲染性能路线**：
    - 优先跨同种卡实例共享只读静态 `ArrayMesh` / `MultiMesh` 与贴图缓存，将逐帧运动计算下沉到顶点/片元着色器，避免每帧在 GDScript `_draw()` 中重建大量顶点与散碎绘制调用。因 2D 卡牌按完整单卡先后绘制（卡框/文字穿插在两张卡之间），每卡保留独立 `ShaderMaterial` 即可兼顾简洁与性能。
    - 避免在每帧渲染循环中扫描完整战斗历史；复杂状态统一走 `DynamicCards.cs` 的只读采样封装。

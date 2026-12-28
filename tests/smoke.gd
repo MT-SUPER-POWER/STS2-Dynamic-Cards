@@ -50,6 +50,7 @@ func run() -> void:
   var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
   assert(scene)
   await check_layers(preview, scene)
+  await check_wither_runtime(preview, scene)
   await check_normality_hand(preview, scene)
   await check_soot(preview, scene)
   await check_soot_exhaust(preview, scene)
@@ -845,6 +846,84 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   for card in cards:
     card.queue_free()
 
+func check_wither_runtime(preview: Node, scene: PackedScene) -> void:
+  var cards := []
+  var views := []
+  var levels := [0, 1, 38]
+  var selected := [-1]
+  for i in levels.size():
+    var card: Control = preview.make_card(preview, "wither")
+    card.position = Vector2(270+i*365, 344)
+    var view = scene.instantiate()
+    card.get_node("%OverlayContainer").add_child(view)
+    view.bind_card("wither", card.get_node("%Portrait"), func(): return levels[i],
+      true, true, func(): return selected[0] == i)
+    view.set_process(false)
+    cards.append(card)
+    views.append(view)
+    var fx = view.effect
+    assert(fx.level == levels[i] and fx.grip.stage == i and fx.art.stage == i)
+    assert(fx.art == view.surface and fx.art.scale.is_equal_approx(Vector2(.25,.25)))
+    assert(not fx.art.ink.get_shader_parameter("changing") and view.age > 1.)
+    assert(fx.strike == fx.RESOLVE and fx.draw_age == fx.DRAW_TIME)
+    assert(fx.pressure.copies.is_empty() and not fx.pressure.visible)
+    if i:
+      assert(fx.grip.mesh == views[0].effect.grip.mesh and fx.art.mesh == views[0].effect.art.mesh)
+      assert(fx.grip.ink != views[0].effect.grip.ink and fx.art.ink != views[0].effect.art.ink)
+  var first = views[0]
+  var next = views[1]
+  var high = views[2]
+  first.card_drawn()
+  selected[0] = 1
+  for view in views:
+    view._process(.32)
+  assert(is_equal_approx(first.effect.draw_age,.32) and next.effect.draw_age == next.effect.DRAW_TIME)
+  assert(first.effect.focus == 0. and next.effect.focus > .9 and high.effect.focus == 0.)
+  assert(next.age > 1. and next.effect.level == 1)
+  levels[0] = 1
+  first._process(.06)
+  assert(first.age == 0. and first.effect.grip.ink.get_shader_parameter("previous") == 0)
+  assert(first.effect.art.ink.get_shader_parameter("changing"))
+  assert(first.effect.art.ink.get_shader_parameter("before") == first.effect.grip.portraits[0])
+  levels[2] = 39
+  high._process(.06)
+  assert(high.age == 0. and high.effect.level == 39 and high.effect.art.stage == 2)
+  assert(not high.effect.art.ink.get_shader_parameter("changing"))
+  assert(high.effect.grip.ink.get_shader_parameter("previous") == 2)
+  # Only this copy winds up. Never start an impact on a timer if the game
+  # has yet to invoke the damage wrapper for this card.
+  selected[0] = -1
+  for travel in [.25,.10,.01]:
+    next.status_triggered(travel)
+    next._process(travel*.5)
+    assert(is_equal_approx(next.effect.strike, next.effect.WINDUP*.5))
+    next._process(.6)
+    assert(next.effect.strike == next.effect.WINDUP and not next.effect.pressure.visible)
+    next.wither_strike()
+    assert(is_equal_approx(next.effect.strike,next.effect.CONTACT))
+    assert(next.effect.pressure.visible and next.effect.pressure.form == 1)
+    assert(next.effect.art.ink.get_shader_parameter("strike") == next.effect.grip.ink.get_shader_parameter("strike"))
+    assert(first.effect.strike == first.effect.RESOLVE and not high.effect.pressure.visible)
+    next.wither_returned()
+    assert(next.effect.strike == next.effect.RESOLVE and not next.effect.pressure.visible)
+  # The instant path can reach damage without an observed play-pile tween.
+  high.wither_strike()
+  assert(high.effect.pressure.form == 2 and high.effect.pressure.visible)
+  high._process(.9)
+  assert(not high.effect.pressure.visible)
+  high.wither_strike()
+  var pressure = high.effect.pressure
+  var overlay = high.surface
+  for view in views:
+    view.detach()
+    view.queue_free()
+  assert(not pressure.is_visible_in_tree() and not overlay.visible)
+  await process_frame
+  assert(not is_instance_valid(overlay) and not is_instance_valid(pressure))
+  for card in cards:
+    assert(card.get_node("%Portrait").get_child_count() == 0)
+    card.queue_free()
+
 func check_layers(preview: Node, scene: PackedScene) -> void:
   for id in CARDS:
     var card: Control = preview.make_card(preview, id)
@@ -855,14 +934,24 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
     var texture := portrait.texture
     var material := portrait.material
     for frame_only in [true, false]:
-      if id == "wither" and not frame_only:
-        continue
       var layer = scene.instantiate()
       card.get_node("%OverlayContainer").add_child(layer)
       layer.bind_card(id, portrait, func(): return 4 if id == "regret" else 3, frame_only, not frame_only)
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
+      if id == "wither":
+        layer.card_drawn()
+        layer.status_triggered()
+        layer.wither_strike()
+        if frame_only:
+          assert(layer.effect.art == null and layer.effect.pressure.visible)
+          assert(layer.effect.pressure.ink.get_shader_parameter("frame_only"))
+        else:
+          assert(layer.effect.grip == null and layer.effect.pressure == null)
+          assert(layer.effect.mist == null and layer.effect.get_child_count() == 0)
+          assert(layer.surface == layer.effect.art and layer.surface.stage == 2)
+          assert(is_equal_approx(layer.surface.ink.get_shader_parameter("strike"), layer.effect.CONTACT))
       if id == "beckon":
         layer.card_drawn()
         layer._process(0.88)
@@ -1320,15 +1409,15 @@ func check_wither_comparison() -> void:
     var sample = demo.samples[i]
     assert(sample.level == i and sample.frame.level == i and sample.art.stage == i)
     assert(sample.art.mesh == demo.samples[0].art.mesh)
-    assert(sample.frame.clasp.mesh == demo.samples[0].frame.clasp.mesh)
-    assert(sample.frame.clasp.visible and not sample.frame.grip.visible)
-    assert(sample.frame.ink.get_shader_parameter("form_index") == i)
-    assert(sample.frame.ink.get_shader_parameter("previous") == i)
+    assert(sample.frame.grip.mesh == demo.samples[0].frame.grip.mesh)
+    assert(sample.frame.grip.visible and not sample.frame.legacy)
+    assert(sample.frame.grip.ink.get_shader_parameter("form_index") == i)
+    assert(sample.frame.grip.ink.get_shader_parameter("previous") == i)
     assert(sample.art.ink.get_shader_parameter("artwork") == sample.frame.grip.portraits[i])
     assert(not sample.art.ink.get_shader_parameter("changing"))
     if i:
       assert(sample.art.ink != demo.samples[0].art.ink)
-      assert(sample.frame.ink != demo.samples[0].frame.ink)
+      assert(sample.frame.grip.ink != demo.samples[0].frame.grip.ink)
       assert(sample.card.position.x > demo.samples[i-1].card.position.x)
   # B changes only the frame. Both renditions share the same time and portrait.
   var before = demo.samples[2].art.ink.get_shader_parameter("phase")
@@ -1337,22 +1426,22 @@ func check_wither_comparison() -> void:
   assert(not demo.refined and demo.automatic)
   assert(demo.samples[2].art.ink.get_shader_parameter("phase") == before)
   for sample in demo.samples:
-    assert(not sample.frame.clasp.visible and sample.frame.grip.visible)
-    assert(sample.frame.grip.stage == sample.level and sample.art.visible)
+    assert(not sample.frame.grip.visible and sample.frame.legacy.visible)
+    assert(sample.frame.legacy.stage == sample.level and sample.art.visible)
   demo._input(key_event(KEY_B))
   demo._input(key_event(KEY_D))
   demo._process(.32)
   assert(not demo.automatic and demo.refined)
   for sample in demo.samples:
-    assert(is_equal_approx(sample.frame.ink.get_shader_parameter("draw_age"),.32))
+    assert(is_equal_approx(sample.frame.grip.ink.get_shader_parameter("draw_age"),.32))
     assert(not sample.frame.pressure.visible)
   demo._input(key_event(KEY_ENTER))
   demo._process(.27)
   assert(not demo.frame.pressure.visible)
   demo._process(.15)
   for sample in demo.samples:
-    assert(is_equal_approx(sample.frame.ink.get_shader_parameter("strike"),.42))
-    assert(sample.frame.ink.get_shader_parameter("strike") == sample.art.ink.get_shader_parameter("strike"))
+    assert(is_equal_approx(sample.frame.grip.ink.get_shader_parameter("strike"),.42))
+    assert(sample.frame.grip.ink.get_shader_parameter("strike") == sample.art.ink.get_shader_parameter("strike"))
     var stamp = sample.frame.pressure
     assert(stamp.is_visible_in_tree() and stamp.form == sample.level)
     assert(stamp.ink.get_shader_parameter("form_index") == sample.level)
@@ -2036,12 +2125,12 @@ func check_preview(preview, id: String) -> void:
       assert(is_equal_approx(preview.strike, .4))
       preview._process(1.3)
       assert(preview.level == 1 and art.stage == 1 and preview.automatic)
-      assert(preview.frame.ink.get_shader_parameter("previous") == 0)
+      assert(preview.frame.grip.ink.get_shader_parameter("previous") == 0)
       assert(art.ink.get_shader_parameter("changing"))
       assert(art.ink.get_shader_parameter("before") == preview.frame.grip.portraits[0])
       preview._process(preview.INTERVAL)
       assert(art.stage == 2 and art.ink.get_shader_parameter("before") == preview.frame.grip.portraits[1])
-      assert(preview.frame.ink.get_shader_parameter("previous") == 1)
+      assert(preview.frame.grip.ink.get_shader_parameter("previous") == 1)
       preview._process(preview.INTERVAL)
       assert(art.stage == 0 and not art.ink.get_shader_parameter("changing"))
       preview._input(key_event(KEY_UP))
@@ -2053,7 +2142,7 @@ func check_preview(preview, id: String) -> void:
       preview.upgrade(36)
       preview._process(.1)
       assert(preview.level == 38 and art.stage == 2 and not art.ink.get_shader_parameter("changing"))
-      assert(preview.frame.ink.get_shader_parameter("previous") == 2)
+      assert(preview.frame.grip.ink.get_shader_parameter("previous") == 2)
       assert(preview.card.get_node("%DescriptionLabel").get_parsed_text().contains("117"))
       preview._input(key_event(KEY_ENTER))
       preview._process(.42)
@@ -2070,11 +2159,12 @@ func check_preview(preview, id: String) -> void:
       preview._process(.25)
       preview._input(key_event(KEY_TAB))
       preview._process(.02)
-      assert(preview.frame.ink.get_shader_parameter("previous") == 1)
-      assert(preview.frame.ink.get_shader_parameter("form_index") == 2)
-      assert(is_equal_approx(preview.frame.ink.get_shader_parameter("upgrade"), .27))
+      assert(preview.frame.grip.ink.get_shader_parameter("previous") == 1)
+      assert(preview.frame.grip.ink.get_shader_parameter("form_index") == 2)
+      assert(is_equal_approx(preview.frame.grip.ink.get_shader_parameter("upgrade"), .27))
       preview._input(key_event(KEY_B))
-      assert(not preview.refined)
+      preview._process(.01)
+      assert(not preview.refined and preview.frame.legacy.visible)
     "normality":
       for count in [1, 2, 3, 0]:
         preview._input(key_event(KEY_RIGHT))
@@ -2219,7 +2309,7 @@ func check_preview(preview, id: String) -> void:
     assert(preview.frame.surge == 0.0)
   elif id == "wither":
     assert(preview.frame.level == 0 and preview.frame.grip.stage == 0)
-    assert(preview.refined and preview.frame.clasp.visible and not preview.frame.grip.visible)
+    assert(preview.refined and preview.frame.grip.visible and not preview.frame.legacy.visible)
 
 func check_toxic_preview(p: ToxicPreview) -> void:
   var text: String = p.card.get_node("%DescriptionLabel").text

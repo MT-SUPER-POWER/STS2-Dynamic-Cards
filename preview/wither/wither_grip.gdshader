@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-#include "wither_grip.gdshaderinc"
+#include "legacy_grip.gdshaderinc"
 
 // The packed portraits have no mipmaps. Subpixel samples keep the painted
 // ridges from sparkling as the fingers bend, especially at hand scale.

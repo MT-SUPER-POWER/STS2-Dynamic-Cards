@@ -24,8 +24,9 @@ const CARD_BOUNDS := {
 }
 
 var effect: Node2D
-var surface: TextureRect
+var surface: CanvasItem
 var read_state: Callable
+var read_focus: Callable
 var bounds := DEFAULT_BOUNDS
 var clock := 0.0
 var age := 10.0
@@ -37,7 +38,8 @@ var snapped := false
 var drag_start_y := 0.0
 var last_on_screen := false
 
-func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame := true, show_art := true) -> void:
+func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame := true,
+    show_art := true, sample_focus := Callable()) -> void:
   read_state = sample
   bounds = CARD_BOUNDS.get(kind, DEFAULT_BOUNDS)
   match kind:
@@ -56,27 +58,39 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
   if effect is Normality:
     effect.show_frame = show_frame
     effect.show_art = show_art
-  elif not effect is Wither:
-    # With artwork off, never add a child to the game's (possibly reskinned) portrait.
+  elif effect is Wither:
+    effect.show_frame = show_frame
+    effect.visible = show_frame
+    read_focus = sample_focus
     if show_art:
-      surface = TextureRect.new()
-      surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-      surface.stretch_mode = portrait.stretch_mode
-      surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
-      portrait.add_child(surface)
-      surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+      surface = effect.bind_art(portrait)
+    add_child(effect)
+    _present_wither(0., true)
+    return
+  else:
+    # With artwork off, never add a child to the game's (possibly reskinned) portrait.
+    var layer: TextureRect
+    if show_art:
+      layer = TextureRect.new()
+      layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+      layer.stretch_mode = portrait.stretch_mode
+      layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+      portrait.add_child(layer)
+      layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+      surface = layer
     effect.show_frame = show_frame
     effect.visible = show_frame
     if effect is Escape:
       add_child(effect)
-      effect.configure(surface, portrait)
+      effect.configure(layer, portrait)
       return
-    effect.bind(surface)
+    effect.bind(layer)
   add_child(effect)
 
 func detach() -> void:
   set_process(false)
   read_state = Callable()
+  read_focus = Callable()
   dragging = false
   last_on_screen = false
   hide()
@@ -86,12 +100,17 @@ func detach() -> void:
     effect.reset()
   if effect is Escape:
     effect.detach()
+  if effect is Wither:
+    effect.returned()
   if is_instance_valid(surface):
     surface.hide()
     surface.queue_free()
 
 func card_drawn() -> void:
-  if effect is Beckon:
+  if effect is Wither:
+    effect.drawn(clock)
+    _present_wither(0., true)
+  elif effect is Beckon:
     dragging = false
     effect.start(Beckon.Action.DRAW)
   elif effect is VoidFrame:
@@ -101,6 +120,10 @@ func card_drawn() -> void:
     effect.drawn()
 
 func status_triggered(travel := 0.25) -> void:
+  if effect is Wither:
+    effect.lift(clock, travel)
+    _present_wither(0., true)
+    return
   if effect is Beckon:
     effect.start(Beckon.Action.LIFT, travel)
     effect.pose(clock, effect.gaze, true)
@@ -142,6 +165,28 @@ func regret_returned() -> void:
   if effect is Regret:
     effect.reset()
     until_sample = 0.0
+
+func wither_strike() -> void:
+  if effect is Wither:
+    effect.hit(clock)
+    _present_wither(0., true)
+
+func wither_returned() -> void:
+  if effect is Wither:
+    effect.returned()
+    _present_wither(0., true)
+
+func _present_wither(delta: float, immediate := false) -> void:
+  if not effect.is_node_ready() or is_queued_for_deletion():
+    return
+  until_sample -= delta
+  if immediate or until_sample <= 0.:
+    var value: int = read_state.call() if read_state.is_valid() else 0
+    if state != value:
+      age = 0. if state >= 0 and value > state else 10.
+      state = value
+    until_sample = .05
+  effect.advance(clock, delta, state, age, read_focus.is_valid() and read_focus.call())
 
 func toxic_played() -> void:
   if effect is Toxic and not effect.clearing and not is_queued_for_deletion():
@@ -256,6 +301,9 @@ func _process(delta: float) -> void:
     return
   last_on_screen = _is_on_screen()
   if not last_on_screen:
+    return
+  if effect is Wither:
+    _present_wither(delta)
     return
   if effect is Slimed:
     effect.pose_in_hand(clock, delta, age, dragging, snapped)

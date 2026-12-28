@@ -30,7 +30,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 </p>
 
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
-- **Per card** — Click **Frame** or **Artwork** on a card's row to override the global settings. Clear both to turn off that card's effects. Wither has frame effects only.
+- **Per card** — Click **Frame** or **Artwork** on a card's row to override the global settings. Clear both to turn off that card's effects. The development build also supports the Artwork toggle for Wither.
 - **Use global** — Check this to remove the override. The **Enable effects** switch preserves your choices.
 - **Diagnostics** — If you hit frame drops or suspected mod conflicts, click **Export Diagnostics** in the lower-left of Card Effects, or run `dc status`, `dc export`, `dc open`, or `dc help` in the built-in console. Reports save as sanitized `data/diagnostics/<timestamp>_<scene>.log` (keeping the latest 10); sampling stays in memory without affecting gameplay, RNG, saves, or networking. See [diagnostics guide](docs/diagnostics.md).
 
@@ -80,7 +80,7 @@ Enable both Frame and Artwork to see Soot burn away.
 
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
-| [Wither](assets/Wither.mp4) | Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2. The new portrait and frame are available only in the [standalone preview](CONTRIBUTING.md#按英文卡牌-id-运行). Press Shift + Enter to see scratches, dents and fractures in slow motion. |
+| [Wither](assets/Wither.mp4) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Compare all three stages](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Normality](workshop/asset/Normality-hand.gif) | The corner chains sway independently. Your first two plays each tighten a chain. On the third, the chains and crimson-violet glow spread across your hand. The clasps snap shut while the loose ends keep swaying. Later draws lock too. Discard the last copy and the chains fall away. Exhaust it and the locks shatter. The Queen’s green Bound chains stay in place. Normality unlocks on a new turn. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Regret](assets/Regret-stages.mp4) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
 | [Ascender's Bane](assets/AscendersBane.mp4) | Two wisps drift past each other above the title. At turn end, the card straightens and exhausts in sequence with other Ethereal cards. The wisps curl down the sides, then part as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |

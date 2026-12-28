@@ -158,16 +158,19 @@ public static partial class DynamicCards
     // v0.115.0: NPlayerHand.RefreshLayout expands FocusedHolder for both
     // mouse and controller. Match the view, not another copy of its model.
     // Recheck the holder on layout changes. No input hooks or hit testing.
+    bool Focused() => ReferenceEquals(NPlayerHand.Instance?.FocusedHolder?.CardNode, card) &&
+      LocalContext.IsMine(model);
     var sample = model switch
     {
-      Soot or Beckon when model.IsMutable => Callable.From(() =>
-        ReferenceEquals(NPlayerHand.Instance?.FocusedHolder?.CardNode, card) && LocalContext.IsMine(model) ? 1 : 0),
+      Soot or Beckon when model.IsMutable => Callable.From(() => Focused() ? 1 : 0),
       Normality n => Callable.From(() => NormalityCount(n, card)),
       Wither or Regret or FranticEscape => Callable.From(() => ReadState(model)),
       _ => default
     };
+    // Wither samples FakeUpgradeLevel separately so hovering never starts a molt.
+    var focus = model is Wither { IsMutable: true } ? Callable.From<bool>(Focused) : default;
     frame.Call("bind_card", kind, portrait, sample,
-      layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art));
+      layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art), focus);
     if (model is Normality { Affliction: Bound }) frame.Call("normality_bound", true);
     // v0.115.0: CardCmd.PreviewInternal parents pile previews directly to
     // these containers. A pooled NCard may reload before it is parented.
@@ -241,21 +244,21 @@ public static partial class DynamicCards
   }
 
   // v0.115.0: DrawInternal records each successful draw after hand insertion,
-  // before AfterCardDrawn. Direct additions, returns and reloads leave the
-  // wick quiet. Recheck the history call site on updates.
+  // before AfterCardDrawn. Ignite Soot or close Wither's hands only on
+  // a real draw. Recheck the history call site on updates.
   [HarmonyPatch(typeof(CombatHistory), nameof(CombatHistory.CardDrawn))]
   private static class StatusDrawPatch
   {
     private static void Postfix(CardModel card)
     {
-      if (card is Soot && LocalContext.IsMine(card))
+      if (card is Soot or Wither && LocalContext.IsMine(card))
         AttachedFrame(NPlayerHand.Instance?.GetCard(card))?.Call("card_drawn");
     }
   }
 
   // v0.115.0: Dazed and AscendersBane have no draw hook. NPlayerHand.Add receives the actual
   // view for both draws and direct additions, including Soul Fysh's extra Beckon.
-  // Clear any previous Toxic or Regret cue
+  // Clear any previous Toxic, Regret or Wither cue
   // if an effect returns its view to hand. Reset Soot here as well, but
   // only a successful draw should stir the embers.
   // Recheck holder timing and pile insertion order on updates.
@@ -288,6 +291,9 @@ public static partial class DynamicCards
           break;
         case Regret:
           frame.Call("regret_returned");
+          break;
+        case Wither:
+          frame.Call("wither_returned");
           break;
         case Dazed or AscendersBane:
           frame.Call("status_triggered");
@@ -387,7 +393,7 @@ public static partial class DynamicCards
   {
     private static void Postfix(CardModel card, Task waitTask, Task __result)
     {
-      if (card is Toxic or Regret or Beckon && LocalContext.IsMine(card) && !__result.IsCompleted)
+      if (card is Toxic or Regret or Beckon or Wither && LocalContext.IsMine(card) && !__result.IsCompleted)
         TurnEndWindows.AddOrUpdate(card, new(waitTask, __result));
     }
   }
@@ -409,14 +415,14 @@ public static partial class DynamicCards
       }
       if (window.Wait.IsCompletedSuccessfully && TurnEndWindows.Remove(model))
       {
-        if (model is Beckon) AttachedFrame(card)?.Call("status_triggered", PlayTravel);
+        if (model is Beckon or Wither) AttachedFrame(card)?.Call("status_triggered", PlayTravel);
         else AttachedFrame(card)?.Call("status_triggered");
       }
     }
   }
 
   // WARNING: v0.115.0 CardModel.OnTurnEndInHandWrapper delegates to the damage
-  // effect. Burn, Regret and Beckon are now in Play. Regret and Beckon wind
+  // effect. Burn, Regret, Wither and Beckon are now in Play. The last three wind
   // up at lift-off, then strike when this copy reaches its own damage step.
   // Capture the view before damage can move it. Recheck pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnTurnEndInHandWrapper))]
@@ -430,6 +436,8 @@ public static partial class DynamicCards
         AttachedFrame(NCard.FindOnTable(burn))?.Call("status_triggered");
       if (__instance is Regret regret && LocalContext.IsMine(regret))
         AttachedFrame(NCard.FindOnTable(regret))?.Call("regret_strike");
+      if (__instance is Wither wither && LocalContext.IsMine(wither))
+        AttachedFrame(NCard.FindOnTable(wither))?.Call("wither_strike");
     }
   }
 }

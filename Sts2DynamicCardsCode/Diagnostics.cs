@@ -816,7 +816,7 @@ internal static partial class Diagnostics
         findings.Add($"foreign portrait shader on {kind}: {pMat.Shader?.ResourcePath ?? "unnamed"}");
       foreach (var child in portrait.GetChildren())
       {
-        if (child is TextureRect tr && tr.Material is ShaderMaterial sm &&
+        if (child is CanvasItem { Material: ShaderMaterial sm } &&
             sm.Shader?.ResourcePath?.StartsWith("res://Sts2DynamicCards/", StringComparison.Ordinal) == true)
           continue;
         findings.Add($"extra %Portrait child on {kind}: {child.GetType().Name} '{child.Name}'");

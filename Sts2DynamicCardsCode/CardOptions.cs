@@ -15,8 +15,7 @@ internal sealed class CardOptions
   public Dictionary<string, Layers> Overrides { get; } = new();
 
   public Layers Selected(string id) => Overrides.GetValueOrDefault(id, Global);
-  public Layers Active(string id) => !Enabled ? Layers.None :
-    id == "wither" ? Selected(id) & Layers.Frame : Selected(id);
+  public Layers Active(string id) => Enabled ? Selected(id) : Layers.None;
 
   public void Reset()
   {
