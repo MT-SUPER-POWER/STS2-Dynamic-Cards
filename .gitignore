@@ -18,3 +18,4 @@ workshop/tmp/
 *.pck
 __pycache__/
 docs/drafts/
+assets/trailer/*.mp4
