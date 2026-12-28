@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.0](CHANGELOG.md#v070) · [Beckon](workshop/asset/Beckon.gif) and [Normality](workshop/asset/Normality-chains.gif)**
+**[v0.7.1](CHANGELOG.md#v071) · Rendering Performance & Built-in Diagnostics**
 
-Lift Beckon and the water gathers beside its eye. Play your third card with Normality in hand and watch the chains snap shut, one card at a time.
+Precise off-screen culling, same-card reload reuse, and lossless GPU mesh migration for Dazed, Wither, Burn, Void, and Beckon; adds read-only diagnostics export (lower-left of Card Effects or console `dc export`). Previous release: [v0.7.0 Beckon & Normality](CHANGELOG.md#v070).
 
 [Watch the trailer on YouTube](https://youtu.be/y16M1RB35yc) · [Bilibili](https://www.bilibili.com/video/BV1yW2jz9Egf/)
 
