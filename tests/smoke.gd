@@ -866,10 +866,12 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         layer.card_drawn()
         layer._process(0.88)
         if frame_only:
+          assert(layer.effect.eye == null and layer.effect.tide != null)
           for head in layer.effect._head_positions:
             assert(absf(head.x) > 125.0)
           assert(layer.effect.tide.get_shader_parameter("pull") > 0.95)
         else:
+          assert(layer.effect.tide == null and layer.effect.eye != null and layer.effect.get_child_count() == 0)
           assert(layer.surface.material.get_shader_parameter("glimmer") > 0.8)
         # Instant mode may skip the anticipation entirely.
         layer.beckon_strike()
@@ -877,6 +879,11 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
           assert(layer.effect.tide.get_shader_parameter("warmth") == 1.0)
         else:
           assert(is_equal_approx(layer.surface.material.get_shader_parameter("flare"), Beckon.EYE_ACCENT))
+      if id == "void":
+        if frame_only:
+          assert(layer.effect.vortex == null and layer.effect.rim != null and layer.effect.shards_fx != null)
+        else:
+          assert(layer.effect.rim == null and layer.effect.shards_fx == null and layer.effect.get_child_count() == 0)
       if id == "soot":
         layer.card_drawn()
         layer._process(.3)
@@ -1607,6 +1614,14 @@ func check_status_events(preview: CardPreview, scene: PackedScene) -> void:
       assert(shader.get_shader_parameter("surge") > 0.99)
     if kind == "burn":
       var burn = active.effect
+      assert(not burn.uses_custom_draw)
+      var a_glows: MultiMeshInstance2D = burn.get_child(1)
+      var i_glows: MultiMeshInstance2D = idle.effect.get_child(1)
+      var a_diamonds: MeshInstance2D = burn.get_child(2)
+      var i_diamonds: MeshInstance2D = idle.effect.get_child(2)
+      assert(a_glows.multimesh == i_glows.multimesh and a_glows.multimesh.instance_count == 65)
+      assert(a_diamonds.mesh == i_diamonds.mesh)
+      assert(burn.glows_fx != idle.effect.glows_fx and burn.diamonds_fx != idle.effect.diamonds_fx)
       assert(burn.rim.get_shader_parameter("smoke") is Texture2D)
       assert(burn.portrait_fx.get_shader_parameter("beats") == burn.beats)
       assert(is_equal_approx(burn.rim.get_shader_parameter("phase"), burn.time))

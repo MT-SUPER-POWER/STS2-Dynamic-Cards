@@ -3,6 +3,7 @@ extends Node2D
 # Both the game and the standalone preview supply the age of the latest draw.
 const Vortex := preload("res://Sts2DynamicCards/void/void_vortex.gdshader")
 const Rim := preload("res://Sts2DynamicCards/void/void_rim.gdshader")
+const ShardsShader := preload("res://Sts2DynamicCards/void/void_shards.gdshader")
 const CORE := Vector2(8, -61)
 const ORBIT_RADII := Vector2(111, 53)
 const SLOPE := 0.11
@@ -12,30 +13,46 @@ const STAGGER := 0.16
 const IMPACT := TURN + STAGGER
 const PEAK := IMPACT + 0.18
 const DURATION := PEAK + 0.55
-const SHALE := [
-  Vector3(-1.0, -0.05, 0.0), Vector3(-0.29, -0.45, 0.0),
-  Vector3(1.0, 0.09, 0.0), Vector3(0.26, 0.32, 0.0),
-  Vector3(0.15, -0.07, 0.36), Vector3(-0.25, 0.03, -0.28)
-]
+const BOUNDS := AABB(Vector3(-210.0, -270.0, -1.0), Vector3(420.0, 540.0, 2.0))
 
 static var _artwork: Texture2D
+static var _shards_mesh: ArrayMesh
 
 var surface: TextureRect
 var show_frame := true
 var original: Texture2D
 var original_material: Material
 var artwork: Texture2D
-var vortex := ShaderMaterial.new()
-var rim := ShaderMaterial.new()
+var vortex: ShaderMaterial
+var rim: ShaderMaterial
+var shards_fx: ShaderMaterial
 var time := 0.0
 var elapsed := -1.0
 var pull := 0.0
 var flash := 0.0
-var _verts := PackedVector2Array()
-var _colors := PackedColorArray()
-var _indices := PackedInt32Array()
-var _proj_pts := PackedVector2Array()
-var _proj_verts := PackedVector3Array()
+
+static func _build_shards_mesh() -> ArrayMesh:
+  var verts := PackedVector2Array()
+  var custom := PackedFloat32Array()
+  var indices := PackedInt32Array()
+  for i in SHARDS:
+    for j in 4:
+      for tip in [4, 5]:
+        var base := verts.size()
+        for corner in 3:
+          verts.append(Vector2.ZERO)
+          custom.append_array(PackedFloat32Array([float(i), float(j), float(tip), float(corner)]))
+        indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
+  var data := []
+  data.resize(Mesh.ARRAY_MAX)
+  data[Mesh.ARRAY_VERTEX] = verts
+  data[Mesh.ARRAY_CUSTOM0] = custom
+  data[Mesh.ARRAY_INDEX] = indices
+  var mesh := ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {},
+    Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+  mesh.custom_aabb = BOUNDS
+  return mesh
 
 func bind(portrait: TextureRect) -> void:
   surface = portrait
@@ -45,17 +62,29 @@ func bind(portrait: TextureRect) -> void:
     if _artwork == null:
       _artwork = load("res://images/packed/card_portraits/status/void.png")
     artwork = _artwork
-  _proj_pts.resize(SHALE.size())
-  _proj_verts.resize(SHALE.size())
-  vortex.shader = Vortex
+    vortex = ShaderMaterial.new()
+    vortex.shader = Vortex
+  if not show_frame:
+    return
+  rim = ShaderMaterial.new()
   rim.shader = Rim
   var current := ColorRect.new()
-  current.position = Vector2(-192,-256)
-  current.size = Vector2(384,512)
+  current.position = Vector2(-192, -256)
+  current.size = Vector2(384, 512)
   current.mouse_filter = Control.MOUSE_FILTER_IGNORE
   current.material = rim
   current.show_behind_parent = true
   add_child(current)
+
+  if _shards_mesh == null:
+    _shards_mesh = _build_shards_mesh()
+  shards_fx = ShaderMaterial.new()
+  shards_fx.shader = ShardsShader
+  shards_fx.set_shader_parameter("has_surface", surface != null)
+  var shards := MeshInstance2D.new()
+  shards.mesh = _shards_mesh
+  shards.material = shards_fx
+  add_child(shards)
 
 func pose(clock: float, age: float, enabled: bool) -> void:
   visible = enabled and show_frame
@@ -68,16 +97,18 @@ func pose(clock: float, age: float, enabled: bool) -> void:
   elapsed = age
   pull = smoothstep(0.25, IMPACT, age) * (1.0 - smoothstep(IMPACT, PEAK, age))
   flash = smoothstep(IMPACT, PEAK, age) * (1.0 - smoothstep(PEAK, DURATION, age))
-  vortex.set_shader_parameter("turn", TAU * smoothstep(0.0, PEAK, age))
-  vortex.set_shader_parameter("phase", clock)
-  vortex.set_shader_parameter("pull", pull)
-  vortex.set_shader_parameter("flash", flash)
+  if surface:
+    vortex.set_shader_parameter("turn", TAU * smoothstep(0.0, PEAK, age))
+    vortex.set_shader_parameter("phase", clock)
+    vortex.set_shader_parameter("pull", pull)
+    vortex.set_shader_parameter("flash", flash)
   if not show_frame:
     return
   rim.set_shader_parameter("phase", clock)
   rim.set_shader_parameter("pull", pull)
   rim.set_shader_parameter("flash", flash)
-  queue_redraw()
+  shards_fx.set_shader_parameter("phase", clock)
+  shards_fx.set_shader_parameter("elapsed", elapsed)
 
 # Each shard keeps its own place in the orbit from the instant of the draw.
 # The last one to disappear sets the timing of the single red pulse.
@@ -120,58 +151,3 @@ func shard_position(i: int, progress: float) -> Vector2:
   var plunge := clampf((progress - 0.53) / 0.47, 0.0, 1.0)
   inner *= (1.0 - plunge * plunge) * side
   return outer.lerp(CORE + inner, smoothstep(-0.43, 0.44, entry))
-
-func _draw() -> void:
-  _verts.clear()
-  _colors.clear()
-  _indices.clear()
-  for i in SHARDS:
-    var progress := orbit_progress(i)
-    var pos := shard_position(i, progress)
-    var visibility := 1.0 - smoothstep(0.86, 1.0, progress)
-    if elapsed >= PEAK:
-      visibility = smoothstep(PEAK, DURATION, elapsed)
-    if visibility < 0.03:
-      continue
-    var span := (11.5 + 5.5 * sin(i * 2.83)) * visibility * (1.0 + 0.14 * sin(progress * PI))
-    var tangent := (pos - CORE).angle() + PI * 0.5
-    var roll := i * 2.73 + time * 1.75 + progress * 5.3
-    var spin := Basis(Vector3.BACK, tangent + 0.4 * sin(i + time)) * Basis(Vector3.RIGHT, roll)
-    _draw_shard(pos, spin, span, progress)
-  if not _indices.is_empty():
-    RenderingServer.canvas_item_add_triangle_array(
-      get_canvas_item(), _indices, _verts, _colors
-    )
-
-func _draw_shard(pos: Vector2, spin: Basis, span: float, progress: float) -> void:
-  # Rotate an irregular crystal in 3D, then project and light the facing facets.
-  for idx in SHALE.size():
-    var v: Vector3 = spin * SHALE[idx]
-    _proj_verts[idx] = v
-    _proj_pts[idx] = pos + Vector2(v.x, v.y) * span
-  var heat := smoothstep(0.68, 0.96, progress)
-  var tint := Color("b9b1ff").lerp(Color("ff7066"), heat)
-  var light := Vector3(-0.38, -0.83, 0.4)
-  var rim_mix := 0.13 + 0.19 * sin(progress * PI)
-  for j in 4:
-    var next := (j + 1) % 4
-    var edge := _proj_verts[next] - _proj_verts[j]
-    for tip in [4, 5]:
-      var normal := edge.cross(_proj_verts[tip] - _proj_verts[j]).normalized()
-      if tip == 5:
-        normal = -normal
-      if normal.z <= 0.01:
-        continue
-      var value := 0.23 + 0.88 * normal.dot(light) + 0.24 * (1.0 - normal.z)
-      var color := Color("100b2b").lerp(tint, clampf(value, 0.02, 1.0))
-      var rim_light := color.lerp(tint, rim_mix)
-      var base := _verts.size()
-      _verts.append(_proj_pts[j])
-      _verts.append(_proj_pts[next])
-      _verts.append(_proj_pts[tip])
-      _colors.append(rim_light)
-      _colors.append(rim_light)
-      _colors.append(color)
-      _indices.append(base)
-      _indices.append(base + 1)
-      _indices.append(base + 2)

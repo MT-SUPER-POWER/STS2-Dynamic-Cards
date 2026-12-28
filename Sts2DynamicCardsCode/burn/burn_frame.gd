@@ -2,31 +2,105 @@ extends "res://Sts2DynamicCardsCode/status_frame.gd"
 
 const Boil := preload("res://Sts2DynamicCards/burn/boil.gdshader")
 const Flames := preload("res://Sts2DynamicCards/burn/flames.gdshader")
+const GlowsShader := preload("res://Sts2DynamicCards/burn/burn_glows.gdshader")
+const DiamondsShader := preload("res://Sts2DynamicCards/burn/burn_diamonds.gdshader")
 const PEAK := 0.085
 const DURATION := 0.94
-const GLOW_COLOR := Color(1.0, 0.29, 0.025, 0.57)
-const SPARK_C0 := Color("fff8ac")
-const SPARK_C1 := Color("ffbd35")
-const SPARK_C2 := Color("ff4109")
-const SPARK_C3 := Color("ff9022")
+const BOUNDS := AABB(Vector3(-220.0, -280.0, -1.0), Vector3(440.0, 560.0, 2.0))
 
 static var _smoke_texture: Texture2D
+static var _glows_full: MultiMesh
+static var _glows_frame: MultiMesh
+static var _diamonds_full: ArrayMesh
+static var _diamonds_frame: ArrayMesh
 
 var elapsed := DURATION
 var beats := Vector2.ZERO
-var _glow_pos := PackedVector2Array()
-var _glow_rad := PackedFloat32Array()
-var _tri_verts := PackedVector2Array()
-var _tri_colors := PackedColorArray()
-var _tri_indices := PackedInt32Array()
+var glows_fx: ShaderMaterial
+var diamonds_fx: ShaderMaterial
+
+static func _spark_items(with_art: bool) -> Array[Vector2]:
+  var items: Array[Vector2] = []
+  for i in 36:
+    items.append(Vector2(0.0, float(i)))
+  if with_art:
+    for i in 8:
+      items.append(Vector2(1.0, float(i)))
+    for i in 21:
+      items.append(Vector2(2.0, float(i)))
+  return items
+
+static func _build_glows(with_art: bool) -> MultiMesh:
+  var items := _spark_items(with_art)
+  var mesh := MultiMesh.new()
+  mesh.transform_format = MultiMesh.TRANSFORM_2D
+  mesh.use_custom_data = true
+  var quad := QuadMesh.new()
+  quad.size = Vector2(2.0, 2.0)
+  mesh.mesh = quad
+  mesh.instance_count = items.size()
+  mesh.custom_aabb = BOUNDS
+  for idx in items.size():
+    mesh.set_instance_transform_2d(idx, Transform2D.IDENTITY)
+    mesh.set_instance_custom_data(idx, Color(items[idx].x, items[idx].y, 0.0, 0.0))
+  return mesh
+
+static func _build_diamonds(with_art: bool) -> ArrayMesh:
+  var items := _spark_items(with_art)
+  var verts := PackedVector2Array()
+  var custom := PackedFloat32Array()
+  var indices := PackedInt32Array()
+  for it in items:
+    var base := verts.size()
+    for c in 4:
+      verts.append(Vector2.ZERO)
+      custom.append_array(PackedFloat32Array([it.x, it.y, float(c), 0.0]))
+    indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+  var data := []
+  data.resize(Mesh.ARRAY_MAX)
+  data[Mesh.ARRAY_VERTEX] = verts
+  data[Mesh.ARRAY_CUSTOM0] = custom
+  data[Mesh.ARRAY_INDEX] = indices
+  var mesh := ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {},
+    Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+  mesh.custom_aabb = BOUNDS
+  return mesh
 
 func bind(target: TextureRect) -> void:
-  uses_custom_draw = true
   setup(target, "burn", Boil, Flames)
-  if show_frame:
-    if _smoke_texture == null:
-      _smoke_texture = load("res://images/vfx/noise_cloud_seamless.png")
-    rim.set_shader_parameter("smoke", _smoke_texture)
+  if not show_frame:
+    return
+  if _smoke_texture == null:
+    _smoke_texture = load("res://images/vfx/noise_cloud_seamless.png")
+  rim.set_shader_parameter("smoke", _smoke_texture)
+
+  var with_art := surface != null
+  if with_art:
+    if _glows_full == null:
+      _glows_full = _build_glows(true)
+      _diamonds_full = _build_diamonds(true)
+  else:
+    if _glows_frame == null:
+      _glows_frame = _build_glows(false)
+      _diamonds_frame = _build_diamonds(false)
+
+  # Pass 1: spark glows share one additive MultiMesh draw call.
+  glows_fx = ShaderMaterial.new()
+  glows_fx.shader = GlowsShader
+  var glows := MultiMeshInstance2D.new()
+  glows.multimesh = _glows_full if with_art else _glows_frame
+  glows.texture = light
+  glows.material = glows_fx
+  add_child(glows)
+
+  # Pass 2: spark diamonds share one additive ArrayMesh draw call.
+  diamonds_fx = ShaderMaterial.new()
+  diamonds_fx.shader = DiamondsShader
+  var diamonds := MeshInstance2D.new()
+  diamonds.mesh = _diamonds_full if with_art else _diamonds_frame
+  diamonds.material = diamonds_fx
+  add_child(diamonds)
 
 func pose(clock: float, age: float, enabled: bool) -> void:
   elapsed = minf(age, DURATION)
@@ -38,76 +112,12 @@ func pose(clock: float, age: float, enabled: bool) -> void:
   if surface:
     portrait_fx.set_shader_parameter("beats", beats)
     portrait_fx.set_shader_parameter("wave", smoothstep(0.0, 0.59, elapsed))
-
-func _draw() -> void:
-  _glow_pos.clear()
-  _glow_rad.clear()
-  _tri_verts.clear()
-  _tri_colors.clear()
-  _tri_indices.clear()
-
-  # Each coal has its own ascent and flicker. No calls to the game's RNG.
-  for i in 36:
-    var seed := i * 2.39996
-    var life := fposmod(time * (0.39 + 0.1 * cos(seed)) + i * 0.618, 1.0)
-    var x := 152.0 + sin(seed + life * 7.0) * 11.0 + life * (13.0 + 12.0 * sin(seed * 4.1))
-    var pos := Vector2(x if i % 2 else -x, 221.0 - life * 480.0)
-    var size := (1.6 + 0.81 * sin(seed * 3.6)) * sin(PI * life) * (1.0 + 0.45 * surge)
-    _spark(pos, size, sin(seed + life * 9.0) * 0.61)
-  # A few cinders peel away as the two largest blisters subside, then
-  # drift across the gold bevel into the rising sparks at the sides.
-  for i in (8 if surface else 0):
-    var left := i % 2 == 0
-    var beat := beats.x if left else beats.y
-    var seed := i * 2.4
-    var life := fposmod(beat - .78 - floorf(i * .5) * .048, 1.0) * (1.68 + .21 * sin(seed))
-    if life >= 1.0:
-      continue
-    var origin := Vector2(-40,-92) if left else Vector2(-17,-55)
-    var reach := (-164.0 if left else 164.0) + 12.0 * sin(seed)
-    var pos := origin.lerp(Vector2(reach, -135.0 + 24.0 * cos(seed)), life)
-    pos.y -= (13.0 + 9.0 * cos(seed)) * sin(life * PI) + 5.0 * sin(seed + life * 8.0)
-    var span := (1.25 + .62 * sin(seed)) * sin(life * PI) * smoothstep(-153.0,-132.0,pos.y)
-    _spark(pos, span, (1.0 if left else -1.0) + .41 * cos(seed + life * 6.0))
-  if surface and elapsed < DURATION:
-    # Fan out from the two largest blisters, fading before reaching the banner.
-    for i in 21:
-      var u := clampf((elapsed - i % 4 * 0.037) / 0.68, 0.0, 1.0)
-      var dir := Vector2.from_angle(-PI * 0.5 + sin(i * 5.13) * 1.35)
-      var origin := Vector2(-40,-92) if i % 2 else Vector2(-17,-55)
-      var pos := origin + dir * (77.0 + 33.0 * sin(i * 4.6)) * u * (2.0 - u)
-      pos.y += u * u * 36.0
-      var fade := smoothstep(-151.0,-132.0,pos.y) * (1.0 - smoothstep(-8.0,1.0,pos.y))
-      _spark(pos, sin(PI * u) * (2.5 + cos(i * 2.0)) * fade, dir.angle() + PI * 0.5 + u)
-
-  # Pass 1: all spark glows share one light.png draw call.
-  for g in _glow_pos.size():
-    glow(_glow_pos[g], _glow_rad[g], GLOW_COLOR)
-  # Pass 2: all spark diamonds share one untextured triangle draw call.
-  if not _tri_indices.is_empty():
-    RenderingServer.canvas_item_add_triangle_array(
-      get_canvas_item(), _tri_indices, _tri_verts, _tri_colors
-    )
-
-func _spark(pos: Vector2, span: float, angle: float) -> void:
-  if span < 0.35:
-    return
-  _glow_pos.append(pos)
-  _glow_rad.append(span * 6.0)
-  var axis := Vector2.from_angle(angle) * span
-  var tip := axis.orthogonal() * 2.2
-  var base := _tri_verts.size()
-  _tri_verts.append(pos + tip)
-  _tri_verts.append(pos + axis)
-  _tri_verts.append(pos - tip)
-  _tri_verts.append(pos - axis)
-  _tri_colors.append(SPARK_C0)
-  _tri_colors.append(SPARK_C1)
-  _tri_colors.append(SPARK_C2)
-  _tri_colors.append(SPARK_C3)
-  _tri_indices.append(base)
-  _tri_indices.append(base + 1)
-  _tri_indices.append(base + 2)
-  _tri_indices.append(base)
-  _tri_indices.append(base + 2)
-  _tri_indices.append(base + 3)
+  if show_frame:
+    glows_fx.set_shader_parameter("phase", time)
+    glows_fx.set_shader_parameter("surge", surge)
+    glows_fx.set_shader_parameter("elapsed", elapsed)
+    glows_fx.set_shader_parameter("beats", beats)
+    diamonds_fx.set_shader_parameter("phase", time)
+    diamonds_fx.set_shader_parameter("surge", surge)
+    diamonds_fx.set_shader_parameter("elapsed", elapsed)
+    diamonds_fx.set_shader_parameter("beats", beats)

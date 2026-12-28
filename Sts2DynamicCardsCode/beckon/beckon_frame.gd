@@ -2,6 +2,9 @@ extends Node2D
 
 const EyeShader := preload("res://Sts2DynamicCards/beckon/beckon_eye.gdshader")
 const TideShader := preload("res://Sts2DynamicCards/beckon/beckon_tide.gdshader")
+const BubblesShader := preload("res://Sts2DynamicCards/beckon/beckon_bubbles.gdshader")
+const WispsShader := preload("res://Sts2DynamicCards/beckon/beckon_wisps.gdshader")
+const HaloShader := preload("res://Sts2DynamicCards/beckon/beckon_halo.gdshader")
 const EYE := Vector2(-5.5, -87.25)
 const TRAVEL := Vector2(12, 6.25)
 enum Action { WATCH, REVEAL, DRAW, PLAY, LIFT, STRIKE }
@@ -17,6 +20,7 @@ const SEA := Color("031c27")
 const MINT := Color("67e3d9")
 const AMBER := Color("ffbc39")
 const SOULS := 8
+const BOUNDS := AABB(Vector3(-280.0, -340.0, -1.0), Vector3(560.0, 680.0, 2.0))
 
 static var _shared_rim: Curve2D
 static var _shared_size_along := 0.0
@@ -30,12 +34,23 @@ static var _shared_star: Texture2D
 static var _shared_waves: Texture2D
 static var _shared_tide: Texture2D
 static var _shared_mist: Texture2D
+static var _bubbles_mesh: MultiMesh
+static var _wisps_mesh: MultiMesh
+static var _halo_mesh: MultiMesh
 
 var rim: Curve2D
 var size_along := 0.0
 var gates := Vector2.ZERO
-var eye := ShaderMaterial.new()
-var tide := ShaderMaterial.new()
+var eye: ShaderMaterial
+var tide: ShaderMaterial
+var bubbles_fx: ShaderMaterial
+var wisps_fx: ShaderMaterial
+var halo_fx: ShaderMaterial
+var _bubbles_node: MultiMeshInstance2D
+var _wisps_node: MultiMeshInstance2D
+var _halo_node: MultiMeshInstance2D
+var _star_node: TextureRect
+var _custom_wisps := false
 var surface: TextureRect
 var show_frame := true
 var original: Texture2D
@@ -43,7 +58,6 @@ var artwork: Texture2D
 var bubble: Texture2D
 var light: Texture2D
 var star: Texture2D
-var halo := Node2D.new()
 var clock := 0.0
 var action := Action.WATCH
 var age := 0.0
@@ -73,6 +87,20 @@ var drift_out := 0.0
 var pupil := EYE
 var _head_positions := PackedVector2Array()
 var sprite: Texture2D
+
+static func _make_quad_multimesh(items: Array[Color]) -> MultiMesh:
+  var mesh := MultiMesh.new()
+  mesh.transform_format = MultiMesh.TRANSFORM_2D
+  mesh.use_custom_data = true
+  var quad := QuadMesh.new()
+  quad.size = Vector2(2.0, 2.0)
+  mesh.mesh = quad
+  mesh.instance_count = items.size()
+  mesh.custom_aabb = BOUNDS
+  for idx in items.size():
+    mesh.set_instance_transform_2d(idx, Transform2D.IDENTITY)
+    mesh.set_instance_custom_data(idx, items[idx])
+  return mesh
 
 static func _ensure_shared() -> void:
   if _shared_rim != null:
@@ -106,6 +134,22 @@ static func _ensure_shared() -> void:
     _shared_rim.get_closest_offset(Vector2(144,-79))
   )
 
+  var bubble_items: Array[Color] = []
+  for j in 31:
+    bubble_items.append(Color(float(j), 0.0, 0.0, 0.0))
+  _bubbles_mesh = _make_quad_multimesh(bubble_items)
+
+  var wisp_items: Array[Color] = []
+  for i in SOULS:
+    for layer in 3:
+      wisp_items.append(Color(float(i), float(layer), 0.0, 0.0))
+  _wisps_mesh = _make_quad_multimesh(wisp_items)
+
+  var halo_items: Array[Color] = [Color(0.0, 0.0, 0.0, 0.0)]
+  for j in SOULS:
+    halo_items.append(Color(1.0, float(j), 0.0, 0.0))
+  _halo_mesh = _make_quad_multimesh(halo_items)
+
 func bind(portrait: TextureRect) -> void:
   _ensure_shared()
   rim = _shared_rim
@@ -119,10 +163,14 @@ func bind(portrait: TextureRect) -> void:
   light = _shared_light
   star = _shared_star
   _head_positions.resize(SOULS)
-  eye.shader = EyeShader
   if portrait:
+    eye = ShaderMaterial.new()
+    eye.shader = EyeShader
     portrait.texture = artwork
     portrait.material = eye
+  if not show_frame:
+    return
+  tide = ShaderMaterial.new()
   tide.shader = TideShader
   tide.set_shader_parameter("waves", _shared_waves)
   tide.set_shader_parameter("tide", _shared_tide)
@@ -134,9 +182,40 @@ func bind(portrait: TextureRect) -> void:
   water.material = tide
   water.show_behind_parent = true
   add_child(water)
-  halo.material = _shared_additive
-  halo.draw.connect(_shine)
-  add_child(halo)
+
+  bubbles_fx = ShaderMaterial.new()
+  bubbles_fx.shader = BubblesShader
+  _bubbles_node = MultiMeshInstance2D.new()
+  _bubbles_node.multimesh = _bubbles_mesh
+  _bubbles_node.texture = bubble
+  _bubbles_node.material = bubbles_fx
+  add_child(_bubbles_node)
+
+  wisps_fx = ShaderMaterial.new()
+  wisps_fx.shader = WispsShader
+  _wisps_node = MultiMeshInstance2D.new()
+  _wisps_node.multimesh = _wisps_mesh
+  _wisps_node.texture = sprite
+  _wisps_node.material = wisps_fx
+  add_child(_wisps_node)
+
+  if surface:
+    halo_fx = ShaderMaterial.new()
+    halo_fx.shader = HaloShader
+    _halo_node = MultiMeshInstance2D.new()
+    _halo_node.multimesh = _halo_mesh
+    _halo_node.texture = light
+    _halo_node.material = halo_fx
+    add_child(_halo_node)
+
+    _star_node = TextureRect.new()
+    _star_node.texture = star
+    _star_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    _star_node.stretch_mode = TextureRect.STRETCH_SCALE
+    _star_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _star_node.material = _shared_additive
+    _star_node.visible = false
+    add_child(_star_node)
 
 func start(event: Action, travel := 0.25) -> void:
   play_travel = travel
@@ -267,16 +346,17 @@ func pose(time: float, aim: Vector2, enabled: bool) -> void:
   aperture = 1.0 - smoothstep(0.28,0.9,lid)
   focus = aim * (1.0 - center)
   pupil = EYE + focus * TRAVEL
-  eye.set_shader_parameter("phase", time)
-  # One source of truth for the 1000x760 painting and the 250x190 overlay.
-  eye.set_shader_parameter("shift", focus * TRAVEL * 4.0)
-  eye.set_shader_parameter("attention", attention * (1.0 - center) + lock * 1.4)
-  eye.set_shader_parameter("glimmer", glimmer)
-  eye.set_shader_parameter("wave", wave)
-  eye.set_shader_parameter("heartbeat", heartbeat)
-  eye.set_shader_parameter("blink", lid)
-  eye.set_shader_parameter("flare", flare)
-  eye.set_shader_parameter("released", release)
+  if surface:
+    eye.set_shader_parameter("phase", time)
+    # One source of truth for the 1000x760 painting and the 250x190 overlay.
+    eye.set_shader_parameter("shift", focus * TRAVEL * 4.0)
+    eye.set_shader_parameter("attention", attention * (1.0 - center) + lock * 1.4)
+    eye.set_shader_parameter("glimmer", glimmer)
+    eye.set_shader_parameter("wave", wave)
+    eye.set_shader_parameter("heartbeat", heartbeat)
+    eye.set_shader_parameter("blink", lid)
+    eye.set_shader_parameter("flare", flare)
+    eye.set_shader_parameter("released", release)
   if not show_frame:
     return
   tide.set_shader_parameter("phase", time)
@@ -291,8 +371,37 @@ func pose(time: float, aim: Vector2, enabled: bool) -> void:
   tide.set_shader_parameter("wave", wave)
   for j in SOULS:
     _head_positions[j] = _soul_pos(j)
-  queue_redraw()
-  halo.queue_redraw()
+
+  var show_particles := presence > 0.012
+  _bubbles_node.visible = show_particles
+  if show_particles:
+    bubbles_fx.set_shader_parameter("phase", clock)
+    bubbles_fx.set_shader_parameter("presence", presence)
+  _wisps_node.visible = show_particles and not _custom_wisps
+  if _wisps_node.visible:
+    wisps_fx.set_shader_parameter("phase", clock)
+    wisps_fx.set_shader_parameter("presence", presence)
+    wisps_fx.set_shader_parameter("heartbeat", heartbeat)
+    wisps_fx.set_shader_parameter("draw_in", draw_in)
+    wisps_fx.set_shader_parameter("pupil", pupil)
+    wisps_fx.set_shader_parameter("heads", _head_positions)
+  if surface:
+    halo_fx.set_shader_parameter("phase", clock)
+    halo_fx.set_shader_parameter("presence", presence)
+    halo_fx.set_shader_parameter("heartbeat", heartbeat)
+    halo_fx.set_shader_parameter("glimmer", glimmer)
+    halo_fx.set_shader_parameter("aperture", aperture)
+    halo_fx.set_shader_parameter("release", release)
+    halo_fx.set_shader_parameter("pupil", pupil)
+    halo_fx.set_shader_parameter("heads", _head_positions)
+    _star_node.visible = glimmer > 0.0
+    if _star_node.visible:
+      var rays := Vector2(265.0, 92.0) * glimmer
+      _star_node.position = pupil - rays * 0.5
+      _star_node.size = rays
+      _star_node.modulate = Color(1.0, 0.9, 0.7, 0.23 * glimmer)
+  if _custom_wisps:
+    queue_redraw()
 
 func _current(distance: float, drift: float) -> Vector2:
   var point := rim.sample_baked_with_rotation(fposmod(distance, size_along), true)
@@ -338,60 +447,3 @@ func _soul_pos(index: int) -> Vector2:
   var text_band := smoothstep(9.0, 36.0, p.y) * (1.0 - smoothstep(169.0, 196.0, p.y))
   p.x += 4.6 * signf(p.x) * text_band
   return p
-
-func _draw() -> void:
-  if presence <= 0.012:
-    return
-  for j in 31:
-    var life := fposmod(clock * (0.34 + 0.09 * sin(j)) + j * 0.618, 1.0)
-    var x := 148 + sin(j * 1.1 + life * 7) * 13
-    var pos := Vector2(x if j % 2 else -x, 193 - life * 377)
-    var radius := (1.5 + 2.8 * (1 + cos(j * 4.83))) * (0.3 + life)
-    draw_texture_rect(bubble, Rect2(pos - Vector2.ONE * radius, Vector2.ONE * radius * 2), false, Color(0.63,1,0.94,sin(life*PI) * presence))
-  for i in SOULS:
-    _swim(i, presence)
-
-func _swim(i: int, alpha: float) -> void:
-  var head := _head_positions[i]
-  alpha *= smoothstep(3.0, 22.0, head.distance_to(pupil))
-  if alpha < 0.01:
-    return
-  var seed := 2.4 * i
-  var sway := sin(clock * 3.8 + seed)
-  var scale_factor := (0.96 + 0.13 * sin(seed) + 0.06 * heartbeat) * (1.0 - 0.25 * draw_in)
-  var tilt := 0.18 * sway + 0.18 * cos(seed + clock * 1.8)
-  draw_set_transform(head, tilt, Vector2(-1 if i % 2 else 1, 1) * scale_factor)
-  _draw_wisp(i, sway, alpha)
-  draw_set_transform(Vector2.ZERO)
-
-func _draw_wisp(i: int, sway: float, alpha: float) -> void:
-  var size := Vector2(63.0 - 5.0 * sway, 62.0 + 7.0 * sin(clock * 6.2 + 2.4 * i))
-  var src := Rect2(Vector2.ZERO, sprite.get_size())
-  _silhouette(size, src, alpha)
-  var core := size * Vector2(0.56, 0.67)
-  draw_texture_rect_region(sprite, Rect2(-core * 0.5 + Vector2(0, 5), core), src,
-    Color(0.75, 1.0, 0.93, alpha * 0.85))
-
-func _silhouette(size: Vector2, src: Rect2, alpha: float) -> void:
-  # A dark base keeps the soft flame readable against the bright water.
-  var tint := MINT.lerp(Color("c2fff0"), 0.25 + 0.2 * heartbeat)
-  var rect := Rect2(-size * 0.5, size)
-  draw_texture_rect_region(sprite, rect.grow(3.0), src, Color(SEA, alpha * 0.92))
-  draw_texture_rect_region(sprite, rect, src, Color(tint, alpha))
-
-func _shine() -> void:
-  if not surface:
-    return
-  var core := 0.08 + 0.16 * heartbeat + 0.12 * glimmer
-  var brightness := core * aperture * (1.0 - release)
-  var size := Vector2(170,135) * (0.8 + 0.74 * glimmer)
-  halo.draw_texture_rect(light, Rect2(pupil - size * 0.5, size), false, Color(AMBER.lerp(MINT,glimmer),brightness))
-  if glimmer > 0.0:
-    var rays := Vector2(265,92) * glimmer
-    halo.draw_texture_rect(star, Rect2(pupil - rays * 0.5,rays),false,Color(1.0,0.9,0.7,0.23*glimmer))
-  if presence > 0.01:
-    for j in SOULS:
-      var p := _head_positions[j]
-      var strength := 0.26 + 0.23 * sin(j * 2.1 + clock * 3.2)
-      strength *= smoothstep(0, 45, p.distance_to(pupil))
-      halo.draw_texture_rect(light, Rect2(p - Vector2(36,36),Vector2(72,72)),false,Color(MINT,strength * presence))
