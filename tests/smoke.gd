@@ -1345,11 +1345,41 @@ func check_wither_comparison() -> void:
   assert(not demo.automatic and demo.refined)
   for sample in demo.samples:
     assert(is_equal_approx(sample.frame.ink.get_shader_parameter("draw_age"),.32))
+    assert(not sample.frame.pressure.visible)
   demo._input(key_event(KEY_ENTER))
-  demo._process(.42)
+  demo._process(.27)
+  assert(not demo.frame.pressure.visible)
+  demo._process(.15)
   for sample in demo.samples:
     assert(is_equal_approx(sample.frame.ink.get_shader_parameter("strike"),.42))
     assert(sample.frame.ink.get_shader_parameter("strike") == sample.art.ink.get_shader_parameter("strike"))
+    var stamp = sample.frame.pressure
+    assert(stamp.is_visible_in_tree() and stamp.form == sample.level)
+    assert(stamp.ink.get_shader_parameter("form_index") == sample.level)
+    assert(stamp.copies.size() == 2)
+    for copy in stamp.copies:
+      assert(copy.copy_mode == BackBufferCopy.COPY_MODE_RECT)
+  # A squeeze imprints one location. Changing focus cannot drag that
+  # location around. Changing the card scale must move the screen reads.
+  var middle = demo.samples[1]
+  var imprint = middle.frame.pressure
+  var stamp_time = imprint.start_time
+  var band = imprint.copies[0].rect
+  demo.pointer = middle.area.get_center()
+  demo._unhandled_key_input(key_event(KEY_H))
+  demo._process(.26)
+  assert(middle.focus > .8 and imprint.ink.get_shader_parameter("focus") == 0.)
+  assert(is_equal_approx(imprint.start_time, stamp_time))
+  assert(imprint.copies[0].rect.size.x < band.size.x)
+  demo._input(key_event(KEY_B))
+  demo._process(0.)
+  assert(not imprint.visible)
+  demo._input(key_event(KEY_B))
+  demo._process(.08)
+  assert(imprint.visible)
+  assert(imprint.ink.get_shader_parameter("focus") == 0.)
+  demo._process(.42)
+  assert(not imprint.visible)
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(.1)
   click(demo, Vector2.ZERO, true)
@@ -1366,6 +1396,7 @@ func check_wither_comparison() -> void:
   for sample in demo.samples:
     assert(not sample.card.visible and sample.art.get_parent() == demo)
     assert(is_equal_approx(sample.art.ink.get_shader_parameter("strike"), .4))
+    assert(not sample.frame.pressure.is_visible_in_tree())
   demo._unhandled_key_input(key_event(KEY_V))
   demo._process(.1)
   assert(not demo.samples[0].art.ink.get_shader_parameter("animated"))
@@ -2027,9 +2058,11 @@ func check_preview(preview, id: String) -> void:
       preview._input(key_event(KEY_ENTER))
       preview._process(.42)
       assert(is_equal_approx(art.ink.get_shader_parameter("strike"), .42))
+      assert(preview.frame.pressure.visible and preview.frame.pressure.form == 2)
       preview._input(key_event(KEY_DOWN))
       preview._process(.01)
       assert(preview.strike == preview.RESOLVE and preview.level == 37)
+      assert(not preview.frame.pressure.visible)
       # Changing forms while the frame is hidden must still animate 1 → 2.
       preview._input(key_event(KEY_TAB))
       preview.upgrade(-36)

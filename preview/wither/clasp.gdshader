@@ -23,6 +23,7 @@ const int PALM = 4;
 const int DIGIT = 5;
 const int SPARK = 6;
 const int CHIP = 7;
+const int SHARD = 8;
 const vec3 COLD = vec3(.49,.92,.87);
 const vec3 HOT = vec3(.94,.038,.39);
 varying flat int part;
@@ -33,27 +34,26 @@ varying vec4 maps;
 // The abrasion opens on the rail before the tips land. Keep the groove
 // behind the moving nail as it slides downward, then let it close.
 vec2 contact_mark(Grasp g, Finger f, float side, vec2 strip, out vec4 color) {
-  float scar = envelope(strike,.31,.448,.64,.99);
+  // A planted mark takes over from the travelling contact glimmer.
+  float resting = 1.-envelope(strike,.26,.37,.93,1.10);
   float pin = clamp(f.contact,0.,1.) * (1.-g.step);
-  float trail = (.3+.35*g.form)*scar;
   float u = strip.y;
   vec2 p = f.tip + vec2(1.,2.);
-  p.y -= u*(6. + 24.*trail);
-  p.x += u*(3.+5.*trail) + 1.83*sin(u*10.)*trail;
+  p.y -= u*6.;
+  p.x += u*3.;
   p.x = min(p.x,16.+24.*(1.-smoothstep(-31.,7.,p.y+g.y)));
-  p.x += strip.x * (1.7+1.6*scar)*(1.-u*.82);
-  float alpha = (.16 + .19*g.heat + .18*focus + .93*scar)*pin;
+  p.x += strip.x*1.7*(1.-u*.82);
+  float alpha = (.16 + .19*g.heat + .18*focus)*pin*resting;
   color = vec4(mix(COLD,HOT,.14+.36*g.form),alpha*(1.-u*u));
   return rail(p,g,side);
 }
 
-// Small facets lift from the bevel under each fingertip, with a second
-// outward flick at the end of the stroke. The phase never uses game RNG.
+// Dust at arrival and upgrade. Turn-end debris comes from the dents below.
 vec2 fleck(Grasp g, float side, int i, vec2 local, out vec4 color) {
   float index = float(i);
   float h = fract(index*.618+side*.13);
   float k = fract(index*.2741+.16);
-  float t = (strike-.37-.157*k)/(.28+.21*h);
+  float t = -1.;
   if (draw_age < .94) {
     t = (draw_age-.19-.11*side-k*.13)/.42;
   } else if (upgrade < 1.28) {
@@ -71,6 +71,43 @@ vec2 fleck(Grasp g, float side, int i, vec2 local, out vec4 color) {
   p += turn(facet*size, index + t*3.);
   color = vec4(mix(COLD,HOT,step(.47,h)),sin(t*PI));
   return p*vec2(side,1.);
+}
+
+// Chips from the gilded lip and the grey stock have a lit face and a dark
+// underside. Launch from a fixed nail impression, never from the rising hand.
+vec2 shard(float rail_side, int index, vec2 local, out vec4 color) {
+  color = vec4(0.);
+  if (form_index==0 || strike<.37 || strike>=1.1 || (form_index==1 && index>=5)) {
+    return vec2(0.);
+  }
+  float i = float(index);
+  float k = fract(i*.618034+.188*rail_side);
+  float h = fract(i*.3073+.621*rail_side);
+  float r = fract(i*.4321-.473*rail_side);
+  float beat = form_index==1 ? .417 : .451;
+  float dt = strike - .375 - .118*h;
+  if (form_index==1 && index>=2) { dt -= .264; }
+  float life = dt/(.29+.26*r);
+  if (life<.0 || life>=1.) { return vec2(0.); }
+  float time = phase - strike + beat;
+  Grasp held = grasp_at(rail_side,time,beat);
+  vec2 hit = impact_point(held,rail_side,index%4,time,beat);
+  float direction = rail_side < .0 && k<.28 ? -.44 : 1.;
+  vec2 p = vec2(145.-hit.x,hit.y);
+  p += vec2(direction*(96.+157.*r),-55.-208.*k)*dt + vec2(0.,426.)*dt*dt;
+  float size = (1.75+4.64*h) * (form_index==1 ? .55 : 1.);
+  float spin = sin(life*8.+i);
+  vec2 corner = vec2(local.x,local.y*2.-1.);
+  corner.x *= (.29+.47*abs(spin))*(1.-.36*corner.y);
+  corner.y += corner.x*(.55-r);
+  float opacity = envelope(life,.0,.12,.58,1.) * (1.-smoothstep(188.,205.,p.x));
+  // Leave room for the largest spinning corner before the description.
+  opacity *= 1.-smoothstep(22.,33.,p.y)*(1.-smoothstep(124.,133.,p.x));
+  float gold = step(hit.y>36. ? .67 : .21,k);
+  vec3 pigment = mix(vec3(.45,.42,.475),vec3(.85,.698,.435),gold);
+  color = vec4(pigment*(.77+.42*spin),opacity);
+  p += turn(corner*size, i + life*(3.+k*6.));
+  return vec2(p.x*rail_side,p.y);
 }
 
 void vertex() {
@@ -100,6 +137,8 @@ void vertex() {
     color = vec4(vec3(.12+.26*current+.49*spark+.33*g.squeeze),g.arrival*grow);
   } else if (part == CHIP) {
     VERTEX = fleck(g,side,digit,local,color);
+  } else if (part == SHARD) {
+    VERTEX = shard(side,digit,local,color);
   } else {
     float light = .89 + .18*heat;
     float opacity = g.arrival;
@@ -123,7 +162,7 @@ void vertex() {
         VERTEX = contact_mark(g,f,side,local,color);
       } else if (part == SPARK) {
         float delay = .021*float(digit) + (side>.0 ? .015 : .0);
-        float flash = envelope(strike-delay,.34,.39,.412,.54);
+        float flash = envelope(strike-delay,.34,.39,.412,.51)*(.35+.23*g.form);
         flash += (1.-abs(g.form-1.))*.61*envelope(strike-delay,.603,.65,.67,.745);
         flash += envelope(draw_age-delay-(side>.0 ? .135 : .0),.18,.31,.33,.46);
         flash += .59*envelope(upgrade-.045*float(digit),.56,.72,.73,.91);
@@ -184,6 +223,13 @@ void fragment() {
     color.a *= 1.-smoothstep(.59,1.,abs(edge));
   } else if (part == SHADOW) {
     color.a *= (1.-smoothstep(.52,1.,abs(edge))) * (1.-smoothstep(.89,1.,surface.y));
+  } else if (part == SHARD) {
+    vec2 uv = vec2(edge,surface.y*2.-1.);
+    float chip = abs(uv.x-.25*uv.y) + .53*abs(uv.y);
+    color.a *= 1.-smoothstep(.94,1.14,chip);
+    color.rgb *= .48+.63*step(.14,uv.x-uv.y*.76);
+    color.rgb += vec3(.39,.325,.20)*step(.76,chip)*step(uv.y,.1);
+    color.rgb = mix(color.rgb,vec3(.105,.039,.104),smoothstep(.68,.97,uv.y));
   } else if (part == SPARK) {
     vec2 uv = vec2(edge,surface.y*2.-1.);
     float reach = length(uv);

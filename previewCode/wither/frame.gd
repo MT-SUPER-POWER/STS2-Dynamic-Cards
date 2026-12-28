@@ -1,13 +1,15 @@
 extends "res://Sts2DynamicCardsCode/wither/wither_frame.gd"
 
 const CLASP := preload("res://preview/wither/clasp.gdshader")
+const Pressure := preload("res://previewCode/wither/pressure.gd")
 const DRAW_TIME := .96
 
 # One shared strip mesh, in paint order. UV and CUSTOM1 carry the three
 # sets of original finger landmarks so a change of form can travel outwards.
-enum Part { VEIN, CONTACT, SHADOW, WRIST, PALM, DIGIT, SPARK, CHIP }
+enum Part { VEIN, CONTACT, SHADOW, WRIST, PALM, DIGIT, SPARK, CHIP, SHARD }
 static var _clasp_mesh: ArrayMesh
 var clasp := MeshInstance2D.new()
+var pressure := Pressure.new()
 var ink := ShaderMaterial.new()
 var previous := 0
 
@@ -80,6 +82,9 @@ class Strips:
       Part.CHIP:
         rows = 2
         digits = 24
+      Part.SHARD:
+        rows = 2
+        digits = 16
     for finger in digits:
       for row in rows:
         for e in 2:
@@ -101,7 +106,7 @@ class Strips:
   func build(maps: Array[PackedVector2Array]) -> ArrayMesh:
     for side: int in [-1,1]:
       bevel(side)
-      for kind in range(Part.CONTACT, Part.CHIP+1):
+      for kind in range(Part.CONTACT, Part.SHARD+1):
         hand_strips(side,kind,maps)
     var data := []
     data.resize(Mesh.ARRAY_MAX)
@@ -127,11 +132,13 @@ func _ready() -> void:
   ink.set_shader_parameter("talon", grip.portraits[2])
   clasp.mesh = _clasp_mesh
   clasp.material = ink
+  add_child(pressure)
   add_child(clasp)
 
 func present(time: float, n: int, since_upgrade: float, draw_age: float, strike: float,
     focus: float, refined: bool) -> void:
   pose(time,n,since_upgrade)
+  pressure.pose(time,strike,grip.stage,focus,refined)
   clasp.visible = refined
   grip.visible = not refined
   if not refined:
