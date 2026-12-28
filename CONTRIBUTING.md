@@ -56,7 +56,9 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 ## 按英文卡牌 ID 运行
 
-在仓库根目录运行 `pnpm preview --list` 查看可用 ID。英文大小写均可。每条命令打开一个独立窗口，标题显示卡名和 ID，场景内只创建目标卡牌。按 Esc 退出。通过其他脚本转发参数时也可以写成 `pnpm run preview -- slimed --clean`。
+在仓库根目录运行 `pnpm preview` 打开选牌菜单。用 ↑ ↓ 移动，直接按回车打开当前牌。要同时预览多张牌，用空格勾选或取消勾选，按回车只打开已勾选的牌。每张牌独占一个窗口，多张自动平铺。按 Esc 取消选牌，或在预览中退出当前窗口。
+
+也可以用 `pnpm preview --list` 查看可用 ID，再用 `pnpm preview beckon` 等命令直接打开。英文大小写均可。通过其他脚本转发参数时也可以写成 `pnpm run preview -- slimed --clean`。非交互环境下，省略 ID 会列出可用卡牌。
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |

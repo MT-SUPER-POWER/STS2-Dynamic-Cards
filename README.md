@@ -93,4 +93,4 @@
 
 ---
 
-[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发与预览](CONTRIBUTING.md) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
+[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)

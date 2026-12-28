@@ -30,6 +30,8 @@ func build_backdrop(tint: Color) -> void:
   add_child(backdrop)
 
 func show_card(id: String, frame: Node2D) -> void:
+  if OS.has_environment("STS2_PREVIEW_TILE"):
+    tile_preview(OS.get_environment("STS2_PREVIEW_TILE"))
   card = make_card(self, id)
   get_window().title = "Sts2DynamicCards · %s (%s)" % [card.get_node("%TitleLabel").text, id]
   card.get_node("%OverlayContainer").add_child(frame)
@@ -39,6 +41,29 @@ func show_card(id: String, frame: Node2D) -> void:
   hint.size.x = 1800
   hint.visible = not OS.get_cmdline_user_args().has("--clean")
   layout_card()
+
+# Only the interactive multi-select launcher assigns a slot to each window.
+func tile_preview(slot: String) -> void:
+  var index := slot.get_slice("/", 0).to_int()
+  var count := slot.get_slice("/", 1).to_int()
+  if count < 2 or index < 0 or index >= count:
+    return
+  # Wait for the native window's initial placement before moving it.
+  await RenderingServer.frame_post_draw
+  var window := get_window()
+  var screen := DisplayServer.screen_get_usable_rect(window.current_screen)
+  var columns := ceili(sqrt(count))
+  var rows := ceili(float(count) / columns)
+  var cell := screen.size / Vector2i(columns, rows)
+  var origin := screen.position + Vector2i(index % columns, floori(float(index) / columns)) * cell
+  var border := window.get_size_with_decorations() - window.size
+  var inset := window.position - window.get_position_with_decorations()
+  var space := cell - border - Vector2i(8, 8)
+  var scale_factor := minf(space.x / 1920.0, space.y / 1080.0)
+  window.size = Vector2i(Vector2(1920, 1080) * scale_factor)
+  var target := origin + (cell - window.size - border) / 2 + inset
+  await RenderingServer.frame_post_draw
+  window.position = target
 
 func layout_card() -> void:
   if atmosphere:

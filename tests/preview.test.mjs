@@ -1,15 +1,49 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readdirSync} from 'node:fs';
+import {PassThrough} from 'node:stream';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {previewArgs} from '../scripts/preview.mjs';
+import {previewArgs, selectCards} from '../scripts/preview.mjs';
+
+async function pick(keys) {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  input.isRaw = false;
+  input.setRawMode = raw => { input.isRaw = raw; };
+  output.rows = 8;
+  output.columns = 80;
+  const pending = selectCards(input, output);
+  assert.equal(input.isRaw, true);
+  input.write(keys);
+  const result = await pending;
+  assert.equal(input.isRaw, false);
+  assert.equal(input.listenerCount('keypress'), 0);
+  return result;
+}
+
+test('Enter launches the highlighted card, wrapping around at both ends', async () => {
+  assert.deepEqual(await pick('\x1b[B\r'), ['beckon']);
+  assert.deepEqual(await pick('\x1b[A\r'), ['wither']);
+  assert.deepEqual(await pick('\x1b[A\x1b[B\r'), ['ascenders_bane']);
+});
+
+test('Space toggles selections and Enter launches only checked cards', async () => {
+  assert.deepEqual(await pick('  \x1b[B \x1b[B \x1b[B\r'), ['beckon', 'burn']);
+  assert.deepEqual(await pick(' \x1b[B\r'), ['ascenders_bane']);
+});
+
+test('Esc and Ctrl+C cancel and restore the terminal even after selecting a card', async () => {
+  assert.deepEqual(await pick(' \x1b'), []);
+  assert.deepEqual(await pick(' \x03'), []);
+});
 
 test('list the same card scenes with and without the package runner separator', () => {
   const script = fileURLToPath(new URL('../scripts/preview.mjs', import.meta.url));
   const list = (...args) => execFileSync(process.execPath, [script, ...args, '--list'], {encoding: 'utf8'});
   const help = list();
   assert.equal(list('--'), help);
+  assert.equal(execFileSync(process.execPath, [script], {encoding: 'utf8'}), help);
   const controllers = readdirSync(new URL('../previewCode/scenes/', import.meta.url))
     .filter(file => file.endsWith('.gd') && file !== 'cover.gd')
     .map(file => file.slice(0, -3))
