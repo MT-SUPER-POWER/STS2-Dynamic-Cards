@@ -10,7 +10,9 @@ async function pick(keys) {
   const input = new PassThrough();
   const output = new PassThrough();
   input.isRaw = false;
-  input.setRawMode = raw => { input.isRaw = raw; };
+  input.setRawMode = raw => {
+    input.isRaw = raw;
+  };
   output.rows = 8;
   output.columns = 80;
   const pending = selectCards(input, output);
@@ -40,7 +42,8 @@ test('Esc and Ctrl+C cancel and restore the terminal even after selecting a card
 
 test('list the same card scenes with and without the package runner separator', () => {
   const script = fileURLToPath(new URL('../scripts/preview.mjs', import.meta.url));
-  const list = (...args) => execFileSync(process.execPath, [script, ...args, '--list'], {encoding: 'utf8'});
+  const list = (...args) =>
+    execFileSync(process.execPath, [script, ...args, '--list'], {encoding: 'utf8'});
   const help = list();
   assert.equal(list('--'), help);
   assert.equal(execFileSync(process.execPath, [script], {encoding: 'utf8'}), help);
@@ -52,21 +55,49 @@ test('list the same card scenes with and without the package runner separator', 
 });
 
 test('each card opens its own scene', () => {
-  for (const id of ['ascenders_bane', 'beckon', 'burn', 'dazed', 'frantic_escape', 'normality', 'regret', 'slimed', 'soot', 'toxic', 'void', 'wither']) {
+  for (const id of [
+    'ascenders_bane',
+    'beckon',
+    'burn',
+    'dazed',
+    'frantic_escape',
+    'normality',
+    'regret',
+    'slimed',
+    'soot',
+    'toxic',
+    'void',
+    'wither',
+  ]) {
     assert.equal(previewArgs([id.toUpperCase()])[0], `res://preview/${id}.tscn`);
   }
 });
 
 test('scene options follow the Godot user argument separator', () => {
   assert.deepEqual(previewArgs(['wither', '--wither=38']).slice(1), ['--', '--wither=38']);
-  assert.deepEqual(previewScenes(['wither', '--compare', '--clean']),
-    [['res://preview/wither.tscn', '--', '--compare', '--clean']]);
+  assert.deepEqual(previewScenes(['wither', '--compare', '--clean']), [
+    ['res://preview/wither.tscn', '--', '--compare', '--clean'],
+  ]);
   assert.throws(() => previewScenes(['wither', '--wither=2', '--compare']), /Choose/);
   assert.deepEqual(previewArgs(['void', '--', '--clean']).slice(1), ['--', '--clean']);
-  assert.deepEqual(previewArgs(['regret', '--compare', '--clean']), ['res://preview/regret.tscn', '--', '--compare', '--clean']);
-  assert.deepEqual(previewArgs(['normality', '--hand', '--clean']), ['res://preview/normality.tscn', '--', '--hand', '--clean']);
-  assert.deepEqual(previewArgs(['frantic_escape', '--', '--compare', '--clean']),
-    ['res://preview/frantic_escape.tscn', '--', '--compare', '--clean']);
+  assert.deepEqual(previewArgs(['regret', '--compare', '--clean']), [
+    'res://preview/regret.tscn',
+    '--',
+    '--compare',
+    '--clean',
+  ]);
+  assert.deepEqual(previewArgs(['normality', '--hand', '--clean']), [
+    'res://preview/normality.tscn',
+    '--',
+    '--hand',
+    '--clean',
+  ]);
+  assert.deepEqual(previewArgs(['frantic_escape', '--', '--compare', '--clean']), [
+    'res://preview/frantic_escape.tscn',
+    '--',
+    '--compare',
+    '--clean',
+  ]);
 });
 
 test('Beckon compares the same single-card scene in two windows', () => {

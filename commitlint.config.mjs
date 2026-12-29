@@ -4,7 +4,19 @@ export default {
     'type-enum': [
       2,
       'always',
-      ['feat', 'fix', 'docs', 'refactor', 'test', 'perf', 'build', 'chore', 'style', 'ci', 'revert'],
+      [
+        'feat',
+        'fix',
+        'docs',
+        'refactor',
+        'test',
+        'perf',
+        'build',
+        'chore',
+        'style',
+        'ci',
+        'revert',
+      ],
     ],
     // Allow Chinese subjects and mixed-case card/API names (e.g. Regret, Steam, Nexus).
     'subject-case': [0],

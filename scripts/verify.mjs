@@ -11,28 +11,28 @@
  * 供其他脚本引用时导出 verify(folder)，要求目录内仅包含同版 dll/json/pck。
  */
 
-import {readFileSync, readdirSync, copyFileSync, mkdirSync} from 'node:fs';
-import {join} from 'node:path';
-import {spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {copyFileSync, mkdirSync, readdirSync, readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {godotPath, root} from './godot.mjs';
 
 // Godot 4.5's standalone, unencrypted PCK v3 uses relative file offsets.
 function readPackDirectory(pack) {
   if (
     pack.length < 112 ||
-    pack.toString("ascii", 0, 4) !== "GDPC" ||
+    pack.toString('ascii', 0, 4) !== 'GDPC' ||
     pack.readUInt32LE(4) !== 3 ||
     pack.readUInt32LE(20) !== 2
   ) {
-    throw new Error("Expected a standalone unencrypted Godot PCK v3.");
+    throw new Error('Expected a standalone unencrypted Godot PCK v3.');
   }
 
   const base = Number(pack.readBigUInt64LE(24));
   const directory = Number(pack.readBigUInt64LE(32));
   if (base < 112 || directory < base || directory > pack.length - 4) {
-    throw new Error("Invalid PCK directory offset.");
+    throw new Error('Invalid PCK directory offset.');
   }
 
   const count = pack.readUInt32LE(directory);
@@ -43,12 +43,12 @@ function readPackDirectory(pack) {
     cursor += 4;
     const entry = cursor + nameLength;
     if (nameLength === 0 || entry + 36 > pack.length) {
-      throw new Error("Truncated PCK directory entry.");
+      throw new Error('Truncated PCK directory entry.');
     }
     const name = pack
-      .toString("utf8", cursor, entry)
-      .replace(/\0+$/, "")
-      .replace(/^res:\/\//, "");
+      .toString('utf8', cursor, entry)
+      .replace(/\0+$/, '')
+      .replace(/^res:\/\//, '');
     const start = base + Number(pack.readBigUInt64LE(entry));
     const size = Number(pack.readBigUInt64LE(entry + 8));
     if (start > directory || size > directory - start) {
@@ -60,7 +60,6 @@ function readPackDirectory(pack) {
   }
   return entries;
 }
-
 
 const name = 'Sts2DynamicCards';
 const files = ['dll', 'json', 'pck'].map(ext => name + '.' + ext);
@@ -90,7 +89,10 @@ export function verify(folder) {
     }
   }
   for (const file of pack.keys())
-    assert(!/preview|Sts2BalanceMod|workshop|^(demo|nexus)\/|tests\/|libs\/|\.(cs|dll|pck)$/i.test(file), 'Unexpected ' + file);
+    assert(
+      !/preview|Sts2BalanceMod|workshop|^(demo|nexus)\/|tests\/|libs\/|\.(cs|dll|pck)$/i.test(file),
+      'Unexpected ' + file,
+    );
   console.log('Verified', name, manifest.version, 'DLL, PCK, manifest and runtime resources');
 }
 
@@ -101,21 +103,33 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   const godot = godotPath();
-  const log = join(root,'dist','smoke.log');
-  const result = spawnSync(godot, ['--headless','--log-file',log,'--script','res://tests/smoke.gd'], {
-    cwd: root, timeout: 45000, windowsHide: true, stdio:'ignore'
-  });
+  const log = join(root, 'dist', 'smoke.log');
+  const result = spawnSync(
+    godot,
+    ['--headless', '--log-file', log, '--script', 'res://tests/smoke.gd'],
+    {
+      cwd: root,
+      timeout: 45000,
+      windowsHide: true,
+      stdio: 'ignore',
+    },
+  );
   if (result.error) throw result.error;
-  const report = readFileSync(log,'utf8');
-  assert(result.status === 0 && report.includes('PASS:') && !report.includes('ERROR:'), 'See ' + log);
+  const report = readFileSync(log, 'utf8');
+  assert(
+    result.status === 0 && report.includes('PASS:') && !report.includes('ERROR:'),
+    'See ' + log,
+  );
   console.log(report.split('\n').find(line => line.startsWith('PASS:')));
   if (process.argv.includes('--stage')) {
     const release = join(root, '.godot', 'mono', 'temp', 'bin', 'Release', name + '.dll');
-    assert(readFileSync(release).equals(readFileSync(join(bundle, name + '.dll'))),
-      'Refusing to stage a DLL that differs from the Release build');
+    assert(
+      readFileSync(release).equals(readFileSync(join(bundle, name + '.dll'))),
+      'Refusing to stage a DLL that differs from the Release build',
+    );
     const stage = join(root, 'workshop', 'content');
-    mkdirSync(stage, { recursive: true });
-    for (const file of files) copyFileSync(join(bundle, file),join(stage,file));
+    mkdirSync(stage, {recursive: true});
+    for (const file of files) copyFileSync(join(bundle, file), join(stage, file));
     verify(stage);
   }
 }

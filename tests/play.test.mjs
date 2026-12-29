@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
@@ -17,14 +25,23 @@ function fixture(t) {
   mkdirSync(data, {recursive: true});
   mkdirSync(cache);
   mkdirSync(bundle);
-  for (const file of ['SlayTheSpire2.exe', 'SlayTheSpire2.pck', 'crashpad_handler.exe', 'crashpad_wer.dll',
-    'fmod.dll', 'fmodstudio.dll', 'libGodotFmod.windows.template_release.x86_64.dll',
-    'libsentry.windows.release.x86_64.dll', 'libspine_godot.windows.template_release.x86_64.dll']) {
+  for (const file of [
+    'SlayTheSpire2.exe',
+    'SlayTheSpire2.pck',
+    'crashpad_handler.exe',
+    'crashpad_wer.dll',
+    'fmod.dll',
+    'fmodstudio.dll',
+    'libGodotFmod.windows.template_release.x86_64.dll',
+    'libsentry.windows.release.x86_64.dll',
+    'libspine_godot.windows.template_release.x86_64.dll',
+  ]) {
     writeFileSync(join(source, file), 'original');
   }
   writeFileSync(join(source, 'release_info.json'), '{"version":"v0.115.0","commit":"12345678"}');
   for (const name of ['sts2.dll', '0Harmony.dll']) writeFileSync(join(data, name), name);
-  for (const ext of ['dll', 'json', 'pck']) writeFileSync(join(bundle, 'Sts2DynamicCards.' + ext), 'mod');
+  for (const ext of ['dll', 'json', 'pck'])
+    writeFileSync(join(bundle, 'Sts2DynamicCards.' + ext), 'mod');
   return {source, cache, bundle, temp, prepare: () => prepareGame(source, cache, bundle)};
 }
 
@@ -34,14 +51,20 @@ test('copy the game once per release, exclude other mods and refresh the local b
   writeFileSync(join(source, 'override.cfg'), 'original configuration');
   const game = prepare();
   assert.deepEqual(readdirSync(join(game, 'mods')), ['Sts2DynamicCards']);
-  assert.match(readFileSync(join(game, 'override.cfg'), 'utf8'), /use_custom_user_dir=true\nconfig\/custom_user_dir_name="STS2DynamicCardsManual"/);
+  assert.match(
+    readFileSync(join(game, 'override.cfg'), 'utf8'),
+    /use_custom_user_dir=true\nconfig\/custom_user_dir_name="STS2DynamicCardsManual"/,
+  );
   assert.equal(readFileSync(join(source, 'override.cfg'), 'utf8'), 'original configuration');
   writeFileSync(join(game, 'SlayTheSpire2.pck'), 'cached');
   writeFileSync(join(bundle, 'Sts2DynamicCards.dll'), 'new');
   assert.equal(prepare(), game);
   assert.equal(readFileSync(join(game, 'SlayTheSpire2.pck'), 'utf8'), 'cached');
   assert.equal(readFileSync(join(source, 'SlayTheSpire2.pck'), 'utf8'), 'original');
-  assert.equal(readFileSync(join(game, 'mods', 'Sts2DynamicCards', 'Sts2DynamicCards.dll'), 'utf8'), 'new');
+  assert.equal(
+    readFileSync(join(game, 'mods', 'Sts2DynamicCards', 'Sts2DynamicCards.dll'), 'utf8'),
+    'new',
+  );
   writeFileSync(join(source, 'release_info.json'), '{"version":"v0.115.1","commit":"12345679"}');
   assert.notEqual(prepare(), game);
 });
@@ -78,5 +101,8 @@ test('enable the mod and console on first use and leave the test profile intact'
 
 test('never forward arbitrary launcher options to the game', () => {
   const script = fileURLToPath(new URL('../scripts/play.mjs', import.meta.url));
-  assert.throws(() => execFileSync(process.execPath, [script, '--force-steam=on'], {stdio: 'pipe'}), /Unknown option/);
+  assert.throws(
+    () => execFileSync(process.execPath, [script, '--force-steam=on'], {stdio: 'pipe'}),
+    /Unknown option/,
+  );
 });

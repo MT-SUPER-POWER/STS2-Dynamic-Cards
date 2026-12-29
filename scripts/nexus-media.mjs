@@ -27,12 +27,32 @@ const {values} = parseArgs({options: {'steam-cover': {type: 'boolean'}}});
 // has a separate budget from additional gallery GIFs.
 function steamCover() {
   for (const width of [400, 384, 368, 352, 320]) {
-    const frames = execFileSync('ffmpeg', [
-      '-v', 'error', '-f', 'rawvideo', '-s', '768x432', '-pix_fmt', 'rgb24', '-r', '12.5',
-      '-i', capture('01-cover'), '-vf', `fps=10,scale=${width}:-1:flags=lanczos`,
-      '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1',
-    ], {maxBuffer: 32 * 1024 * 1024, windowsHide: true});
-    const gif = encodeFrames(frames, width, width * 9 / 16, 10);
+    const frames = execFileSync(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-f',
+        'rawvideo',
+        '-s',
+        '768x432',
+        '-pix_fmt',
+        'rgb24',
+        '-r',
+        '12.5',
+        '-i',
+        capture('01-cover'),
+        '-vf',
+        `fps=10,scale=${width}:-1:flags=lanczos`,
+        '-pix_fmt',
+        'rgb24',
+        '-f',
+        'rawvideo',
+        'pipe:1',
+      ],
+      {maxBuffer: 32 * 1024 * 1024, windowsHide: true},
+    );
+    const gif = encodeFrames(frames, width, (width * 9) / 16, 10);
     if (gif.length < 1_000_000) return gif;
   }
   throw new Error('Cannot fit the Workshop cover below 1 MB');
@@ -41,10 +61,24 @@ function steamCover() {
 mkdirSync(stage, {recursive: true});
 for (const name of clips) rmSync(capture(name), {force: true});
 const log = join(stage, 'render.log');
-execFileSync(godotPath(), [
-  '--path', root, '--minimized', '--resolution', '480x270', '--log-file', log,
-  '--quit-after', '500', 'res://preview/cover.tscn', '--', '--nexus',
-], {env: {...process.env, STS2_GAME_PCK: gamePack()}, timeout: 120_000, windowsHide: true});
+execFileSync(
+  godotPath(),
+  [
+    '--path',
+    root,
+    '--minimized',
+    '--resolution',
+    '480x270',
+    '--log-file',
+    log,
+    '--quit-after',
+    '500',
+    'res://preview/cover.tscn',
+    '--',
+    '--nexus',
+  ],
+  {env: {...process.env, STS2_GAME_PCK: gamePack()}, timeout: 120_000, windowsHide: true},
+);
 if (readFileSync(log, 'utf8').includes('ERROR:')) throw new Error('See ' + log);
 
 const steam = values['steam-cover'] && steamCover();

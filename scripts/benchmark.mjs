@@ -16,11 +16,25 @@ import {verify} from './verify.mjs';
 
 verify(join(root, 'dist', 'Sts2DynamicCards'));
 const log = join(root, 'dist', 'benchmark.log');
-const args = ['--path', root, '--audio-driver', 'Dummy', '--disable-vsync',
-  '--resolution', '1920x1061', '--log-file', log, '--script', 'res://tests/benchmark.gd'];
+const args = [
+  '--path',
+  root,
+  '--audio-driver',
+  'Dummy',
+  '--disable-vsync',
+  '--resolution',
+  '1920x1061',
+  '--log-file',
+  log,
+  '--script',
+  'res://tests/benchmark.gd',
+];
 if (process.platform === 'win32') args.push('--rendering-driver', 'd3d12');
 const result = spawnSync(godotPath(), args, {
-  cwd: root, timeout: 240_000, windowsHide: true, stdio: ['ignore', 'inherit', 'ignore'],
+  cwd: root,
+  timeout: 240_000,
+  windowsHide: true,
+  stdio: ['ignore', 'inherit', 'ignore'],
   env: {...process.env, STS2_GAME_PCK: gamePack()},
 });
 if (result.error) throw result.error;

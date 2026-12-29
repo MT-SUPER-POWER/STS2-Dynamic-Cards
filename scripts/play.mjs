@@ -16,8 +16,18 @@
 
 import {execFileSync, spawn} from 'node:child_process';
 import {
-  copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
-  readdirSync, realpathSync, renameSync, statSync, writeFileSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  statSync,
+  writeFileSync,
 } from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -31,14 +41,28 @@ const exe = 'SlayTheSpire2.exe';
 const data = 'data_sts2_windows_x86_64';
 const profile = 'STS2DynamicCardsManual';
 const runtime = [
-  exe, 'SlayTheSpire2.pck', 'release_info.json', 'crashpad_handler.exe', 'crashpad_wer.dll',
-  'fmod.dll', 'fmodstudio.dll', 'libGodotFmod.windows.template_release.x86_64.dll',
-  'libsentry.windows.release.x86_64.dll', 'libspine_godot.windows.template_release.x86_64.dll',
+  exe,
+  'SlayTheSpire2.pck',
+  'release_info.json',
+  'crashpad_handler.exe',
+  'crashpad_wer.dll',
+  'fmod.dll',
+  'fmodstudio.dll',
+  'libGodotFmod.windows.template_release.x86_64.dll',
+  'libsentry.windows.release.x86_64.dll',
+  'libspine_godot.windows.template_release.x86_64.dll',
 ];
 const config = [
-  '[application]', 'config/use_custom_user_dir=true', 'config/custom_user_dir_name="' + profile + '"',
-  '[display]', 'window/size/mode=0', 'window/size/initial_position_type=1',
-  '[sentry]', 'config/auto_init=false', 'config/dsn=""', '',
+  '[application]',
+  'config/use_custom_user_dir=true',
+  'config/custom_user_dir_name="' + profile + '"',
+  '[display]',
+  'window/size/mode=0',
+  'window/size/initial_position_type=1',
+  '[sentry]',
+  'config/auto_init=false',
+  'config/dsn=""',
+  '',
 ].join('\n');
 
 function directory(parent, name) {
@@ -51,7 +75,8 @@ function directory(parent, name) {
 export function checkInstall(source) {
   for (const file of [...runtime, join(data, 'sts2.dll'), join(data, '0Harmony.dll')]) {
     const path = join(source, file);
-    if (!statSync(path, {throwIfNoEntry: false})?.isFile()) throw new Error('Missing game file: ' + path);
+    if (!statSync(path, {throwIfNoEntry: false})?.isFile())
+      throw new Error('Missing game file: ' + path);
   }
   const {commit, version} = JSON.parse(readFileSync(join(source, 'release_info.json'), 'utf8'));
   if (!/^[a-f0-9]{7,40}$/i.test(commit) || !/^v\d+\.\d+\.\d+$/.test(version)) {
@@ -77,8 +102,12 @@ export function prepareGame(source, cache, bundle) {
     mkdirSync(join(stage, 'mods'));
     renameSync(stage, game);
   }
-  if (!lstatSync(game).isDirectory() || realpathSync(game) === realpathSync(source) ||
-      checkInstall(game) !== release || readFileSync(join(game, 'override.cfg'), 'utf8') !== config) {
+  if (
+    !lstatSync(game).isDirectory() ||
+    realpathSync(game) === realpathSync(source) ||
+    checkInstall(game) !== release ||
+    readFileSync(join(game, 'override.cfg'), 'utf8') !== config
+  ) {
     throw new Error('Invalid isolated game copy: ' + game);
   }
   const mods = directory(game, 'mods');
@@ -100,24 +129,48 @@ export function prepareProfile(appData) {
   const saves = directory(directory(directory(account, 'modded'), 'profile1'), 'saves');
   const settings = join(account, 'settings.save');
   const prefs = join(saves, 'prefs.save');
-  if (!existsSync(settings)) writeFileSync(settings, JSON.stringify({
-    schema_version: 8, language: 'zhs', fullscreen: false, window_size: {X: 1280, Y: 720},
-    full_console: true, skip_intro_logo: true,
-    mod_settings: {mods_enabled: true, mod_list: [{id: mod, is_enabled: true, source: 'mods_directory'}]},
-  }), {flag: 'wx'});
-  if (!existsSync(prefs)) writeFileSync(prefs, JSON.stringify({schema_version: 2, upload_data: false}), {flag: 'wx'});
+  if (!existsSync(settings))
+    writeFileSync(
+      settings,
+      JSON.stringify({
+        schema_version: 8,
+        language: 'zhs',
+        fullscreen: false,
+        window_size: {X: 1280, Y: 720},
+        full_console: true,
+        skip_intro_logo: true,
+        mod_settings: {
+          mods_enabled: true,
+          mod_list: [{id: mod, is_enabled: true, source: 'mods_directory'}],
+        },
+      }),
+      {flag: 'wx'},
+    );
+  if (!existsSync(prefs))
+    writeFileSync(prefs, JSON.stringify({schema_version: 2, upload_data: false}), {flag: 'wx'});
   return user;
 }
 
 // The earlier manual launcher and all cached releases share one test profile.
 function checkRunning(game, prepareOnly) {
-  const processes = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Process -Name SlayTheSpire2 -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0",
-  ], {encoding: 'utf8', windowsHide: true});
+  const processes = execFileSync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      '[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Process -Name SlayTheSpire2 -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0',
+    ],
+    {encoding: 'utf8', windowsHide: true},
+  );
   for (const path of processes.trim().split(/\r?\n/)) {
     if (!path) continue;
     const sameGame = resolve(path).toLowerCase() === join(game, exe).toLowerCase();
-    if (sameGame || (!prepareOnly && /[\\/]dist[\\/](play[\\/][^\\/]+|manual[\\/]game)[\\/]SlayTheSpire2\.exe$/i.test(path))) {
+    if (
+      sameGame ||
+      (!prepareOnly &&
+        /[\\/]dist[\\/](play[\\/][^\\/]+|manual[\\/]game)[\\/]SlayTheSpire2\.exe$/i.test(path))
+    ) {
       throw new Error('Close the running test game before playing: ' + path);
     }
   }
@@ -125,11 +178,18 @@ function checkRunning(game, prepareOnly) {
 
 function play(args) {
   if (args[0] === '--') args = args.slice(1);
-  const {values} = parseArgs({args, options: {
-    help: {type: 'boolean', short: 'h'}, 'no-build': {type: 'boolean'}, 'prepare-only': {type: 'boolean'},
-  }});
+  const {values} = parseArgs({
+    args,
+    options: {
+      help: {type: 'boolean', short: 'h'},
+      'no-build': {type: 'boolean'},
+      'prepare-only': {type: 'boolean'},
+    },
+  });
   if (values.help) {
-    console.log('Usage: pnpm play [--no-build] [--prepare-only]\nWindows x64. Set Sts2Path in Directory.Build.props to the full game installation.\n--no-build      Use the existing dist/Sts2DynamicCards bundle.\n--prepare-only  Set up the offline game without opening a window.');
+    console.log(
+      'Usage: pnpm play [--no-build] [--prepare-only]\nWindows x64. Set Sts2Path in Directory.Build.props to the full game installation.\n--no-build      Use the existing dist/Sts2DynamicCards bundle.\n--prepare-only  Set up the offline game without opening a window.',
+    );
     return;
   }
   if (process.platform !== 'win32' || process.arch !== 'x64' || !process.env.APPDATA) {
@@ -150,8 +210,15 @@ function play(args) {
   verify(join(game, 'mods', mod));
   console.log('Offline game:', game, '\nTest saves:', prepareProfile(process.env.APPDATA));
   if (values['prepare-only']) return;
-  const child = spawn(join(game, exe), ['--force-steam=off', '--windowed'], {cwd: game, stdio: 'ignore', detached: true});
-  child.on('error', error => { console.error(error.message); process.exitCode = 1; });
+  const child = spawn(join(game, exe), ['--force-steam=off', '--windowed'], {
+    cwd: game,
+    stdio: 'ignore',
+    detached: true,
+  });
+  child.on('error', error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
   child.unref();
 }
 

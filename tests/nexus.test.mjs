@@ -22,7 +22,10 @@ test('Steam cover-only updates carry only the small animated preview', () => {
 });
 
 test('Nexus header and static cover match the two upload layouts', () => {
-  for (const [file, w, h] of [['header.png', 1300, 372], ['01-cover.png', 1920, 1080]]) {
+  for (const [file, w, h] of [
+    ['header.png', 1300, 372],
+    ['01-cover.png', 1920, 1080],
+  ]) {
     const png = read(file);
     assert.equal(png.readUInt32BE(16), w);
     assert.equal(png.readUInt32BE(20), h);
@@ -33,8 +36,13 @@ test('Nexus description embeds the three card groups in gallery order', () => {
   const inline = [...page.matchAll(/\[img\](.*?)\[\/img\]/g)].map(match => match[1]);
   assert.equal(inline.length, 3);
   assert.deepEqual(gallery, ['01-cover.gif', ...inline, '../workshop/asset/CardEffects-en.png']);
-  const published = new Map([...page.matchAll(/'([^']+\.gif)': '(https:\/\/staticdelivery\.nexusmods\.com\/mods\/8916\/images\/1734\/[^']+\.gif)'/g)]
-    .map(([, file, url]) => [file, url]));
+  const published = new Map(
+    [
+      ...page.matchAll(
+        /'([^']+\.gif)':\s+'(https:\/\/staticdelivery\.nexusmods\.com\/mods\/8916\/images\/1734\/[^']+\.gif)'/g,
+      ),
+    ].map(([, file, url]) => [file, url]),
+  );
   assert.deepEqual([...published.keys()], inline);
   assert.equal(new Set(published.values()).size, inline.length);
   for (const file of gallery) {

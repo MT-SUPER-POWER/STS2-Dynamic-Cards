@@ -9,9 +9,9 @@
  * cs 模式依赖 .NET SDK，并基于 Sts2DynamicCards.csproj 校验。
  */
 
-import {readFileSync, existsSync} from 'node:fs';
-import {relative} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {existsSync, readFileSync} from 'node:fs';
+import {relative} from 'node:path';
 import {godotPath, root} from './godot.mjs';
 
 const [mode, ...files] = process.argv.slice(2);

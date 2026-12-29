@@ -7,7 +7,7 @@
  * gamePack()   返回 SlayTheSpire2.pck 路径，优先有效的 STS2_GAME_PCK，否则回退到 Sts2Path
  */
 
-import {readFileSync, existsSync, statSync} from 'node:fs';
+import {existsSync, readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 
 export const root = join(import.meta.dirname, '..');
@@ -17,12 +17,18 @@ export function property(name) {
   const file = join(root, 'Directory.Build.props');
   if (!existsSync(file)) return;
   const xml = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-  return xml.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1].trim().replaceAll('&amp;', '&');
+  return xml
+    .match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1]
+    .trim()
+    .replaceAll('&amp;', '&');
 }
 
 export function godotPath() {
   const path = process.env.GodotPath || property('GodotPath');
-  if (!path) throw new Error('Copy Directory.Build.props.example to Directory.Build.props and set GodotPath to the Godot 4.5.1 Mono executable.');
+  if (!path)
+    throw new Error(
+      'Copy Directory.Build.props.example to Directory.Build.props and set GodotPath to the Godot 4.5.1 Mono executable.',
+    );
   return path;
 }
 
@@ -33,5 +39,7 @@ export function gamePack() {
   const folder = property('Sts2Path');
   const pack = folder && join(folder, 'SlayTheSpire2.pck');
   if (pack && statSync(pack, {throwIfNoEntry: false})?.isFile()) return pack;
-  throw new Error('Missing SlayTheSpire2.pck. Set Sts2Path in Directory.Build.props to the game directory or STS2_GAME_PCK to the game PCK file.');
+  throw new Error(
+    'Missing SlayTheSpire2.pck. Set Sts2Path in Directory.Build.props to the game directory or STS2_GAME_PCK to the game PCK file.',
+  );
 }

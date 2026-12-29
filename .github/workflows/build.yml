@@ -2,8 +2,8 @@ name: Build and Release
 
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -11,6 +11,17 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: biomejs/setup-biome@v2
+      - run: biome check
+
   build:
     if: github.event.deleted != true
     runs-on: windows-latest
@@ -58,7 +69,7 @@ jobs:
             dist/Sts2DynamicCards-*.zip.sha256
 
   release:
-    needs: build
+    needs: [build, lint]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:

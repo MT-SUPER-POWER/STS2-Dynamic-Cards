@@ -10,14 +10,18 @@
     "gif": "node scripts/steam-gif/index.mjs",
     "nexus:media": "node scripts/nexus-media.mjs",
     "test": "node --test tests/preview.test.mjs tests/play.test.mjs tests/nexus.test.mjs scripts/steam-gif/index.test.mjs && node scripts/verify.mjs",
+    "lint": "biome check",
+    "format": "biome check --write",
     "workshop:stage": "dotnet build -c Release && node scripts/verify.mjs --stage",
     "workshop:publish": "node scripts/workshop-publish.mts",
     "changelog": "git-cliff --unreleased --strip header",
     "prepare": "husky"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@types/node": "^26.6.12",
     "husky": "^9.1.7",
     "koffi": "3.3.8",
     "lint-staged": "^17.7.1"

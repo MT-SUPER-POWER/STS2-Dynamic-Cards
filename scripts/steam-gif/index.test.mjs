@@ -53,14 +53,32 @@ test('convert a local clip into a looping animation and preserve it on failure',
   const dir = mkdtempSync(join(tmpdir(), 'gif test-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));
   const file = join(dir, 'demo.mp4');
-  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=30:duration=1', '-c:v', 'mpeg4', file]);
+  execFileSync('ffmpeg', [
+    '-v',
+    'error',
+    '-f',
+    'lavfi',
+    '-i',
+    'testsrc2=size=160x90:rate=30:duration=1',
+    '-c:v',
+    'mpeg4',
+    file,
+  ]);
   const args = [join(import.meta.dirname, 'index.mjs'), '--', file, '--out', dir];
   execFileSync(process.execPath, args);
   const gif = join(dir, 'demo.gif');
   const bytes = readFileSync(gif);
   assert.ok(bytes.length < 2_000_000);
   assert.ok(bytes.includes('NETSCAPE2.0\x03\x01\x00\x00'));
-  const probe = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=nb_frames,duration,width,height', '-of', 'json', gif]);
+  const probe = execFileSync('ffprobe', [
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=nb_frames,duration,width,height',
+    '-of',
+    'json',
+    gif,
+  ]);
   const [stream] = JSON.parse(probe).streams;
   assert.equal(stream.width, 160);
   assert.equal(stream.height, 90);

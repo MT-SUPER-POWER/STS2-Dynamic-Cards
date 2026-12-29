@@ -21,14 +21,25 @@ import {gamePack, godotPath, root} from './godot.mjs';
 
 // cover.tscn generates workshop/image.png and must never run as a preview.
 const cards = readdirSync(join(root, 'preview'), {withFileTypes: true})
-  .filter(file => file.isFile() && file.name !== 'cover.tscn' && /^[a-z0-9_]+\.tscn$/.test(file.name))
+  .filter(
+    file => file.isFile() && file.name !== 'cover.tscn' && /^[a-z0-9_]+\.tscn$/.test(file.name),
+  )
   .map(file => file.name.slice(0, -5))
   .sort();
 
 const titles = {
-  ascenders_bane: '进阶之灾', beckon: '呼唤', burn: '灼伤', dazed: '晕眩',
-  frantic_escape: '狂乱逃离', normality: '凡庸', regret: '悔恨', slimed: '黏液',
-  soot: '煤灰', toxic: '毒素', void: '虚空', wither: '凋萎',
+  ascenders_bane: '进阶之灾',
+  beckon: '呼唤',
+  burn: '灼伤',
+  dazed: '晕眩',
+  frantic_escape: '狂乱逃离',
+  normality: '凡庸',
+  regret: '悔恨',
+  slimed: '黏液',
+  soot: '煤灰',
+  toxic: '毒素',
+  void: '虚空',
+  wither: '凋萎',
 };
 
 export async function selectCards(input = process.stdin, output = process.stdout) {
@@ -47,7 +58,8 @@ export async function selectCards(input = process.stdin, output = process.stdout
     const rows = cards.slice(start, start + count).map((id, i) => {
       const focus = start + i === cursor;
       const label = output.columns >= 36 && titles[id] ? '  ' + titles[id] : '';
-      const row = (focus ? '> ' : '  ') + (checked.has(id) ? '[x] ' : '[ ] ') + id.padEnd(16) + label;
+      const row =
+        (focus ? '> ' : '  ') + (checked.has(id) ? '[x] ' : '[ ] ') + id.padEnd(16) + label;
       return focus && !process.env.NO_COLOR ? '\x1b[1;36m' + row + '\x1b[0m' : row;
     });
     output.write('选择预览卡牌  ·  已选 ' + checked.size + '\n' + rows.join('\n'));
@@ -92,17 +104,25 @@ export async function selectCards(input = process.stdin, output = process.stdout
 
 export function previewArgs([name, ...args]) {
   const card = name.trim().toLowerCase();
-  if (!cards.includes(card)) throw new Error(`Unknown card "${name}". Available cards: ${cards.join(', ')}`);
+  if (!cards.includes(card))
+    throw new Error(`Unknown card "${name}". Available cards: ${cards.join(', ')}`);
   if (args[0] === '--') args.shift();
-  if (card === 'wither' && args.includes('--compare') && args.some(arg => arg.startsWith('--wither='))) {
+  if (
+    card === 'wither' &&
+    args.includes('--compare') &&
+    args.some(arg => arg.startsWith('--wither='))
+  ) {
     throw new Error('Choose --compare or a single --wither=LEVEL.');
   }
   for (const arg of args) {
     if (['regret', 'frantic_escape', 'wither'].includes(card) && arg === '--compare') continue;
     if (card === 'beckon' && ['--compare', '--soul=a2', '--soul=b4'].includes(arg)) continue;
-    if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg)) continue;
+    if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg))
+      continue;
     if (arg === '--clean' || (card === 'wither' && /^--wither=\d+$/.test(arg))) continue;
-    throw new Error(`Unsupported argument "${arg}" for ${card}. Run pnpm preview --help for usage.`);
+    throw new Error(
+      `Unsupported argument "${arg}" for ${card}. Run pnpm preview --help for usage.`,
+    );
   }
   return [`res://preview/${card}.tscn`, '--', ...args];
 }
@@ -114,27 +134,38 @@ export function previewScenes(args) {
       throw new Error('Choose --compare or a single --chain=a / --chain=b.');
     }
     if (!scene.includes('--compare')) return [scene];
-    return ['a', 'b'].map(style => scene.map(arg => arg === '--compare' ? '--chain=' + style : arg));
+    return ['a', 'b'].map(style =>
+      scene.map(arg => (arg === '--compare' ? '--chain=' + style : arg)),
+    );
   }
   if (scene[0] !== 'res://preview/beckon.tscn') return [scene];
   if (scene.filter(arg => arg === '--compare' || arg.startsWith('--soul=')).length > 1) {
     throw new Error('Choose --compare or a single --soul=a2 / --soul=b4.');
   }
   if (!scene.includes('--compare')) return [scene];
-  return ['a2', 'b4'].map(style => scene.map(arg => arg === '--compare' ? '--soul=' + style : arg));
+  return ['a2', 'b4'].map(style =>
+    scene.map(arg => (arg === '--compare' ? '--soul=' + style : arg)),
+  );
 }
 
 async function preview(args) {
   // pnpm run preview -- <card> forwards the separator to the script.
   if (args[0] === '--') args = args.slice(1);
-  if (['--list', '--help', '-h'].includes(args[0]) || (!args.length && (!process.stdin.isTTY || !process.stdout.isTTY))) {
+  if (
+    ['--list', '--help', '-h'].includes(args[0]) ||
+    (!args.length && (!process.stdin.isTTY || !process.stdout.isTTY))
+  ) {
     console.log('Usage: pnpm preview [<card> [--clean]]');
     console.log('pnpm preview    ↑↓ 移动，回车单开，空格勾选多张后回车启动，Esc 取消');
     console.log('Cards:', cards.join(', '));
-    console.log('Examples: pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare');
+    console.log(
+      'Examples: pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
+    );
     return;
   }
-  const scenes = args.length ? previewScenes(args) : (await selectCards()).map(id => previewArgs([id]));
+  const scenes = args.length
+    ? previewScenes(args)
+    : (await selectCards()).map(id => previewArgs([id]));
   if (!scenes.length) return;
   const godot = godotPath();
   const pack = gamePack();
