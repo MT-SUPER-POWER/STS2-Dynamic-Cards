@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.1](CHANGELOG.md#v071) · Rendering Performance & Built-in Diagnostics**
+**[v0.7.2](CHANGELOG.md#v072) · [Wither](workshop/asset/Wither.gif) Rework (Three-Stage Artwork, Clasping Frame & Turn-End Fractures)**
 
-Precise off-screen culling, same-card reload reuse, and lossless GPU mesh migration for Dazed, Wither, Burn, Void, and Beckon; adds read-only diagnostics export (lower-left of Card Effects or console `dc export`). Previous release: [v0.7.0 Beckon & Normality](CHANGELOG.md#v070).
+Wither's hands now grip the frame one after the other on draw, steady on hover, progressively expose bone and grow claws as it upgrades, and squeeze the border at turn end—from light scratches to dents, fine cracks, and flying shards before recovering. Artwork and Frame can now be toggled independently. Previous release: [v0.7.1 Performance & Diagnostics](CHANGELOG.md#v071).
 
 [Watch the trailer on YouTube](https://youtu.be/y16M1RB35yc) · [Bilibili](https://www.bilibili.com/video/BV1yW2jz9Egf/)
 
@@ -30,7 +30,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 </p>
 
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
-- **Per card** — Click **Frame** or **Artwork** on a card's row to override the global settings. Clear both to turn off that card's effects. The development build also supports the Artwork toggle for Wither.
+- **Per card** — Click **Frame** or **Artwork** on a card's row to override the global settings. Clear both to turn off that card's effects.
 - **Use global** — Check this to remove the override. The **Enable effects** switch preserves your choices.
 - **Diagnostics** — If you hit frame drops or suspected mod conflicts, click **Export Diagnostics** in the lower-left of Card Effects, or run `dc status`, `dc export`, `dc open`, or `dc help` in the built-in console. Reports save as sanitized `data/diagnostics/<timestamp>_<scene>.log` (keeping the latest 10); sampling stays in memory without affecting gameplay, RNG, saves, or networking. See [diagnostics guide](docs/diagnostics.md).
 
@@ -53,7 +53,8 @@ Enable both Frame and Artwork to see Soot burn away.
   <b>Toxic · 0.5× speed</b>　① In hand at turn end　② Played manually
 </p>
 <p align="center">
-  <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="Wither" /></a>
+  <a href="workshop/asset/Wither.gif"><img src="workshop/asset/Wither.gif" width="640" alt="Wither grips the frame on draw, reveals bone at +1 and claws at +2, and progresses from scratches to dents, fine cracks and shattered chips at turn end" /></a><br />
+  Wither · Draw, upgrades and turn-end squeeze · <a href="workshop/asset/Wither-stages.gif">Three-stage comparison</a>
 </p>
 <p align="center">
   <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="Normality locks the hand. The chains fall on discard and shatter on exhaust." /></a><br />
@@ -80,7 +81,7 @@ Enable both Frame and Artwork to see Soot burn away.
 
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
-| [Wither](assets/Wither.mp4) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Compare all three stages](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [Wither](workshop/asset/Wither.gif) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Three-stage comparison](workshop/asset/Wither-stages.gif) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Normality](workshop/asset/Normality-hand.gif) | The corner chains sway independently. Your first two plays each tighten a chain. On the third, the chains and crimson-violet glow spread across your hand. The clasps snap shut while the loose ends keep swaying. Later draws lock too. Discard the last copy and the chains fall away. Exhaust it and the locks shatter. The Queen’s green Bound chains stay in place. Normality unlocks on a new turn. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Regret](assets/Regret-stages.mp4) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
 | [Ascender's Bane](assets/AscendersBane.mp4) | Two wisps drift past each other above the title. At turn end, the card straightens and exhausts in sequence with other Ethereal cards. The wisps curl down the sides, then part as the game's smoke and embers rise. [In combat](demo/#ascenders-bane) · [Watch at ¼ speed](assets/AscendersBane-slow.mp4) |
@@ -93,7 +94,7 @@ Enable both Frame and Artwork to see Soot burn away.
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 | [Soot](workshop/asset/Soot.gif) | On draw, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Shift focus away and the ash settles. On exhaust, the wick burns through the artwork as pinholes spread inward from the scorched frame. Wisps of smoke rise from the last embers. |
 
-Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/FranticEscape.mp4) · [Wither upgrades](assets/Wither-stages.mp4) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
+Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/FranticEscape.mp4) · [Wither upgrades](workshop/asset/Wither-stages.gif) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
 
 [Offline combat footage](demo/)　[Playing Frantic Escape](demo/#frantic-escape) · [Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
 

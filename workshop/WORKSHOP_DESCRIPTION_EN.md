@@ -5,11 +5,11 @@ Animated artwork and frames for 12 original cards. This mod only changes visuals
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
 [hr][/hr]
-[h2]v0.7.1 · Rendering Performance & Built-in Diagnostics[/h2]
+[h2]v0.7.2 · Wither Rework[/h2]
 
-[b]Lossless optimization[/b]  Improved off-screen culling and same-card reload reuse, and migrated Dazed, Wither, Burn, Void, and Beckon to shared static GPU meshes to significantly reduce stuttering in multi-card fights (such as Entomancer) with identical visuals.
+[b]Three-stage artwork & clasping frame[/b]  The hands grip the frame one after the other on draw and steady on hover. Each upgrade erodes flesh from wrist to fingertips, revealing bone at +1 and growing sharp claws with corner hooks at +2.
 
-[b]Diagnostics export[/b]  Added an Export Diagnostics button in the lower-left of Card Effects, plus console commands [b]dc status[/b] and [b]dc export[/b] for sanitized read-only logs (no impact on gameplay, saves, or networking) to help troubleshoot lag or mod conflicts.
+[b]Turn-end fractures & separate toggles[/b]  At turn end, each copy in hand squeezes in sequence—from light scratches to dents, fine cracks, and shattered chips along the fingertips—before recovering. Artwork and Frame can now be toggled independently for Wither.
 
 [hr][/hr]
 [h2]Card Effects[/h2]
@@ -18,12 +18,13 @@ From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynam
 
 • [b]Frames only[/b]  In the Global row, keep Frame checked and clear Artwork to keep the game's art or a replacement from another mod.
 • [b]Per card[/b]  Change Frame or Artwork on any card's row to override the global settings. Check Use global to restore them.
+• [b]Diagnostics[/b]  If you hit frame drops or mod conflicts, click Export Diagnostics in the lower-left of Card Effects, or run [b]dc status[/b] or [b]dc export[/b] in the console for a sanitized read-only log.
 
 [hr][/hr]
 [h2]Card animations[/h2]
 
 • [b]Soot[/b]  The wick glows on draw, flares on focus and burns through the card on exhaust.
-• [b]Wither[/b]  Each upgrade sends a ripple along the frame. The hands reveal bone at +1 and grow claws at +2.
+• [b]Wither[/b]  The hands grip the frame one after the other on draw and steady on hover. Upgrades erode flesh from wrist to fingertips, revealing bone at +1 and claws at +2. At turn end, each copy squeezes in sequence from scratches to dents, fine cracks, and chipped edges before recovering.
 • [b]Normality[/b]  Tightens a chain on each of your first two plays. On the third, the locks spread out from Normality in both directions, and cards drawn afterward lock too. Discard the last copy and the chains fall away; exhaust it and the clasps shatter. The Queen’s green Bound chains stay in place. The chains release at the start of your next turn.
 • [b]Regret[/b]  Mist drifts across the portrait as shadows thicken with your hand size. At turn end, bands tug at the ankle alone, pull at the shoulder and hip with 2–3 cards, or tear the figure apart with 4 or more before withdrawing.
 • [b]Ascender's Bane[/b]  Two wisps drift past each other above the title. At turn end, they curl down the sides and part as the game's smoke and embers rise.

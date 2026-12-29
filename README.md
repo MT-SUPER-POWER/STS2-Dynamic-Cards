@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.1](CHANGELOG.md#v071) · 渲染性能优化与内置诊断**
+**[v0.7.2](CHANGELOG.md#v072) · [凋萎](workshop/asset/Wither.gif)全面翻新（三阶段卡图、抓握卡框与回合末压裂）**
 
-全卡精确视口裁剪、同卡重载原地复用，并将晕眩、凋萎、灼伤、虚空与呼唤全面迁至共享静态 GPU 网格（视觉无损）；新增纯只读诊断导出（动效设置左下角或控制台 `dc export`）。上个版本：[v0.7.0 呼唤与凡庸](CHANGELOG.md#v070)。
+凋萎抽入手牌时双手先后抓住边框、悬停时停稳，强化时从腕部向指尖逐级露骨并长出尖爪，回合末按阶段从浅抓痕、凹陷细裂到边框崩碎飞片，松手后复原；现已支持卡图与卡框独立开关。上个版本：[v0.7.1 性能优化与诊断](CHANGELOG.md#v071)。
 
 [在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 
@@ -30,7 +30,7 @@
 </p>
 
 - **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。
-- **单独调整**　直接点某张牌的「卡框」或「卡图」即可单独设置，两项都取消就关闭这张牌的动效。开发版的凋萎也支持单独开关卡图。
+- **单独调整**　直接点某张牌的「卡框」或「卡图」即可单独设置，两项都取消就关闭这张牌的动效。
 - **跟随全局**　重新勾选即可取消该牌的单独设置。「启用动效」总开关会保留你的选择。
 - **诊断报告**　遇到掉帧或疑似 Mod 冲突时，可在「动效设置」页左下角点击「导出诊断」，或在控制台输入 `dc status`、`dc export`、`dc open`、`dc help`。报告按时间与场景导出为脱敏日志 `data/diagnostics/<时间>_<场景>.log`（自动保留最新 10 份），常驻采样仅保留在内存中，不改动玩法、随机数、存档或联机状态。详见[诊断与日志导出](docs/diagnostics.md)。
 
@@ -53,7 +53,8 @@
   <b>毒素 · 0.5 倍速</b>　① 回合结束时仍在手中　② 主动打出
 </p>
 <p align="center">
-  <a href="assets/Wither.mp4"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎" /></a>
+  <a href="workshop/asset/Wither.gif"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎抽入时双手先后抓住边框，强化时逐步露骨长爪，回合末从浅抓痕、凹陷细裂到边框崩碎" /></a><br />
+  凋萎 · 入手、蜕变与回合末压裂　<a href="workshop/asset/Wither-stages.gif">三档同屏对比</a>
 </p>
 <p align="center">
   <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="凡庸锁住整手牌，弃掉时锁链脱落，消耗时锁扣裂开" /></a><br />
@@ -80,7 +81,7 @@
 
 | 卡牌 · [更新记录](CHANGELOG.md) | 动效 |
 | --- | --- |
-| [凋萎](assets/Wither.mp4) | 抽入手牌时双手先后抓住边框，悬停时停稳。+1 露出掌骨，+2 长出尖爪。回合末逐张扣紧，从浅抓痕、凹陷与细裂到边框崩碎，松手后复原。[三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [凋萎](workshop/asset/Wither.gif) | 抽入手牌时双手先后抓住边框，悬停时停稳。+1 露出掌骨，+2 长出尖爪。回合末逐张扣紧，从浅抓痕、凹陷与细裂到边框崩碎，松手后复原。[三档同屏对比](workshop/asset/Wither-stages.gif) · [三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [凡庸](workshop/asset/Normality-hand.gif) | 四角锁链错落飘荡，前两次出牌各收紧一条。第三次，锁链和朱紫色光晕从凡庸向两边逐张传开。锁扣合上后，底端的链节仍轻轻摇摆。随后入手的牌也会上锁。弃掉最后一张凡庸，锁链松开落下。消耗它，锁扣裂开，链节飞散。女王的绿色魂缚独立保留。新回合凡庸解锁。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [悔恨](assets/Regret-stages.mp4) | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [进阶之灾](assets/AscendersBane.mp4) | 两缕薄云在牌名上方交错流动。回合末，进阶之灾与其他虚无牌依次转正、消耗。薄云沿两侧裹住牌面，随原版灰烟与火星从中央散开。[实战录像](demo/#ascenders-bane) · [四倍慢放](assets/AscendersBane-slow.mp4) |
@@ -93,7 +94,7 @@
 | [晕眩](assets/Dazed.mp4) | 光带从头盔两侧延伸到卡框，随头盔轻晃。进入手牌时，蓝蝶加速绕飞一圈。 |
 | [煤灰](workshop/asset/Soot.gif) | 抽到时灯芯闪红，牌边抖落少许灰屑。展开手牌才会复燃，移开后火熄灰落。消耗时灯芯先烧穿卡图，卡框焦痕随后向内烧，纸尽后余烟随火星升起。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 
-同屏对比　[狂乱逃离三档沙坑与提牌](assets/FranticEscape.mp4) · [凋萎三档强化](assets/Wither-stages.mp4) · [悔恨三档结算](assets/Regret-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
+同屏对比　[狂乱逃离三档沙坑与提牌](assets/FranticEscape.mp4) · [凋萎三档强化](workshop/asset/Wither-stages.gif) · [悔恨三档结算](assets/Regret-stages.mp4) · [黏液与虚空](assets/Slimed-Void.mp4)
 
 [离线战斗录像](demo/)　[狂乱逃离提牌与打出](demo/#frantic-escape) · [毒素留手](demo/#toxic-turn-end) · [主动打出毒素](demo/#toxic-play) · [进阶之灾消耗](demo/#ascenders-bane) · [黏液提牌断丝](demo/#黏液--slimed) · [连续抽到两张虚空](demo/#虚空--void) · [两张灼伤依次爆燃](demo/#灼伤--burn) · [晕眩入手时蓝蝶加速](demo/#晕眩--dazed)
 
