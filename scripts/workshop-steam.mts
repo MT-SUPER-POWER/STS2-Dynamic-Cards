@@ -1,3 +1,15 @@
+/*
+ * Steamworks UGC 原生接口封装（供 scripts/workshop-publish.mts 引用，不直接运行）。
+ *
+ * 仅支持 Windows x64 与 x64 版 Node.js，通过 koffi 加载 dist/steam_api64.dll 调用
+ * SteamAPI_ISteamUGC_v020 与 SteamAPI_ISteamUtils_v010。
+ *
+ * 导出 publishUpdates({ appId, itemId, updates, onCreated })：
+ * - itemId 为 0n 时先调用 CreateItem 并在确认后立即触发 onCreated 持久化条目 ID
+ * - 逐批提交内容、分支范围、中英文文案、封面、标签与可见性，轮询进度（超时 10 分钟）
+ * - 超时或中断时切勿盲目重复创建，请先在 Steam 创意工坊页面核对结果
+ */
+
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 

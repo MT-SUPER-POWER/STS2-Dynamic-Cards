@@ -1,3 +1,16 @@
+/*
+ * 校验 Mod 构建产物、PCK 清单与运行时资源，并可执行 Godot 冒烟测试或暂存工坊包。在仓库根目录运行。
+ *
+ * node scripts/verify.mjs                校验 dist/Sts2DynamicCards/ 并运行 tests/smoke.gd
+ * node scripts/verify.mjs --bundle-only  仅校验构建包结构、清单与 PCK，不启动 Godot 冒烟测试
+ * node scripts/verify.mjs --stage        校验并冒烟通过后，将 Release 产物同步至 workshop/content/ 并复检
+ * pnpm workshop:stage                    先执行 dotnet build -c Release，再运行 --stage
+ *
+ * 完整验证与 --stage 需要配置 GodotPath；冒烟测试日志写入 dist/smoke.log。
+ * --stage 会拒绝暂存与 .godot/mono/temp/bin/Release/ 不一致的 DLL。
+ * 供其他脚本引用时导出 verify(folder)，要求目录内仅包含同版 dll/json/pck。
+ */
+
 import {readFileSync, readdirSync, copyFileSync, mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';

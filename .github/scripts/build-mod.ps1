@@ -1,5 +1,19 @@
 #Requires -Version 7.4
-# Run from the repository root with GodotPath set.
+<#
+.SYNOPSIS
+  CI 与本地复现用的 Mod 构建、校验与 ZIP 打包脚本。
+
+.DESCRIPTION
+  在仓库根目录运行，需设置环境变量 GodotPath（Godot 4.5.1 Mono）并安装 .NET 9 SDK、Node.js 24。
+  脚本会依次校验 libs/ 下的 Refasmer 纯元数据 Stub、运行 preview/play 的 Node 测试、
+  用 Godot headless 检查 frame.gd、构建 Release、执行 verify.mjs --bundle-only，
+  最后生成 dist/Sts2DynamicCards-<版本|ci>.zip 及其 .sha256 校验文件。
+
+.EXAMPLE
+  $env:GodotPath = 'D:/Godot/Godot_v4.5.1-stable_mono_win64_console.exe'
+  ./.github/scripts/build-mod.ps1
+  ./.github/scripts/build-mod.ps1 -Tag v0.2.0-rc.1  # 临时覆盖清单版本，打包后自动恢复
+#>
 param([string]$Tag)
 
 $ErrorActionPreference = 'Stop'

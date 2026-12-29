@@ -1,3 +1,16 @@
+/*
+ * 将 MP4 录像转换为小于 2 MB 的循环 GIF。在仓库根目录运行以下命令。
+ *
+ * pnpm gif                                 转换 assets/*.mp4 到 workshop/asset/
+ * pnpm gif wither normality beckon         仅转换 assets/ 下指定名称的录像（省略扩展名，忽略大小写）
+ * node scripts/steam-gif/index.mjs "D:/Videos/demo.mp4" --out workshop/asset
+ * node scripts/steam-gif/index.mjs --help  查看用法（也可用 -h）
+ *
+ * 需要 PATH 中存在 ffmpeg 与 ffprobe。脚本按体积自动降级分辨率与帧率，保留完整时长和画幅；
+ * 若任意档位仍不小于 2,000,000 字节则报错且不覆盖已有文件。仅导出本地 GIF，不会自动上传。
+ * 供其他脚本引用时导出 stabilize()、encodeFrames()、fit() 与 inputs()。
+ */
+
 import {spawnSync} from 'node:child_process';
 import {mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {basename, join, parse, resolve} from 'node:path';

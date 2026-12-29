@@ -1,3 +1,12 @@
+/*
+ * 工具脚本共用的路径解析模块（供 scripts/ 下其他脚本引用，不直接运行）。
+ *
+ * root         仓库根目录路径
+ * property()   从 Directory.Build.props 读取字面量属性（忽略 XML 注释）
+ * godotPath()  返回 Godot 4.5.1 Mono 可执行文件路径，优先环境变量 GodotPath
+ * gamePack()   返回 SlayTheSpire2.pck 路径，优先有效的 STS2_GAME_PCK，否则回退到 Sts2Path
+ */
+
 import {readFileSync, existsSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 

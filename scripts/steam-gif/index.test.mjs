@@ -1,3 +1,12 @@
+/*
+ * scripts/steam-gif/index.mjs 的单元测试。在仓库根目录运行以下命令。
+ *
+ * node --test scripts/steam-gif/index.test.mjs  单独运行本测试
+ * pnpm test                                     随全部 Node 测试与 verify.mjs 一起运行
+ *
+ * 若 PATH 中缺少 ffmpeg 或 ffprobe，依赖真实编码的用例会自动跳过。
+ */
+
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';

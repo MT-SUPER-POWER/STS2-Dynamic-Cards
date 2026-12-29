@@ -1,3 +1,19 @@
+/*
+ * Steam 创意工坊发布与预览脚本（仅限 Windows x64 + Node.js 24）。在仓库根目录运行以下命令。
+ *
+ * pnpm workshop:publish --dry-run                预览常规更新计划（读 dist/Sts2DynamicCards/），不上传
+ * pnpm workshop:publish --full --dry-run         预览完整更新计划（含中英文文案、标签、可见性与封面）
+ * pnpm workshop:publish --cover-only --dry-run   仅预览封面更新计划（workshop/image.gif，小于 1 MB）
+ * pnpm workshop:publish --publish                上传 workshop/content/ 与更新说明（需先 pnpm workshop:stage）
+ * pnpm workshop:publish --full --publish         上传内容并同步中英文主页、标签、可见性与封面
+ * pnpm workshop:publish --cover-only --publish   仅更新已有工坊条目的预览封面，不动内容与文案
+ * pnpm workshop:publish --create --publish       仅首次创建条目时使用（须不存在 workshop/mod_id.txt）
+ *
+ * 禁止同时传入 --publish 与 --dry-run。--publish 前须运行并登录 Steam，且存在 dist/steam_api64.dll。
+ * 发布前会核对 Sts2DynamicCards.json、CHANGELOG.md 与 workshop/workshop.json 版本一致，
+ * 并拒绝操作平衡 Mod 条目 ID。详见 .agents/skills/sts2-workshop-release/SKILL.md。
+ */
+
 import {existsSync, readFileSync, statSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {parseArgs} from "node:util";

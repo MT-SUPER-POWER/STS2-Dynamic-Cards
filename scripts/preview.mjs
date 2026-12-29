@@ -1,11 +1,16 @@
 /*
- * pnpm preview                   ↑↓ 选牌，回车单开，空格勾选多张后回车平铺，Esc 取消
- * pnpm preview --list            列出全部英文 ID
- * pnpm preview beckon --clean    直接预览一张牌，隐藏操作提示
- * pnpm preview beckon --compare  并排打开 A2 游魂和 B4 火苗
- * pnpm preview wither --wither=38
- * pnpm preview regret --compare  同屏对比，亦支持 frantic_escape 和 wither
- * pnpm preview normality --hand --compare  对比五张手牌的铁索连环和绷紧抽链
+ * 独立卡牌动效预览（不启动游戏、不读写存档）。在仓库根目录运行以下命令。
+ *
+ * pnpm preview                          ↑↓ 选牌，回车单开，空格勾选多张后回车平铺，Esc 取消
+ * pnpm preview --list                   列出全部英文 ID（也可加 --help / -h 查看用法）
+ * pnpm preview beckon --clean           直接预览一张牌，隐藏操作提示
+ * pnpm preview beckon --compare         并排打开 A2 游魂和 B4 火苗（也支持 --soul=a2 / --soul=b4）
+ * pnpm preview wither --wither=38       从指定强化层数启动（不能与 --compare 同时使用）
+ * pnpm preview regret --compare         同屏对比，亦支持 frantic_escape 和 wither
+ * pnpm preview normality --hand --compare  对比五张手牌的铁索连环和绷紧抽链（亦支持 --chain=a / --chain=b）
+ *
+ * 需要 Godot 4.5.1 Mono 与游戏 PCK（在 Directory.Build.props 配置 GodotPath / Sts2Path，
+ * 或通过环境变量 GodotPath / STS2_GAME_PCK 临时指定）。cover.tscn 用于生成封面，不参与单卡预览。
  */
 import {spawn} from 'node:child_process';
 import {readdirSync} from 'node:fs';

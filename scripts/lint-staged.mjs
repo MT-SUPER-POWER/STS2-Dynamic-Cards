@@ -1,3 +1,14 @@
+/*
+ * Git pre-commit 暂存文件检查（由 lint-staged 调用，也可在仓库根目录手动执行）。
+ *
+ * node scripts/lint-staged.mjs json <file...>  校验 JSON 语法
+ * node scripts/lint-staged.mjs gd <file...>    用 Godot --headless --check-only 检查 GDScript
+ * node scripts/lint-staged.mjs cs <file...>    用 dotnet format whitespace --verify-no-changes 检查 C# 空白格式
+ *
+ * gd 模式读取 Directory.Build.props 或环境变量 GodotPath；未配置或路径不存在时仅警告并跳过。
+ * cs 模式依赖 .NET SDK，并基于 Sts2DynamicCards.csproj 校验。
+ */
+
 import {readFileSync, existsSync} from 'node:fs';
 import {relative} from 'node:path';
 import {spawnSync} from 'node:child_process';

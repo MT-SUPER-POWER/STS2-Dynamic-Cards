@@ -1,3 +1,14 @@
+/*
+ * 渲染并导出 Nexus Mods 展示图库与可选的 Steam 工坊动态封面。在仓库根目录运行以下命令。
+ *
+ * pnpm nexus:media                渲染 header.png、01-cover.png 及 01–04 四张 GIF 到 nexus/
+ * pnpm nexus:media --steam-cover  同时从 01-cover 原帧压缩生成 workshop/image.gif（小于 1 MB）
+ *
+ * 需要 Godot 4.5.1 Mono、本机游戏 PCK（Directory.Build.props 或环境变量）以及 PATH 中的 ffmpeg。
+ * 渲染时调用 preview/cover.tscn -- --nexus，工作文件暂存在 dist/nexus/，校验通过后覆盖目标文件。
+ * 单张 Nexus 图片须小于 8 MB。不会覆盖 workshop/image.png 或 assets/banner.png，也不会自动上传。
+ */
+
 import {execFileSync} from 'node:child_process';
 import {copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
