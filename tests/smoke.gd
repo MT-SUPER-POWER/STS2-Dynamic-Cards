@@ -302,15 +302,39 @@ func check_wound_comparison() -> void:
   demo.set_process(false)
   demo._process(.016)
   assert(demo.wounds.size() == 3)
+  var first = demo.wounds[0]
+  var second = demo.wounds[1]
+  var third = demo.wounds[2]
+  assert(not first.sheet and second.sheet.printing and third.sheet.printing)
+  assert(first.lift.z < second.lift.z and second.lift.z < third.lift.z)
+  assert(second.sheet.mesh == third.sheet.mesh and second.sheet.material == third.sheet.material)
+  assert(second.sheet.capture != third.sheet.capture)
+  assert(first.drips.multimesh == third.drips.multimesh)
+  demo._input(key_event(KEY_T))
+  demo._process(.02)
+  demo._process(.115)
+  assert(first.tether.x < second.tether.x and second.tether.x < third.tether.x)
+  assert(third.tether.y - third.tether.w > 30.0)
+  demo._process(.27)
+  assert(is_equal_approx(third.tether.y,third.tether.w))
   demo._input(key_event(KEY_F))
   demo._process(.035)
   for i in 3:
     var fx = demo.wounds[i]
     assert(fx.stage == i + 1 and is_equal_approx(fx.hurt_age, .035))
+    assert(fx.tether == Vector4.ZERO and fx.spray.visible)
+    assert(fx.spray.multimesh == first.spray.multimesh)
     assert(fx.surface.material == demo.frame.surface.material)
     assert(fx.rim.mesh == demo.frame.rim.mesh and fx.rim.material == demo.frame.rim.material)
   demo._input(key_event(KEY_2))
   assert(demo.wounds[1].cut_age == 0.0 and demo.frame.cut_age == 1.0)
+  demo._process(.22)
+  assert(second.lift.x > third.lift.x)
+  demo._unhandled_key_input(key_event(KEY_V))
+  demo._process(.02)
+  for fx in demo.wounds:
+    assert(not fx.sheet.printing and not fx.rim.visible and not fx.spray.visible)
+    assert(fx.sheet.capture.render_target_update_mode == SubViewport.UPDATE_DISABLED)
   demo.free()
 
 func check_wound(preview: CardPreview, scene: PackedScene) -> void:
@@ -321,15 +345,25 @@ func check_wound(preview: CardPreview, scene: PackedScene) -> void:
   var f = attach_status(a, scene, "wound")
   var g = attach_status(b, scene, "wound")
   var fx = f.effect
-  assert(fx.stage == 1 and fx.cut_age == 1.0)
+  assert(fx.stage == 1 and fx.cut_age == 1.0 and not fx.sheet)
+  var container := a.get_node("%CardContainer") as Control
+  var overlay := a.get_node("%OverlayContainer")
+  var order := container.get_children()
+  var pose := container.get_transform()
+  # The local renderer must not lift the border through the next card.
+  assert(fx.rim.z_index == 0 and fx.rim.get_parent() == fx)
   for draws in [0, 1, 2, 3, 4]:
     f.wound_restored(draws)
     assert(fx.stage == clampi(draws,1,3) and fx.cut_age == 1.0)
     f.wound_cut(draws)
     f._process(.07)
     assert(is_equal_approx(fx.cut_age,.07) and g.effect.stage == 1 and g.effect.cut_age == 1.0)
+  assert(fx.lift.z >= .08 and fx.sheet.printing and fx.spray.visible)
+  assert(container.get_parent() == a and container.get_children() == order and f.get_parent() == overlay)
+  assert(container.get_transform() == pose and fx.sheet.capture.gui_disable_input)
+  assert(fx.sheet.capture.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
   fx._touch(Vector2(0, -79))
-  assert(fx.touching and fx.hurt_age == 0.0)
+  assert(fx.touching and fx.hurt_by_touch and fx.hurt_age == 0.0)
   fx.hurt_age = .5
   fx._touch(Vector2(65, -42))
   assert(fx.hurt_age == .5)
@@ -341,6 +375,7 @@ func check_wound(preview: CardPreview, scene: PackedScene) -> void:
   f._process(.04)
   g._process(.04)
   assert(is_equal_approx(fx.hurt_age,.04) and fx.hurt_age == g.effect.hurt_age)
+  assert(not fx.hurt_by_touch and not g.effect.hurt_by_touch)
   a.position.x += 14.
   f._process(.016)
   assert(fx.swing.x < 0.0 and fx.strain > .9 and g.effect.swing == Vector2.ZERO)
@@ -350,28 +385,50 @@ func check_wound(preview: CardPreview, scene: PackedScene) -> void:
   a.position.y += 5000.
   f._process(.12)
   assert(not f.last_on_screen and fx.swing == Vector2.ZERO)
+  assert(not fx.sheet.printing and not fx.rim.visible and not fx.spray.visible)
+  assert(fx.sheet.capture.render_target_update_mode == SubViewport.UPDATE_DISABLED)
   a.position = Vector2(580,300)
   f._process(.016)
-  assert(f.last_on_screen and fx.strain == 0.)
+  assert(f.last_on_screen and fx.strain == 0. and fx.sheet.printing and fx.rim.visible)
+  # Reparenting between hand and VFX briefly takes the whole card out of tree.
+  preview.remove_child(a)
+  assert(not fx.sheet.printing)
+  preview.add_child(a)
+  a.scale = Vector2.ONE * 1.5
+  f._process(.016)
+  assert(fx.sheet.printing and fx.sheet.capture.size == Vector2i(768,1024))
+  a.scale = Vector2.ONE * .8
+  f._process(.016)
+  assert(fx.sheet.capture.size == Vector2i(384,512))
+  assert(container.get_children() == order and container.get_transform() == pose)
   var vfx := Control.new()
   a.get_node("%CardVfxContainer").add_child(vfx)
+  var angle: float = fx.lift.z
   f.exhaust_from_hand(vfx, a)
   f._process(.07)
   assert(fx.healing and fx.scar > 0.0 and fx.scar < 1.0)
+  assert(fx.lift.z > 0. and fx.lift.z < angle and not fx.spray.visible)
   f._process(.09)
   assert(fx.scar == 1.0 and not g.effect.healing and vfx.get_child_count() == 0)
+  assert(fx.lift == Vector4.ZERO and not fx.sheet.printing)
   f.wound_restored(3)
   f.exhaust_status(a, vfx, true)
   assert(not fx.healing and fx.scar == 0.0)
   f.exhaust_status(a, vfx)
   f._process(.17)
   assert(fx.scar == 1.0)
+  f.wound_cut(3)
+  f._process(.23)
+  assert(fx.sheet.printing)
+  var sheet = fx.sheet
   f.detach()
+  assert(not sheet.printing and not fx.rim.visible and container.get_parent() == a)
   f.queue_free()
   g.detach()
   g.queue_free()
   await process_frame
-  assert(a.get_node("%Portrait").get_child_count() == 0)
+  assert(not is_instance_valid(sheet) and a.get_node("%Portrait").get_child_count() == 0)
+  assert(container.get_children() == order and container.get_transform() == pose)
   var next = attach_status(a, scene, "wound")
   assert(next.effect.stage == 1 and not next.effect.healing and not next.effect.touching)
   next.detach()
@@ -1065,6 +1122,8 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         layer.wound_hurt()
         layer._process(.03)
         assert(layer.effect.stage == 3 and is_equal_approx(layer.effect.hurt_age,.03))
+        assert(not layer.effect.sheet and layer.effect.spray.is_visible_in_tree())
+        assert(layer.effect.spray.get_parent() == (layer.effect.rim if frame_only else layer.surface))
         if frame_only:
           assert(layer.effect.rim.visible and layer.effect.artwork == null)
         else:

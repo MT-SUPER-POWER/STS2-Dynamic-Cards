@@ -2,11 +2,13 @@ extends "res://previewCode/shared/single_card.gd"
 
 const Wound := preload("res://Sts2DynamicCardsCode/wound/wound_frame.gd")
 const STAGES := ["初次抽到", "第二次抽到", "第三次及以后"]
+const SEQUENCE := [KEY_G, KEY_D, KEY_T, KEY_D, KEY_J, KEY_D, KEY_F, KEY_X]
 @export var compare := false
 var frame := Wound.new()
 var cards: Array[Control] = []
 var wounds: Array[Wound] = []
 var labels: Array[Label] = []
+var brush := 1.0
 var shake := 1.0
 var timer := 0.0
 var slow := false
@@ -43,12 +45,14 @@ func reset_demo() -> void:
   timer = 0.0
   step = 0
   shake = 1.0
+  brush = 1.0
   for i in wounds.size():
     wounds[i].restore(i + 1)
 
 func _act(key: Key) -> void:
   if key == KEY_J:
     shake = 0.0
+  brush = 0.0 if key == KEY_T else 1.0
   if key == KEY_G:
     draws = 0
   elif key == KEY_D:
@@ -77,7 +81,7 @@ func _input(event: InputEvent) -> void:
     if event.keycode == KEY_S:
       slow = not slow
       return
-    if event.keycode not in [KEY_1, KEY_2, KEY_3, KEY_G, KEY_D, KEY_J, KEY_F, KEY_X]:
+    if event.keycode not in [KEY_1, KEY_2, KEY_3, KEY_G, KEY_D, KEY_J, KEY_F, KEY_X, KEY_T]:
       return
     automatic = false
     _act(event.keycode)
@@ -95,12 +99,13 @@ func update_card(delta: float) -> String:
   if automatic:
     timer -= delta
     if timer <= 0.0:
-      _act([KEY_G, KEY_D, KEY_J, KEY_D, KEY_F, KEY_D, KEY_F, KEY_X][step])
+      _act(SEQUENCE[step])
       timer = 1.75
-      step = (step + 1) % 8
+      step = (step + 1) % SEQUENCE.size()
   else:
     timer = 0.0
     step = 0
+  brush = minf(1.0, brush + delta)
   shake = minf(1.0, shake + delta)
   var offset := sin(shake * 56.) * exp(-shake * 8.) * 16.
   for i in cards.size():
@@ -112,17 +117,24 @@ func update_card(delta: float) -> String:
       labels[i].position = view.position + Vector2(-500, 246 * view.scale.y)
     view.position.x += offset * view.scale.x
     view.rotation = offset * .0025
-    fx.present(clock, delta, effects)
-    var state := STAGES[fx.stage - 1] as String
+    var aim := Vector2.INF
+    if brush < .53:
+      # Feed the real crossing and release code in card coordinates.
+      var x := [-49.,6.,56.][i] as float
+      aim = Vector2(x,.578*x-79.5) + Vector2(24.,-48.) * smoothstep(.042,.155,brush)
+    fx.present(clock, delta, effects, aim)
+    var state: String = STAGES[fx.stage - 1]
     if not effects:
       state = "原版"
     elif fx.healing:
       state = "消耗 · 合拢结疤"
+    elif brush < .53 or (fx.hurt_by_touch and fx.hurt_age < .41):
+      state = "触碰刀口"
     elif fx.hurt_age < .34:
-      state = "抽痛"
+      state = "受伤 · 抽痛"
     elif draws == 0 and not compare:
       state = "生成预览"
     elif shake < .4:
       state = "牵扯"
     labels[i].text = "伤口   ·   " + state + ("   × 0.25" if slow else "")
-  return "1–3  抽牌阶段    G  生成    D  复抽    左键  晃动    F  受伤    X  消耗    S  慢放"
+  return "1–3  阶段    G  生成    D  复抽    T  触碰    左键  晃动    F  受伤    X  消耗    S  慢放"

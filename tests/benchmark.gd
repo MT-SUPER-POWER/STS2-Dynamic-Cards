@@ -37,6 +37,10 @@ func run() -> void:
   DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
   Engine.max_fps = 0
   await process_frame
+  if not await check_wound_render():
+    push_error("Wound must preserve the card on the first split frame and after detach.")
+    quit(1)
+    return
   for count in [1, 2, 5, 10]:
     for kind in ["vanilla"] + CARDS + EVENTS:
       await measure(kind, count)
@@ -53,6 +57,43 @@ func run() -> void:
   file.close()
   print("BENCHMARK PASS ", results.size(), " cases on ", summary.gpu, " ", summary.resolution)
   quit()
+
+# Read back just three frames before timing starts. The render target
+# must be ready on its first visible frame. Loading the script headlessly
+# cannot catch an otherwise invisible card with a floating cut.
+func check_wound_render() -> bool:
+  var marker := ColorRect.new()
+  marker.color = Color(.0,.8,.0)
+  marker.size = Vector2(480,600)
+  marker.position = Vector2(720,240)
+  stage.add_child(marker)
+  var card := stage.make_card(stage,"wound")
+  card.position = Vector2(960,540)
+  var pixels := root.get_final_transform() * card.get_global_transform_with_canvas()
+  var sample := Vector2i(pixels * Vector2(0,146))
+  await RenderingServer.frame_post_draw
+  var native := root.get_texture().get_image().get_pixelv(sample)
+  var f = scene.instantiate()
+  card.get_node("%OverlayContainer").add_child(f)
+  f.bind_card("wound", card.get_node("%Portrait"), Callable())
+  f.set_process(false)
+  f.wound_restored(3)
+  f._process(STEP)
+  await RenderingServer.frame_post_draw
+  var open := root.get_texture().get_image()
+  var body := open.get_pixelv(sample)
+  var gap := false
+  for y in range(-60,-14):
+    var pixel := open.get_pixelv(Vector2i(pixels * Vector2(105,y)))
+    if pixel.g > pixel.r + .35:
+      gap = true
+      break
+  f.detach()
+  await RenderingServer.frame_post_draw
+  var restored := root.get_texture().get_image().get_pixelv(sample)
+  card.free()
+  marker.free()
+  return gap and native.g < native.r + .2 and absf(body.g - native.g) < .08 and absf(restored.g - native.g) < .08
 
 func spawn(kind: String, slot: int) -> void:
   var id := kind

@@ -104,6 +104,8 @@ func detach() -> void:
     effect.detach()
   if effect is Wither:
     effect.returned()
+  if effect is Wound:
+    effect.suspend()
   if is_instance_valid(surface):
     surface.hide()
     surface.queue_free()
@@ -310,16 +312,18 @@ func _is_on_screen() -> bool:
 
 func _process(delta: float) -> void:
   if not is_visible_in_tree() or not effect:
+    if last_on_screen and effect is Wound:
+      effect.suspend()
     last_on_screen = false
     return
   clock += delta
   age += delta
-  if not _is_effectively_visible():
+  if not _is_effectively_visible() or not _is_on_screen():
+    if last_on_screen and effect is Wound:
+      effect.suspend()
     last_on_screen = false
     return
-  last_on_screen = _is_on_screen()
-  if not last_on_screen:
-    return
+  last_on_screen = true
   if effect is Wither:
     _present_wither(delta)
     return

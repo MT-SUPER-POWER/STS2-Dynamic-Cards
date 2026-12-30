@@ -62,7 +62,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
-| `pnpm preview wound` | [wound.tscn](preview/wound.tscn) | 1、2、3 直达抽牌阶段，G 模拟塞牌预览，D 再抽一次。鼠标划过刀口，左键或 J 晃牌，右键或 F 模拟受伤，X 消耗，S 四分之一慢放。加 `--compare` 查看三档同屏。 |
+| `pnpm preview wound` | [wound.tscn](preview/wound.tscn) | 1、2、3 直达抽牌阶段，G 模拟塞牌预览，D 再抽一次。鼠标划过刀口或按 T 模拟触碰，左键或 J 晃牌，右键或 F 模拟受伤，X 消耗，S 四分之一慢放。加 `--compare` 查看三档同屏。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |
 | `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 数字 1～4 直达对应沙坑计数，也可按 ↑ ↓ 调整。上拖后左右晃动，观察洞口和触肢。松手打出或按 D 演示挣脱，轻拉、右键或 Esc 撤回。Tab 放大原画，S 切换四分之一速度，空格暂停或继续。 |
@@ -78,7 +78,8 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 | `pnpm preview soot` | [soot.tscn](preview/soot.tscn) | D 重播抽牌。鼠标移入、移出或按 →、← 模拟展开与收回。H 切换手牌大小。右键或回车模拟消耗，S 切换四分之一速度。 |
 
-- 伤口默认单卡静置。按 G 后第一次按 D 仍是初次抽到，之后每次复抽加深一档，第三次封顶。运行 `pnpm preview wound --compare` 或在场景根节点勾选 Compare，再按 F6。三张牌固定展示不同阶段，数字键重播对应卡牌，F 同时触发三张牌的抽痛，X 同时结疤。游戏中只统计本场战斗里每张牌的实际抽牌次数，普通弃牌、回手和浏览牌堆不会增加次数。
+- 伤口默认单卡静置。按 G 后第一次按 D 仍是初次抽到，之后每次复抽加深一档，第三次封顶。运行 `pnpm preview wound --compare` 或在场景根节点勾选 Compare，再按 F6。三张牌固定展示不同阶段，数字键重播对应卡牌。T 分别触碰左、中、右三处，F 让手里的伤口同时抽痛，X 看血珠回缩、断面合拢。
+- 卡图和卡框都开启时，第二档的牌名随上半张牌错位，第三档能透过刀口看到后面，说明文字保持原位。只开卡框时保留两端缺口、裂纹和垂落的血珠，单开卡图时只在画内表现。`pnpm benchmark` 在计时前检查切开首帧和卸载后的牌身。
 - 运行 `pnpm preview normality --hand`，或在 [normality.tscn](preview/normality.tscn) 勾选 Hand 后按 F6。第三次出牌时，锁链从凡庸甩向黏液和狂乱逃离，再传到最外侧的灼伤和晕眩。按 D 或 X 分别演示锁链脱落和破碎，预览会自动补回凡庸。[联动动图](workshop/asset/Normality-hand.gif)
 - 游戏和独立预览默认使用 B 版。链节沿弧线滑动、间歇抽紧，落锁时停止滑动，链尾继续轻摆。运行 `pnpm preview normality --compare` 可与自然摆动的 A 版并排对比，加 `--hand` 看整手传锁。用 `--chain=a`、`--chain=b` 或 F6 的 Taut 开关单独预览。切换预览不会改变游戏设置。
 - 第一次出牌时检查右下角链环。链头、链身和末端应先后摆动，链环不应被拉成长条。按 3 重播传锁，卡框应在锁链到达时依次泛起朱紫色。等锁扣合上，观察各张牌的链尾是否仍有轻微余摆。检查灼伤的长说明，文字应盖在链条上，链条仍与立绘上的斜链连在一起。
