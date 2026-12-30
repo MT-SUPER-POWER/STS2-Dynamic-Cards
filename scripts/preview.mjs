@@ -6,6 +6,7 @@
  * pnpm preview beckon --clean           直接预览一张牌，隐藏操作提示
  * pnpm preview bad_luck --combat        五张手牌，轮播普通弃牌、快速弃牌、消耗碎落
  * pnpm preview bad_luck --exhaust       从手牌消耗开始演示
+ * pnpm preview debris --hand            模拟十张碎屑入手，可逐张提起、晃动、放回或打出
  * pnpm preview beckon --compare         并排打开 A2 游魂和 B4 火苗（也支持 --soul=a2 / --soul=b4）
  * pnpm preview wither --wither=38       从指定强化层数启动（不能与 --compare 同时使用）
  * pnpm preview regret --compare         同屏对比，亦支持 frantic_escape 和 wither
@@ -35,6 +36,7 @@ const titles = {
   beckon: '呼唤',
   burn: '灼伤',
   dazed: '晕眩',
+  debris: '碎屑',
   frantic_escape: '狂乱逃离',
   normality: '凡庸',
   regret: '悔恨',
@@ -119,6 +121,7 @@ export function previewArgs([name, ...args]) {
   }
   for (const arg of args) {
     if (card === 'bad_luck' && ['--combat', '--exhaust'].includes(arg)) continue;
+    if (card === 'debris' && arg === '--hand') continue;
     if (['regret', 'frantic_escape', 'wither'].includes(card) && arg === '--compare') continue;
     if (card === 'beckon' && ['--compare', '--soul=a2', '--soul=b4'].includes(arg)) continue;
     if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg))
@@ -163,7 +166,7 @@ async function preview(args) {
     console.log('pnpm preview    ↑↓ 移动，回车单开，空格勾选多张后回车启动，Esc 取消');
     console.log('Cards:', cards.join(', '));
     console.log(
-      'Examples: pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
+      'Examples: pnpm preview debris --hand | pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
     );
     return;
   }

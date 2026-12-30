@@ -102,4 +102,6 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
+**[Standalone Debris preview](preview/debris.tscn)**　Run `pnpm preview debris`. Dust drifts along the original frame. Brush the debris with the cursor or drag up to play the card and watch the screw burn away last. Press **V** to compare the original and **H** to preview a hand of ten cards. [Controls](CONTRIBUTING.md#碎屑独立预览)
+
 **Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn). The in-game mod still supports 12 cards.

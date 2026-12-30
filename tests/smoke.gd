@@ -4,6 +4,7 @@ const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 const HandLock := preload("res://Sts2DynamicCardsCode/normality/hand_lock.gd")
 const Soot := preload("res://Sts2DynamicCardsCode/soot/soot_frame.gd")
 const EscapePreview := preload("res://previewCode/scenes/frantic_escape.gd")
+const DebrisPreview := preload("res://previewCode/scenes/debris.gd")
 const ToxicPreview := preload("res://previewCode/scenes/toxic.gd")
 const SlimedPreview := preload("res://previewCode/scenes/slimed.gd")
 const VoidPreview := preload("res://previewCode/scenes/void.gd")
@@ -30,8 +31,8 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  # Bad Luck is a standalone scene only. CARDS remains the export contract.
-  for id in CARDS + ["bad_luck"]:
+  # These two cards are preview-only. CARDS remains the export contract.
+  for id in CARDS + ["bad_luck", "debris"]:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -2326,15 +2327,108 @@ func check_bad_luck(preview) -> void:
   preview._input(key_event(KEY_ENTER))
   preview._process(.62)
 
+func check_debris(p: DebrisPreview) -> void:
+  var fx := p.frame
+  var motion := fx.motion
+  var head := motion.SCREW
+  var portrait: TextureRect = p.card.get_node("%Portrait")
+  var original := portrait.texture
+  assert(p.card.get_node("%EnergyLabel").text == "1")
+  assert(p.card.get_node("%DescriptionLabel").get_parsed_text().contains(p.keywords["EXHAUST.title"]))
+  assert(fx.art.visible and fx.edge.visible and motion.heat > .8)
+  p._process(1.6)
+  assert(motion.heat < .5)
+  assert(Vector2(motion.homes[head].x,motion.homes[head].y)==Vector2(-76.75,-48.))
+  assert(fx.sky.material.get_shader_parameter("painting")==fx.art.material.get_shader_parameter("painting"))
+  for i in motion.bodies.size():
+    var rest := motion.homes[i]
+    var live := motion.bodies[i]
+    assert(Vector2(rest.x-live.x,rest.y-live.y).length()<8.)
+  var pose := motion.bodies[head]
+  var bolt := p.card.get_transform() * Vector2(pose.x,pose.y)
+  p.pointer = bolt - Vector2(26,4)
+  p.previous = p.pointer
+  drag(p,bolt+Vector2(32,4),.025)
+  assert(motion.shifts[head].x > .2 and absf(motion.rates[head].z) > .1)
+  var home := p.card.position
+  click(p,home,true)
+  drag(p,home+Vector2(90,-52),.04)
+  drag(p,home+Vector2(-86,-52),.04)
+  assert(motion.holding and motion.lift > .25 and motion.shake_at > 0.)
+  click(p,home-Vector2(86,52),false)
+  assert(not motion.holding and motion.rebound>0. and fx.flight<0.)
+  p._process(.16)
+  assert(motion.rebound==0. and motion.shock>0. and not fx.capture)
+  # A teleport must not fling the held screw across the portrait.
+  motion.step(.016,Transform2D(.1,Vector2(4500,10)),true,true,Vector2.ZERO)
+  assert(motion.velocity.is_zero_approx())
+  p._unhandled_key_input(key_event(KEY_A))
+  assert(not fx.art.visible and not fx.sky.visible and fx.edge.visible)
+  assert(portrait.texture==original and portrait.get_child_count()==0)
+  p._unhandled_key_input(key_event(KEY_A))
+  p._unhandled_key_input(key_event(KEY_F))
+  assert(fx.art.visible and not fx.edge.visible)
+  p._unhandled_key_input(key_event(KEY_V))
+  assert(not fx.art.visible and not fx.edge.visible and not fx.sparks.visible)
+  p._unhandled_key_input(key_event(KEY_R))
+  p._process(.64)
+  click(p,p.card.position,true)
+  drag(p,home-Vector2(10,152),.08)
+  click(p,home,true,MOUSE_BUTTON_RIGHT)
+  click(p,home-Vector2(10,152),false)
+  assert(not p.selected and fx.flight < 0.)
+  p._unhandled_key_input(key_event(KEY_H))
+  p.pointer = Vector2.ZERO
+  p._process(.13)
+  assert(p.slots.size()==10 and p.slots[1].view.visible and not p.slots[2].view.visible)
+  for i in 76:
+    p._process(1./60.)
+  var target := p.slots[5]
+  assert(p.slots.back().view.visible and target.art.mesh==fx.art.mesh)
+  assert(target.motion.bodies[head]!=motion.bodies[head] and target.art.material!=fx.art.material)
+  var center := target.view.position
+  drag(p,center,.06)
+  assert(p.hover==target and target.view.scale.x>1.)
+  click(p,center,true)
+  drag(p,center+Vector2(56,-169),.08)
+  click(p,center+Vector2(56,-169),false)
+  p._process(.18)
+  assert(target.capture and target.heading.x>0. and p.slots.size()==9 and fx.flight<0.)
+  assert(target.art.material.get_shader_parameter("flight") > .17)
+  p._process(.54)
+  assert(not target.burning.visible and target.art.visible)
+  p._process(.65)
+  assert(not target.capture and not target.view.visible and not p.selected and p.slots.size()==9)
+  p._unhandled_key_input(key_event(KEY_D))
+  assert(p.slots.size()==10 and target.flight<0. and not target.motion.holding)
+  p._unhandled_key_input(key_event(KEY_H))
+  assert(p.slots.size()==1 and p.copies.size()==1 and p.card.visible)
+  p._unhandled_key_input(key_event(KEY_ENTER))
+  p._process(.36)
+  assert(p.selected==fx and motion.holding)
+  p._release_mouse()
+  assert(p.selected==fx and motion.holding)
+  p._process(.49)
+  assert(fx.capture)
+  p._unhandled_key_input(key_event(KEY_R))
+  assert(not fx.capture and not p.selected and fx.flight<0.)
+  p._process(.55)
+  click(p,p.card.position,true)
+  p._release_mouse()
+  assert(not p.selected and not motion.holding)
+
 func check_preview(preview, id: String) -> void:
   assert(preview.get_script().resource_path == "res://previewCode/scenes/%s.gd" % id)
   assert(preview.get_window().title.contains("(%s)" % id))
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
-  assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic", "frantic_escape"]))
+  assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic", "frantic_escape", "debris"]))
   var rarity := "curse" if id in ["normality", "ascenders_bane", "regret", "bad_luck"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
+    "debris":
+      check_debris(preview)
+      return
     "bad_luck":
       check_bad_luck(preview)
     "soot":

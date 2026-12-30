@@ -62,6 +62,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
+| `pnpm preview debris` | [debris.tscn](preview/debris.tscn) | 鼠标拨动，左键提起晃动，上拖后松手打出。按回车重播打出，S 慢放，空格看完整演示。H 切换[十张手牌](#碎屑独立预览)，也可加 `--hand` 直接进入。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |
 | `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 数字 1～4 直达对应沙坑计数，也可按 ↑ ↓ 调整。上拖后左右晃动，观察洞口和触肢。松手打出或按 D 演示挣脱，轻拉、右键或 Esc 撤回。Tab 放大原画，S 切换四分之一速度，空格暂停或继续。 |
@@ -93,6 +94,16 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 在完整卡面按 Shift + 回车观察指甲的落点。未强化只抓出短痕，+1 第一次压出凹坑，第二次抽紧时出现细裂，+2 及以上沿指印崩裂并飞出碎片。松手后痕迹留在原处，再随卡边回弹消退。
 - 所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在独立预览里用拖动高度模拟出牌。战斗中，黏丝拉到 180 个卡牌局部坐标单位时开始断开，出牌结果仍由游戏决定。虚空预览可手动重播，游戏里每张虚空在抽到时独立触发。直接加入手牌时保持待机。
+
+### 碎屑独立预览
+
+`pnpm preview debris` 和 Godot F6 运行同一个[单卡场景](preview/debris.tscn)。默认手动操作。鼠标划过卡图，观察螺丝和碎岩的回转。按住左键左右晃动，轻拉松手或按右键、Esc 放回。向上拖到提示「松开打出」时松手，模拟花 1 点能量打出。小碎片先烧尽，岩块与管件跟着解体，最后大螺丝烧红消散。
+
+- **回车** 演示一次提牌和打出，**空格** 循环演示晃动、撤回和打出，**S** 切换慢放。
+- **H** 切换十张手牌。也可用 `pnpm preview debris --hand` 或勾选根节点的 Hand。十张碎屑依次入手。移动鼠标看邻牌避让，打出一张看剩余手牌收拢。**D** 重新发牌。
+- **A / F** 分别切换卡图和卡框，**V** 对照原版，**R** 恢复当前模式的默认动效。加 `--clean` 隐藏提示。
+
+预览只读取本机卡图和界面素材。入手、出牌和费用均为模拟。碎屑未接入游戏，也不随 Mod 导出。
 
 ### 霉运回合末模拟
 
