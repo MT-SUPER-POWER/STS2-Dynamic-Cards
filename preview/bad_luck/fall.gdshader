@@ -16,7 +16,8 @@ vec3 rotate(vec3 p, vec3 axis, float angle) {
 }
 
 void vertex() {
-  kind = UV.x;
+  kind = floor(UV.x);
+  float last_seam = fract(UV.x);
   key = UV.y;
   flat_position = VERTEX.xy;
   vec2 centre = UV2;
@@ -25,9 +26,11 @@ void vertex() {
   float a = fract(key*18.23), b = fract(key*41.32), c = fract(key*27.57);
   // The entire print is a plane until a cut releases. No animated bending
   // or scaling of local vertices: each piece has one free-flight transform.
-  float release = .089+.087*b-.00019*centre.y;
-  if (dust) release = .084+.062*a;
-  if (eye) release = .404;
+  // The seam through the reflection gives way before the inscription.
+  float down = clamp((centre.y+109.)/290.,.0,1.);
+  float release = max(.092+.107*down,last_seam+.038)+.044*b;
+  if (dust) release = last_seam+.041+.058*a;
+  if (eye) release = max(release,.44);
   flight = max(age-release, .0);
   float t = flight;
   vec3 axis = normalize(vec3(a-.49,b-.41,.37*(c-.5)));
@@ -37,7 +40,9 @@ void vertex() {
     rate = -5.4;
   }
   if (dust) rate *= 3.7;
-  float turn = rate*t/(1.+.36*t);
+  // The last contact resists the first few degrees of rotation.
+  float free_time = t-.037*(1.-exp(-t/.037));
+  float turn = rate*free_time/(1.+.36*free_time);
   vec3 pos = vec3(centre,0.)+rotate(VERTEX-vec3(centre,0.),axis,turn);
   direction = rotate(NORMAL,axis,turn);
   // A short sideways slip as the support goes, followed by gravity.
@@ -52,9 +57,9 @@ void vertex() {
   if (dust) velocity = vec3((b-.5)*697.,(c-.5)*369.,372.*a);
   if (eye) {
     velocity = vec3(-56.,-15.,165.);
-    pos.y += 4.*smoothstep(.16,.404,age);
+    pos.y += 4.*smoothstep(.19,.44,age);
   }
-  pos += velocity*t;
+  pos += velocity*free_time;
   pos.y += fall;
   if (dust && flight<=.0) pos.z = -1100.;
   VERTEX = pos*vec3(1.,-1.,1.);

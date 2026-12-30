@@ -14,14 +14,18 @@ var pivots := PackedVector2Array()
 var indices := PackedInt32Array()
 var pivot := Vector2.ZERO
 var seed := .0
+var ready_at := .0
 
 func build(network: Faults) -> ArrayMesh:
   for i in network.pieces.size():
     var shape := network.pieces[i]
     var carries_eye := Geometry2D.is_point_in_polygon(Faults.EYE, shape)
     seed = 1. if carries_eye else fmod((i+1)*.61803399, .992)
+    ready_at = .0
+    for corner in shape:
+      ready_at = maxf(ready_at, network.arrival.get(corner,.0))
     _solid(shape)
-  _flecks(network.cuts)
+  _flecks(network)
   var data := []
   data.resize(Mesh.ARRAY_MAX)
   data[Mesh.ARRAY_VERTEX] = positions
@@ -37,7 +41,9 @@ func build(network: Faults) -> ArrayMesh:
 func _vertex(point: Vector2, z: float, kind: int, n := Vector3.BACK) -> void:
   positions.append(Vector3(point.x, point.y, z))
   normals.append(n)
-  facets.append(Vector2(kind, seed))
+  # UV.x packs the material index and the last seam arrival in seconds.
+  assert(ready_at < 1.)
+  facets.append(Vector2(kind + ready_at, seed))
   pivots.append(pivot)
 
 func _solid(shape: PackedVector2Array) -> void:
@@ -69,12 +75,14 @@ func _solid(shape: PackedVector2Array) -> void:
     _vertex(a, -THICKNESS, SIDE, normal)
     indices.append_array(PackedInt32Array([j,j+1,j+2, j+2,j+3,j]))
 
-func _flecks(lines: Array[PackedVector2Array]) -> void:
+func _flecks(network: Faults) -> void:
   # Slivers detach from the cuts, not from an emitter at the contact point.
+  var lines := network.cuts
   for i in 106:
     var path := lines[(i*23)%lines.size()]
     seed = fmod((i+1)*.75487766, .99)
     var k := 1 + floori(seed*(path.size()-1))
+    ready_at = maxf(network.arrival[path[k-1]],network.arrival[path[k]])
     var tangent := (path[k]-path[k-1]).normalized()
     pivot = path[k-1].lerp(path[k], .42)
     var reach := 1.1+6.4*pow(fmod(seed*8.4,1.),3.)

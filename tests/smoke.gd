@@ -2008,16 +2008,37 @@ func check_bad_luck(preview) -> void:
   assert(frame.front.texture == frame.sheet.get_texture())
   assert(frame.glass.get_shader_parameter("face") == frame.front.texture)
   assert(frame.stage.find_children("*", "MeshInstance3D", true, false).size() == 1)
+  # Per-pixel timing starts at the nail. Check the actual data, including
+  # two forks sharing an endpoint, without relying on a GPU in the smoke run.
+  var cracks = frame.PortraitCracks.new()
+  var paths: Texture2D = cracks.build()
+  assert(paths.get_size() == frame.surface.get_shader_parameter("paths").get_size())
+  var tip: Color = cracks.field.get_pixel(520,230)
+  var left: Color = cracks.field.get_pixel(280,295)
+  var edge: Color = cracks.field.get_pixel(0,385)
+  var chin: Color = cracks.field.get_pixel(520,542)
+  assert(tip.a == 1. and is_zero_approx(tip.r))
+  assert(left.r > .0 and left.r < edge.r and edge.r < chin.r)
+  assert(chin.r < 1. and cracks.field.get_pixel(25,25).a == .0)
 
   # Splits must tile the entire sheet. The eye belongs to just one shard.
   var area := .0
   var eye_pieces := 0
+  assert(frame.faults.pieces.size() == frame.faults.cuts.size() + 1)
+  assert(frame.faults.cuts[0].has(frame.faults.LEFT_EXIT))
+  assert(frame.faults.cuts[0].has(frame.faults.RIGHT_EXIT))
+  assert(frame.faults.arrival[Vector2(19,117)] > frame.faults.arrival[frame.faults.CHIN])
+  for line: PackedVector2Array in frame.faults.cuts:
+    for i in range(1,line.size()):
+      var travel: float = line[i-1].distance_to(line[i])*frame.faults.TRAVEL
+      assert(absf(frame.faults.arrival[line[i]]-frame.faults.arrival[line[i-1]]) <= travel+.00001)
   for shape: PackedVector2Array in frame.faults.pieces:
     assert(Geometry2D.triangulate_polygon(shape).size() == (shape.size()-2)*3)
     var twice := .0
     for i in shape.size():
       twice += shape[i-1].cross(shape[i])
-    area += absf(twice)*.5
+    assert(twice > .0)
+    area += twice*.5
     if Geometry2D.is_point_in_polygon(frame.faults.EYE, shape):
       eye_pieces += 1
   assert(eye_pieces == 1 and absf(area-frame.SHEET.x*frame.SHEET.y) < .1)
@@ -2035,7 +2056,19 @@ func check_bad_luck(preview) -> void:
   var motion: Vector4 = frame.surface.get_shader_parameter("motion")
   assert(is_equal_approx(motion.y,1.) and is_zero_approx(motion.z))
   assert(frame.front.visible and preview.card.get_transform() == rest)
-  preview._process(.17)
+  # Release over many frames. The nail must still be in motion at 150 ms.
+  preview._process(.15)
+  motion = frame.surface.get_shader_parameter("motion")
+  assert(motion.y > .15 and motion.y < .55 and is_equal_approx(motion.z,.15))
+  assert(frame.faults.age < .0 and frame.surface.get_shader_parameter("sheet_age") < .0)
+  assert(frame.front.visible and not frame.falling.visible and preview.card.get_transform() == rest)
+  assert(preview.caption.text.contains("倒影"))
+  preview._process(.08)
+  assert(frame.surface.get_shader_parameter("motion").y < motion.y and frame.faults.age < .0)
+  preview._process(.14)
+  assert(frame.faults.age > .0 and frame.front.visible)
+  assert(is_equal_approx(frame.faults.age,frame.glass.get_shader_parameter("age")))
+  preview._process(.12)
   assert(frame.falling.visible and not frame.front.visible and preview.caption.text.contains("13"))
   assert(not preview.loupes.visible)
   preview._input(key_event(KEY_LEFT))
@@ -2047,10 +2080,13 @@ func check_bad_luck(preview) -> void:
   preview._input(slow)
   preview._process(1.)
   assert(is_equal_approx(preview.elapsed,.25) and not preview.stepping)
-  preview._process(5.)
+  preview._process(.6)
+  assert(frame.faults.age < .0 and frame.front.visible)
+  preview._process(5.9)
   assert(preview.elapsed < .0 and frame.front.visible and not frame.falling.visible)
+  assert(frame.surface.get_shader_parameter("motion").z < .0)
   preview._input(key_event(KEY_ENTER))
-  preview._process(.43)
+  preview._process(.62)
 
 func check_preview(preview, id: String) -> void:
   assert(preview.get_script().resource_path == "res://previewCode/scenes/%s.gd" % id)

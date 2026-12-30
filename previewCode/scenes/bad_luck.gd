@@ -3,7 +3,11 @@ extends "res://previewCode/shared/single_card.gd"
 const Mirror := preload("res://previewCode/bad_luck/silver_mirror.gd")
 const Loupe := preload("res://preview/bad_luck/loupe.gdshader")
 const TURN := 4.35
-const END := 1.47
+const END := Mirror.SPREAD + 1.22
+const HOVER := "悬停   ·   指尖靠近"
+const REACH := "回合结束"
+const FRACTURE := "镜中倒影碎裂"
+const FALL := "整张碎开   ·   失去 13 点生命"
 var frame := Mirror.new()
 var timer := .0
 var elapsed := -1.
@@ -24,7 +28,15 @@ func _ready() -> void:
   frame.bind(card)
   _setup_loupes()
   caption.visible = hint.visible
+  # Rasterizing new label glyphs during the first click stalls the frame
+  # right as the description changes. Shape all variants before playback.
+  _prime_label(caption, HOVER+REACH+FRACTURE+FALL+"霉运原版¼ 倍速 0123456789 ms")
+  _prime_label(hint, "切换手动自动演示原版动效")
   reset_demo()
+
+func _prime_label(label: Label, text: String) -> void:
+  var font := label.get_theme_font("font")
+  font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size"))
 
 func _setup_loupes() -> void:
   loupes = Node2D.new()
@@ -45,6 +57,7 @@ func _setup_loupes() -> void:
     label.size.x = 450.
     label.position = Vector2(587.*side-225.,225.)
     label.text = "发丝倒影" if side < 0 else "指尖倒影"
+    _prime_label(label, label.text)
     label.reparent(loupes, false)
 
 func reset_demo() -> void:
@@ -134,9 +147,14 @@ func update_card(delta: float) -> String:
     loupes.modulate.a = entry*(1.-smoothstep(.19,Mirror.CONTACT+.045,elapsed))
   caption.text = "霉运" if effects else "原版"
   if effects and focus > .0:
-    caption.text = "悬停   ·   指尖靠近"
+    caption.text = HOVER
   if elapsed >= .0:
-    caption.text = "回合结束" if elapsed < Mirror.CONTACT else "失去 13 点生命"
+    if elapsed < Mirror.CONTACT:
+      caption.text = REACH
+    elif elapsed < Mirror.SPREAD:
+      caption.text = FRACTURE
+    else:
+      caption.text = FALL
     if stepping:
       caption.text += "   ·   %d ms" % roundi(elapsed*1000.)
     elif slow:

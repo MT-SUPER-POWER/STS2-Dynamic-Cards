@@ -2,6 +2,7 @@ extends Node2D
 
 const Guides := preload("res://previewCode/bad_luck/print_guides.gd")
 const Silvering := preload("res://previewCode/bad_luck/silvering.gd")
+const PortraitCracks := preload("res://previewCode/bad_luck/portrait_cracks.gd")
 const CleanPrint := preload("res://preview/bad_luck/reflection.gdshader")
 const Silver := preload("res://preview/bad_luck/silver.gdshader")
 const Ribbon := preload("res://preview/bad_luck/ribbon.gdshader")
@@ -10,6 +11,7 @@ const GlassMesh := preload("res://previewCode/bad_luck/glass_mesh.gd")
 const Falling := preload("res://preview/bad_luck/fall.gdshader")
 const Fringe := preload("res://preview/bad_luck/fringe.gdshader")
 const CONTACT := .25
+const SPREAD := CONTACT + PortraitCracks.DURATION
 const SHEET := Vector2i(336, 428)
 const SCALE := 3
 var sheet: SubViewport
@@ -68,6 +70,8 @@ func bind(card: Control) -> void:
   surface.set_shader_parameter("painting", art)
   surface.set_shader_parameter("guides", mask.get_texture())
   surface.set_shader_parameter("portrait", background.get_texture())
+  surface.set_shader_parameter("paths", PortraitCracks.new().build())
+  surface.set_shader_parameter("duration", PortraitCracks.DURATION)
   surface.set_shader_parameter("room", room)
   _rect(print_face, Vector2(300, 422), surface).position = Vector2(-150, -211)
   # Render the existing inscription onto the same surface as the reflection.
@@ -93,12 +97,13 @@ func bind(card: Control) -> void:
   _build_stage(room)
 
 func _build_stage(room: Texture2D) -> void:
-  # A 2:1 projection on the plane of the card. Only render the 3D
-  # viewport during the break; the same print is shown directly at rest.
+  # Allocate the glass render target once during entry, then let Godot
+  # suspend it until the physical pieces need to move.
   stage.size = Vector2i(1400, 1440)
   stage.transparent_bg = true
   stage.own_world_3d = true
   stage.msaa_3d = Viewport.MSAA_2X
+  stage.render_target_update_mode = SubViewport.UPDATE_ONCE
   add_child(stage)
   var lens := Camera3D.new()
   lens.position.z = 770.
@@ -118,6 +123,7 @@ func _build_stage(room: Texture2D) -> void:
   fade.shader = Fringe
   falling.material = fade
   falling.scale = Vector2(.5, .5)
+  falling.hide()
   add_child(falling)
 
 func present(time: float, focus: float, look: Vector2, elapsed: float, active: bool) -> void:
@@ -125,16 +131,27 @@ func present(time: float, focus: float, look: Vector2, elapsed: float, active: b
   for item in original:
     item.visible = not active
   sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
-  var age := elapsed - CONTACT
-  var reach := lerpf(.7*focus, 1., smoothstep(-CONTACT, 0., age))
-  surface.set_shader_parameter("motion", Vector4(time, reach, age, focus))
+  var touch_age := elapsed - CONTACT
+  var age := elapsed - SPREAD
+  # Zero velocity at the tap. The wrist eases back with a small, damped
+  # overshoot instead of snapping to a fixed pose at the end of a tween.
+  var reach := lerpf(.7*focus, 1., smoothstep(-CONTACT, .0, touch_age))
+  var retreat := maxf(.0, touch_age-.016)
+  reach *= exp(-12.*retreat)*(cos(9.*retreat)+4./3.*sin(9.*retreat))
+  surface.set_shader_parameter("motion", Vector4(time, reach, touch_age, focus))
+  surface.set_shader_parameter("sheet_age", age)
   surface.set_shader_parameter("look", look)
   ribbon.set_shader_parameter("look", look)
   faults.present(age, look)
   for part in inscriptions:
     part.modulate.a = 1.-smoothstep(.18,.42,age)
-  stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active and age >= -.05 else SubViewport.UPDATE_DISABLED
-  front.visible = age < .045
-  falling.visible = not front.visible
-  falling.self_modulate.a = 1.-smoothstep(.93,1.1,age)
+  if active and age >= -.05:
+    stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+  elif not active or stage.render_target_update_mode != SubViewport.UPDATE_ONCE:
+    stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+  # Both planes match until the first seam releases. Ease the 3D surface
+  # over the flat one while their silhouettes still coincide.
+  front.visible = age < .074
+  falling.visible = age >= .0
+  falling.self_modulate.a = smoothstep(.0,.074,age)*(1.-smoothstep(.93,1.1,age))
   glass.set_shader_parameter("age", age)
