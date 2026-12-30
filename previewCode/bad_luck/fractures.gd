@@ -26,7 +26,8 @@ func prepare() -> void:
   _cut([-55,-94, -61,-112, -74,-132, -105,-147, -120,-147, -140,-159, -168,-162])
   _cut([-74,-132, -65,-162, -61,-178, -78,-214])
   _cut([70,-107, 62,-122, 55,-139, 40,-158, 87,-177, 113,-214])
-  _cut([18,-111.5, 9,-127, 12,-144, 17,-162, 15,-177, 24,-214])
+  # Cross the title between 霉 and 运. The lower branch threads the 13.
+  _cut([18,-111.5, 9,-127, 12,-144, 17,-162, 5,-165, 1,-172, 0,-181, -4,-191, -19,-214])
   _cut([-65,-162, -84,-175, -119,-184, -141,-214])
   _cut([87,-177, 111,-175, 131,-180, 168,-201])
   _cut([139,-67, 122,-110, 126,-139, 111,-175])
@@ -62,10 +63,10 @@ func prepare() -> void:
   _cut([-96,51, -125,32, -168,48])
 
   _cut([-108,73, -105,114, -81,153, -88,184, -115,214])
-  _cut([19,117, -14,148, -26,181, -63,214])
+  _cut([19,117, 2,131, -10,143, -10,152, -10,161, -10,168, -26,181, -63,214])
   _cut([88,86, 75,145, 64,161, 69,187, 50,214])
   _cut([75,145, 101,159, 128,162, 168,188])
-  _cut([-81,153, -53,151, -28,156, -14,148])
+  _cut([-81,153, -53,151, -28,156, -10,143])
   _cut([-26,181, 7,198, 15,214])
   corner_cut = cuts.size()
   _cut([-105,114, -128,137, -140,166, -168,181])
@@ -178,7 +179,8 @@ func _draw() -> void:
         a = b.lerp(a,ratio)
       else:
         b = a.lerp(b,ratio)
-      _stroke(_rim(a),_rim(b),i,.70+.24*sin(k*3.8+i*1.41),local)
+      var near_exit := .0 if old else 1.-smoothstep(.0,.073,age-local)
+      _stroke(_rim(a),_rim(b),i,.70+.24*sin(k*3.8+i*1.41),local,near_exit)
   _spur(_points([-140,-159, -136,-166, -136,-172, -132,-180]),1)
   _spur(_points([132,-66, 137,-72, 146,-76]),2)
   _spur(_points([-140,166, -134,168, -119,166]),3)
@@ -187,7 +189,7 @@ func _spur(path: PackedVector2Array, id: int) -> void:
   for i in range(1,path.size()):
     _stroke(path[i-1],path[i],id,.72*(1.-.75*i/path.size()),1.)
 
-func _stroke(a: Vector2, b: Vector2, id: int, width: float, local: float) -> void:
+func _stroke(a: Vector2, b: Vector2, id: int, width: float, local: float, near_exit := .0) -> void:
   if a.is_equal_approx(b):
     return
   var normal := (b-a).normalized().orthogonal()
@@ -195,7 +197,9 @@ func _stroke(a: Vector2, b: Vector2, id: int, width: float, local: float) -> voi
   var flash := 1.-smoothstep(.008,.068,local)
   var brightness := .27+.68*reflected*reflected+.38*flash
   var open := smoothstep(.0,.025,local)
-  var lip := width*(.42+.58*open)
-  draw_line(a,b,Color(.009,.045,.067,.87*open),lip)
+  var lip := width*(.42+.58*open)*(1.+.87*near_exit)
+  var core := Color(.009,.045,.067).lerp(Color(.40,.018,.074),near_exit)
+  core.a = .9*open
+  draw_line(a,b,core,lip)
   var offset := normal*lip*.48
   draw_line(a+offset,b+offset,Color(.83,1.,1.,brightness),.28+.18*reflected)

@@ -2000,6 +2000,228 @@ func key_event(code: Key) -> InputEventKey:
   event.keycode = code
   return event
 
+func check_bad_luck_layers(preview) -> void:
+  var frame = preview.frame
+  assert(frame.hand.get_parent() == frame and frame.hand.get_index() > frame.falling.get_index())
+  assert(frame.chips.size() == 2 and frame.chips[0].mesh == frame.chips[1].mesh)
+  var mesh_data: Array = frame.chips[0].mesh.surface_get_arrays(0)
+  var marks: PackedVector2Array = mesh_data[Mesh.ARRAY_TEX_UV]
+  var chips := {}
+  var reflections := {}
+  var glints := {}
+  for point in marks:
+    if point.y == frame.LooseGlass.FACE:
+      chips[point.x] = true
+    elif point.y == frame.LooseGlass.REFLECTION:
+      reflections[point.x] = true
+    elif point.y == frame.LooseGlass.GLINT:
+      glints[point.x] = true
+  assert(chips.size() == 24 and reflections == chips)
+  assert(not glints.is_empty() and glints.size() < chips.size())
+  assert(frame.chips[0].get_index() < frame.front.get_index())
+  assert(frame.chips[1].get_index() > frame.hand.get_index())
+  for layer in frame.chips:
+    assert(layer.visible and layer.material.get_shader_parameter("surface") == frame.front.texture)
+  assert(frame.chips[0].material.get_shader_parameter("rear"))
+  assert(not frame.chips[1].material.get_shader_parameter("rear"))
+  var before: Vector4 = frame.surface.get_shader_parameter("motion")
+  preview._input(key_event(KEY_B))
+  preview._process(.0)
+  assert(not frame.chips[0].visible and not frame.chips[1].visible and frame.hand.visible)
+  preview._input(key_event(KEY_B))
+  preview._process(.0)
+  assert(frame.chips[0].visible and frame.chips[1].visible)
+  assert(frame.chips[1].material.get_shader_parameter("motion") == before)
+
+  # Only the explicit combat view adds neighbouring cards.
+  var fan := key_event(KEY_H)
+  fan.shift_pressed = true
+  preview._unhandled_key_input(fan)
+  preview._process(.0)
+  assert(preview.combat.neighbors.size() == 4 and preview.hand_size and not preview.automatic)
+  assert(preview.card.scale.x < 1.)
+  for view in preview.combat.neighbors:
+    assert(view.visible and view.scale == preview.card.scale)
+    assert(absf(view.position.x-preview.card.position.x) >= 170.)
+  preview._input(key_event(KEY_B))
+  preview._process(.0)
+  assert(not frame.chips[0].visible and preview.combat.neighbors.size() == 4)
+  preview._input(key_event(KEY_B))
+  check_turn_end_preview(preview)
+  preview._unhandled_key_input(fan)
+  preview._process(.0)
+  assert(preview.combat == null and not preview.hand_size and not frame.top_level)
+  assert(frame.transform == Transform2D.IDENTITY and preview.card.rotation == .0)
+  preview._unhandled_key_input(fan)
+  preview._unhandled_key_input(key_event(KEY_R))
+  preview._process(1.8)
+  assert(preview.combat == null and frame.show_chips and preview.automatic)
+  assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
+
+  # The title and the two digits must end up on different panes. Each
+  # coordinate is inside a glyph, never on the cut itself.
+  for pair in [[Vector2(-12,-176), Vector2(13,-176)], [Vector2(-14,157), Vector2(-5,157)]]:
+    var first := -1
+    var second := -1
+    for i in frame.faults.pieces.size():
+      if Geometry2D.is_point_in_polygon(pair[0],frame.faults.pieces[i]):
+        first = i
+      if Geometry2D.is_point_in_polygon(pair[1],frame.faults.pieces[i]):
+        second = i
+    assert(first >= 0 and second >= 0 and first != second)
+
+func check_turn_end_preview(preview) -> void:
+  var sim = preview.combat
+  var fx = preview.frame
+  var centre := Vector2(preview.size)*.5-Vector2(0,100)
+  var pile := Vector2(preview.size)-Vector2(54,55)
+  assert(preview.card.position.y == preview.size.y-50.)
+  assert(preview.card.position.y > centre.y and sim.hp.text == "80 / 80" and sim.count.text == "0")
+  assert(not preview.card.find_child("MirrorBacking",true,false))
+  # In the manual hand the loose chips respond to both lift and return.
+  var mouse := InputEventMouseMotion.new()
+  mouse.position = preview.get_global_transform_with_canvas()*preview.card.position
+  preview._input(mouse)
+  preview._process(.05)
+  assert(fx.chips[1].material.get_shader_parameter("inertia").y > .0)
+  preview._process(.20)
+  assert(sim.turn.raised == 1. and fx.chips[1].material.get_shader_parameter("inertia").y < .0)
+  preview._input(mouse)
+  assert(sim.hover_to == 1.)
+  mouse.position = Vector2.ZERO
+  preview._input(mouse)
+  preview._process(.05)
+  assert(fx.chips[1].material.get_shader_parameter("inertia").y < .0)
+  preview._process(.24)
+  assert(sim.turn.raised == .0 and fx.chips[1].material.get_shader_parameter("inertia").y > .0)
+  preview._process(.65)
+  assert(fx.chips[1].material.get_shader_parameter("inertia") == Vector2.ZERO)
+  # A click on an unplayable curse cannot trigger its turn-end effect.
+  click(preview,preview.card.position,true)
+  preview._process(.08)
+  assert(preview.elapsed < .0 and sim.hp.text == "80 / 80")
+  click(preview,sim.button_rect().get_center(),true)
+  preview._process(.08)
+  assert(preview.elapsed > .0 and preview.card.position.y < preview.size.y-50.)
+  for fast in [false,true]:
+    preview._input(key_event(KEY_2 if fast else KEY_1))
+    preview._process(.05)
+    var lag: Vector2 = fx.chips[0].material.get_shader_parameter("inertia")
+    assert(lag.x > .0 and lag.y > lag.x)
+    assert(fx.chips[1].material.get_shader_parameter("inertia") == lag)
+    preview._process(.05)
+    assert(sim.turn.fast == fast)
+    assert(preview.card.position.is_equal_approx(centre) == fast)
+    assert(preview.card.position.y < preview.size.y-50. and not fx.falling.visible)
+    preview._process(.15)
+    assert(preview.card.position.is_equal_approx(centre) and fx.global_position.is_equal_approx(centre))
+    assert(is_zero_approx(fx.surface.get_shader_parameter("motion").z))
+    var over: Vector2 = fx.chips[1].material.get_shader_parameter("inertia")
+    assert(over.y < over.x and over.x < .0)
+    preview._process(.249)
+    assert(sim.turn.health() == 80 and not sim.damage.visible)
+    assert(fx.glass.get_shader_parameter("pile_path") == Vector4.ZERO)
+    assert(fx.glass.get_shader_parameter("age") < .04)
+    preview._process(.001)
+    assert(sim.turn.health() == 67 and sim.damage.visible and sim.hp.text == "67 / 80")
+    assert(fx.falling.visible and not fx.front.visible and fx.glass.get_shader_parameter("age") >= .15)
+    assert(fx.chips[1].material.get_shader_parameter("inertia") == Vector2.ZERO)
+    assert(fx.glass.get_shader_parameter("pile_path").z > .0)
+    assert(fx.glass.get_shader_parameter("split") == .0)
+    assert(preview.card.position.is_equal_approx(centre) and sim.turn.pile_count() == 0)
+    preview._input(key_event(KEY_LEFT))
+    preview._process(.5)
+    assert(sim.turn.health() == 80 and not sim.damage.visible)
+    assert(fx.glass.get_shader_parameter("pile_path") == Vector4.ZERO)
+    preview._input(key_event(KEY_RIGHT))
+    preview._process(.0)
+    assert(sim.turn.health() == 67)
+    preview._input(key_event(KEY_2 if fast else KEY_1))
+    preview._process(.5)
+    preview._process(.116)
+    assert((preview.card.position.x > centre.x) == fast)
+    preview._process(.104)
+    assert(preview.card.position.x > centre.x and fx.global_position.is_equal_approx(preview.card.position))
+    assert(fx.falling.visible and fx.scale.x > preview.card.scale.x)
+    var path: Vector4 = fx.glass.get_shader_parameter("pile_path")
+    assert(is_equal_approx(path.w,sim.turn.fraction(preview.elapsed)))
+    assert(fx.glass.get_shader_parameter("split") == 1.)
+    for chip in fx.chips:
+      assert(chip.visible and chip.material.get_shader_parameter("pile_path") == path)
+      assert(chip.material.get_shader_parameter("split") == 1.)
+    assert(is_equal_approx(sim.turn.discard_time(), .60 if fast else .70))
+    var end: float = sim.turn.arrival_time()
+    preview._process(end-preview.elapsed-.002)
+    assert(sim.count.text == "0" and not preview.card.position.is_equal_approx(pile))
+    assert(fx.visible and fx.falling.visible and fx.chips[0].visible and fx.chips[1].visible)
+    assert(fx.global_position.is_equal_approx(preview.card.position))
+    preview._process(.004)
+    assert(sim.count.text == "1" and preview.card.position.is_equal_approx(pile))
+    assert(not fx.visible and not fx.falling.visible)
+    assert(fx.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+    assert(fx.sheet.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+    preview._process(.4)
+    assert(not preview.card.visible and sim.turn.health() == 67 and sim.count.text == "1")
+    preview._input(key_event(KEY_D))
+    preview._process(.0)
+    assert(preview.card.visible and sim.hp.text == "80 / 80" and sim.count.text == "0")
+  # Turning off the art must leave every flight and HP event on the same clock.
+  preview._unhandled_key_input(key_event(KEY_V))
+  preview._input(key_event(KEY_2))
+  preview._process(.64)
+  assert(not fx.visible and sim.turn.health() == 67 and preview.card.position.x > centre.x)
+  preview._unhandled_key_input(key_event(KEY_V))
+  preview._process(.0)
+  assert(fx.visible and fx.global_position.is_equal_approx(preview.card.position))
+  # Fast is followed by hand exhaust. No damage or discard event occurs,
+  # even when scrubbing through the former HP and pile boundaries.
+  preview._unhandled_key_input(key_event(KEY_SPACE))
+  preview._process(1.55)
+  assert(preview.automatic and sim.turn.exhaust and sim.turn.health() == 80)
+  preview._process(1.71)
+  assert(fx.falling.visible and sim.turn.health() == 80 and sim.count.text == "0")
+  preview._process(1.65)
+  assert(preview.automatic and not sim.turn.fast and not sim.turn.exhaust)
+  preview._input(key_event(KEY_3))
+  preview._process(.2)
+  var raised: Vector2 = preview.card.position
+  assert(raised.y > centre.y and raised.y < preview.size.y-50.)
+  assert(sim.turn.exhaust and preview.caption.text.contains("消耗"))
+  assert(fx.front.visible and not fx.falling.visible)
+  preview._process(.199)
+  assert(fx.front.visible and fx.glass.get_shader_parameter("age") < .04)
+  for delta in [.001,.12,.24,.5,.3]:
+    preview._process(delta)
+    assert(preview.card.position == raised and fx.global_position.is_equal_approx(raised))
+    assert(sim.turn.health() == 80 and not sim.damage.visible and sim.hp.text == "80 / 80")
+    assert(not fx.front.visible and fx.glass.get_shader_parameter("age") >= .19)
+    assert(sim.count.text == "0" and sim.turn.pile_count() == 0)
+    assert(fx.glass.get_shader_parameter("pile_path") == Vector4.ZERO)
+    for chip in fx.chips:
+      assert(chip.material.get_shader_parameter("pile_path") == Vector4.ZERO)
+    assert(fx.visible == (preview.elapsed < sim.turn.end_time()))
+    assert(fx.falling.visible == fx.visible)
+  assert(not fx.visible and not preview.card.visible)
+  preview._input(key_event(KEY_1))
+  preview._process(.82)
+  assert(fx.visible and sim.turn.health() == 67 and fx.glass.get_shader_parameter("pile_path").w > .0)
+  # A new action can interrupt the flight without inheriting any of its motion.
+  preview._input(key_event(KEY_3))
+  preview._process(.52)
+  assert(fx.falling.visible and fx.glass.get_shader_parameter("pile_path") == Vector4.ZERO)
+  assert(sim.turn.health() == 80 and not sim.damage.visible and sim.count.text == "0")
+  preview._input(key_event(KEY_D))
+  preview._process(.0)
+  mouse.position = preview.get_global_transform_with_canvas()*preview.card.position
+  preview._input(mouse)
+  preview._process(.37)
+  var pose: Transform2D = fx.global_transform
+  preview._input(key_event(KEY_2))
+  preview._process(.0)
+  assert(fx.global_transform.is_equal_approx(pose))
+  preview._process(.1)
+  assert(fx.global_position.is_equal_approx(centre))
+
 func check_bad_luck(preview) -> void:
   var frame = preview.frame
   var rules: String = preview.card.get_node("%DescriptionLabel").get_parsed_text()
@@ -2044,6 +2266,7 @@ func check_bad_luck(preview) -> void:
   assert(eye_pieces == 1 and absf(area-frame.SHEET.x*frame.SHEET.y) < .1)
   preview._process(1.8)
   assert(preview.focus == 1.)
+  check_bad_luck_layers(preview)
   preview._input(key_event(KEY_TAB))
   preview._process(.01)
   assert(preview.loupes.visible and preview.loupes.get_child_count() == 4)
@@ -2055,6 +2278,7 @@ func check_bad_luck(preview) -> void:
   preview._process(.02)
   var motion: Vector4 = frame.surface.get_shader_parameter("motion")
   assert(is_equal_approx(motion.y,1.) and is_zero_approx(motion.z))
+  assert(frame.hand.visible and frame.fingers.get_shader_parameter("motion") == motion)
   assert(frame.front.visible and preview.card.get_transform() == rest)
   # Release over many frames. The nail must still be in motion at 150 ms.
   preview._process(.15)
@@ -2069,12 +2293,18 @@ func check_bad_luck(preview) -> void:
   assert(frame.faults.age > .0 and frame.front.visible)
   assert(is_equal_approx(frame.faults.age,frame.glass.get_shader_parameter("age")))
   preview._process(.12)
-  assert(frame.falling.visible and not frame.front.visible and preview.caption.text.contains("13"))
+  assert(frame.falling.visible and not frame.front.visible and preview.caption.text.contains("消耗"))
+  assert(frame.glass.get_shader_parameter("pile_path") == Vector4.ZERO)
+  assert(not frame.hand.visible and frame.chips[0].visible and frame.chips[1].visible)
   assert(not preview.loupes.visible)
+  var chip_pose: Vector4 = frame.chips[1].material.get_shader_parameter("motion")
   preview._input(key_event(KEY_LEFT))
   var frozen: float = preview.elapsed
   preview._process(.5)
   assert(preview.stepping and preview.elapsed == frozen)
+  preview._input(key_event(KEY_RIGHT))
+  preview._process(.0)
+  assert(chip_pose.is_equal_approx(frame.chips[1].material.get_shader_parameter("motion")))
   var slow := key_event(KEY_ENTER)
   slow.shift_pressed = true
   preview._input(slow)
@@ -2085,6 +2315,14 @@ func check_bad_luck(preview) -> void:
   preview._process(5.9)
   assert(preview.elapsed < .0 and frame.front.visible and not frame.falling.visible)
   assert(frame.surface.get_shader_parameter("motion").z < .0)
+  assert(frame.hand.visible and frame.chips[0].visible)
+  preview._input(key_event(KEY_ENTER))
+  preview._process(frame.SPREAD+.4)
+  assert(frame.falling.visible and not frame.hand.visible)
+  for glyph in frame.sheet.find_children("*", "Label", true, false):
+    assert(glyph.modulate.a == 1. and glyph.is_visible_in_tree())
+  var rules_imprint = frame.sheet.find_children("*", "RichTextLabel", true, false)
+  assert(rules_imprint.size() == 1 and rules_imprint[0].modulate.a == 1.)
   preview._input(key_event(KEY_ENTER))
   preview._process(.62)
 
@@ -2371,6 +2609,7 @@ func check_preview(preview, id: String) -> void:
   if id == "bad_luck":
     for item in preview.frame.original:
       assert(item.visible)
+    assert(not preview.frame.hand.visible and not preview.frame.chips[0].visible and not preview.frame.chips[1].visible)
     assert(preview.frame.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED)
     assert(preview.frame.sheet.render_target_update_mode == SubViewport.UPDATE_DISABLED)
   if id == "regret":

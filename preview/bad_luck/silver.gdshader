@@ -1,9 +1,9 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D painting : source_color, filter_linear, repeat_disable;
+#include "res://preview/bad_luck/hand.gdshaderinc"
+
 uniform sampler2D portrait : source_color, filter_linear, repeat_disable;
-uniform sampler2D guides : filter_linear, repeat_disable;
 uniform sampler2D paths : filter_linear, repeat_disable;
 uniform sampler2D room : source_color, filter_linear, repeat_disable;
 uniform float duration;
@@ -25,38 +25,6 @@ float grain(vec2 p) {
   return fract((v.x+v.y)*v.z);
 }
 
-// The wrist remains at the rim while each joint bends on its own rhythm.
-// At contact the nail (625,283) meets the original white point (520,230).
-vec4 hand(vec2 p) {
-  float t = motion.x;
-  vec2 xy = p*vec2(1000.,760.);
-  float reach = motion.y;
-  float off = 1.-smoothstep(-.25,-.008,motion.z);
-  float recovery = smoothstep(.115,.41,motion.z);
-  float arc = 4.*reach*(1.-reach);
-  vec2 q = xy+reach*vec2(105.,53.)+vec2(-4.,9.)*arc;
-  q += vec2(10.*sin(1.08*t)-10.,8.*cos(t*1.35)-5.)*(off+.48*recovery);
-  float digit = q.y-283.-.56*(q.x-625.);
-  float flex = mix(sin(1.84*t),cos(1.72*t+.51),smoothstep(-27.,-4.,digit));
-  flex = mix(flex,sin(2.2*t+2.),smoothstep(33.,58.,digit));
-  flex = mix(flex,.8*cos(1.48*t),smoothstep(210.,310.,digit));
-  float end = 1.-smoothstep(656.,910.,q.x);
-  q += vec2(-7.,12.)*end*flex*(off+.45*recovery);
-  // The other nails trail the index and curl into the return movement.
-  float lag = smoothstep(2.,92.,digit);
-  float curl = smoothstep(-.02+.058*lag,.32+.065*lag,motion.z);
-  q += end*vec2(13.,-19.)*sin(PI*curl)*lag;
-  q -= vec2(.17,.23)*(q-xy)*smoothstep(130.,280.,digit);
-  q -= (q-xy)*smoothstep(765.,995.,xy.x);
-  q.y -= (q.y-xy.y)*smoothstep(642.,753.,xy.y);
-  vec2 uv = q/vec2(1000.,760.);
-  vec3 c = texture(painting,uv).rgb;
-  float a = texture(guides,uv).g;
-  float heat = glint(distance(q,vec2(625.,283.))-max(.0,motion.z)*1070.,65.);
-  c += vec3(.50,.21,.16)*heat*smoothstep(-.021,.03,motion.z)*(1.-smoothstep(.09,.26,motion.z));
-  return vec4(c,a);
-}
-
 float ember(vec2 p, vec2 joint) {
   return 1.-smoothstep(.0,19.,length(p-joint));
 }
@@ -65,8 +33,18 @@ float ember(vec2 p, vec2 joint) {
 // changes: the dark core widens after the leading glint has gone by.
 vec3 etch(vec3 under, vec2 uv, float age) {
   vec4 data = texture(paths,uv);
-  if (age <= .0 || data.a < .01) return under;
+  if (data.a < .01) return under;
   vec3 mark = data.rgb / data.a;
+  if (age <= .0) {
+    // A grazing reflection reveals short, dormant hairlines. Keep the
+    // impact point clear until the nail has actually reached the pane.
+    vec2 p = uv*vec2(250.,190.)-vec2(125.,168.);
+    float light = p.x+.48*p.y+look.x*113.+look.y*37.+sin(motion.x*.61)*42.;
+    float glimmer = glint(light+59.,28.)+.44*glint(light-22.,19.);
+    float hairline = glint(mark.g-.5,.096);
+    float weak = smoothstep(.18,.52,mark.r)*(1.-smoothstep(-.15,.0,motion.z));
+    return mix(under,white,weak*glimmer*hairline*(.102+.067*motion.w)*data.a);
+  }
   float local = age - mark.r*duration;
   if (local <= .0) return under;
   float d = (mark.g-.5)*4.;
@@ -91,7 +69,7 @@ vec3 etch(vec3 under, vec2 uv, float age) {
   return mix(under,c,data.a);
 }
 
-vec3 image_at(vec2 uv, float crack_age) {
+vec3 image_at(vec2 uv, float crack_age, bool bevel_view) {
   float t = motion.x;
   vec2 q = uv - look*vec2(.012,.013);
   q += .004*vec2(sin(t*1.36+uv.y*3.),cos(t*1.7+uv.x));
@@ -100,10 +78,15 @@ vec3 image_at(vec2 uv, float crack_age) {
   vec3 paint = texture(portrait,q).rgb;
   float catchlight = length((q-vec2(.416,.376))*vec2(250.,190.));
   paint += white*exp(-catchlight*.72)*(.19+.56*glint(sheet_age-.412,.163));
-  vec4 fingers = hand(uv);
+  // The hand in the glass holds its pose when the real hand recoils.
+  vec4 reflected = vec4(t,mix(motion.y,1.,step(.0,motion.z)),min(motion.z,.0),motion.w);
   float gap = (1.-motion.y)*(1.-smoothstep(-.05,.0,motion.z));
-  vec4 twin = hand(uv+.029*gap*vec2(1.,.78));
-  paint = mix(paint,twin.rgb*vec3(.53,.84,.84),twin.a*.42*gap);
+  vec4 twin = sample_hand(uv+.029*gap*vec2(1.,.78),reflected);
+  float hold = smoothstep(.0,.19,motion.z);
+  float value = dot(twin.rgb,vec3(.32,.59,.09));
+  vec3 reflection = mix(twin.rgb*vec3(.43,.81,.84),vec3(.22,1.08,.87)*value,hold);
+  float strength = bevel_view ? .88 : .42*gap+.87*hold;
+  paint = mix(paint,reflection,twin.a*strength);
   paint = etch(paint,uv,crack_age);
   // The contact leaves one small, irregular chip. It remains attached to
   // the moving reflection and fades into the cut as the glass turns.
@@ -111,7 +94,7 @@ vec3 image_at(vec2 uv, float crack_age) {
   float chip = max(abs(r.y+.17*r.x),abs(.92*r.x-.34*r.y)+.36*abs(r.y));
   float tap = smoothstep(.0,.058,crack_age);
   paint = mix(paint,mix(vec3(.28,.69,.73),white,glint(chip-2.4,.95)),tap*glint(max(.0,chip-2.25),.85));
-  return mix(paint,fingers.rgb,fingers.a);
+  return paint;
 }
 
 vec3 environment(vec2 uv) {
@@ -131,7 +114,7 @@ vec3 bevel(vec2 p, float depth, vec2 n, vec3 base) {
   uv.y += (uv.y-.43)*.36*abs(n.x)*glint(uv.y-.43,.57);
   // The bottom bevel catches the folds of the cloak.
   uv.y = mix(uv.y,.86-.18*h+look.y*.08,smoothstep(14.,165.,p.y));
-  vec3 reflected = image_at(clamp(uv,.001,.999),sheet_age);
+  vec3 reflected = image_at(clamp(uv,.001,.999),sheet_age,true);
   vec2 sky = vec2(.5)+p/vec2(602.,649.)+.34*lens+look*.17;
   vec3 world = environment(sky);
   float phi = dot(n,vec2(-.86,-.52));
@@ -178,7 +161,7 @@ void fragment() {
   float cut = max(abs(p.x)-124.,p.y-19.);
   cut = max(cut,-p.y-168.);
   if (cut < 0.) {
-    vec3 face = image_at(uv,motion.z);
+    vec3 face = image_at(uv,motion.z,false);
     base = mix(face,room_light,.052);
     base += green*.07*motion.w;
   }
@@ -195,5 +178,17 @@ void fragment() {
   float flash = smoothstep(-.024,.018,motion.z)*(1.-smoothstep(.018,.11,motion.z));
   base += vec3(.72,.89,.81)*flash*exp(-length(p-tip)*.21);
   base += white*flash*glint(p.y-tip.y,.85)*glint(p.x-tip.x,8.)*.54;
+  // A short flake missing at two open faults exposes a second silver edge.
+  float y = p.x > .0 ? p.y+62. : p.y-170.;
+  float chip = max(.0,min(6.+y*.74,6.-y*1.28));
+  chip += max(.0,2.-abs(y-6.)*.91);
+  if (chip>.0 && depth<10.) {
+    float lip = depth-chip;
+    float patch = smoothstep(.0,2.,chip)*(1.-smoothstep(.0,3.2,lip));
+    vec3 slice = mix(ink,vec3(.41,.80,.81),step(y,.0));
+    slice += white*(glint(lip-.72,.62)+.63*glint(lip-2.1,.59));
+    base = mix(base,slice,patch);
+    depth = lip;
+  }
   COLOR = vec4(base,smoothstep(-.3,.33,depth));
 }
