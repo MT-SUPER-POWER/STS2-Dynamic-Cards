@@ -105,3 +105,13 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 **[Standalone Debris preview](preview/debris.tscn)**　Run `pnpm preview debris`. Dust drifts along the original frame. Brush the debris with the cursor or drag up to play the card and watch the screw burn away last. Press **V** to compare the original and **H** to preview a hand of ten cards. [Controls](CONTRIBUTING.md#碎屑独立预览)
 
 **Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn). The in-game mod still supports 12 cards.
+
+<p align="center">
+  <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="640" alt="Bad Luck five-card hand preview showing normal and fast turn-end shatters flying into the discard pile, plus hand exhaust where shards tumble down" /></a><br />
+  Bad Luck (standalone preview) · Turn-end discard &amp; hand exhaust · <a href="workshop/asset/BadLuck.gif">Close-up GIF</a>
+</p>
+
+<p align="center">
+  <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="640" alt="Bad Luck close-up showing the silver mirror reflection, fingertip approaching on hover, cracks spreading on contact, and glass shards falling away" /></a><br />
+  Bad Luck (standalone preview) · Silver mirror reflection, touch fracture &amp; falling shards
+</p>

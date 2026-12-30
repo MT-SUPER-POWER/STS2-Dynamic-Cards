@@ -105,3 +105,13 @@
 **[碎屑独立预览](preview/debris.tscn)**　运行 `pnpm preview debris`。岩尘沿卡边飘动。用鼠标拨动残骸，轻拉松手看回弹，上拖打出看大螺丝最后烧红解体。按 **V** 对照原版，**H** 查看十张手牌模拟。[操作说明](CONTRIBUTING.md#碎屑独立预览)
 
 **霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。游戏内仍支持 12 张牌。
+
+<p align="center">
+  <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="640" alt="霉运五张手牌回合末模拟，依次演示普通弃牌、快速弃牌时整面碎镜飞向弃牌堆，以及手牌消耗时镜片翻转坠落" /></a><br />
+  霉运（独立预览）· 回合末弃牌与手牌消耗　<a href="workshop/asset/BadLuck.gif">单卡特写动图</a>
+</p>
+
+<p align="center">
+  <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="640" alt="霉运单卡特写，银镜随视角映出倒影，悬停时指尖靠近，触镜后裂纹蔓延并碎成镜片坠落" /></a><br />
+  霉运（独立预览）· 银镜倒影、触镜裂纹与镜片坠落
+</p>
