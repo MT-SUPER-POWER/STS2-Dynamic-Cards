@@ -62,6 +62,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
+| `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 仅供独立预览。自动交替演示原速和四分之一慢放。移入卡牌控制倒影，Tab 放大两侧磨边。左键或回车模拟回合末，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。D 重新入手，V 对照原版，H 切换手牌尺寸，R 恢复自动演示。 |
 | `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 数字 1～4 直达对应沙坑计数，也可按 ↑ ↓ 调整。上拖后左右晃动，观察洞口和触肢。松手打出或按 D 演示挣脱，轻拉、右键或 Esc 撤回。Tab 放大原画，S 切换四分之一速度，空格暂停或继续。 |
 | `pnpm preview wither` | [wither.tscn](preview/wither.tscn) | D 重播入手，B 切换新旧卡框，↑ ↓ 或左、右键调整强化。Tab 放大卡图，V 对照原画。回车模拟回合末，Shift + 回车慢放。加 `--compare` 三档同屏。 |
 | `pnpm preview normality` | [normality.tscn](preview/normality.tscn) | ← → 调整出牌数，3 重播传锁。Tab 切换五张手牌，B 切换链条动作，Q 切换魂缚。D 弃掉凡庸，X 消耗凡庸，S 切换四分之一速度。 |

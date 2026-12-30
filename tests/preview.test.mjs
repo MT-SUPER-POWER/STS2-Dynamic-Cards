@@ -25,13 +25,13 @@ async function pick(keys) {
 }
 
 test('Enter launches the highlighted card, wrapping around at both ends', async () => {
-  assert.deepEqual(await pick('\x1b[B\r'), ['beckon']);
+  assert.deepEqual(await pick('\x1b[B\r'), ['bad_luck']);
   assert.deepEqual(await pick('\x1b[A\r'), ['wither']);
   assert.deepEqual(await pick('\x1b[A\x1b[B\r'), ['ascenders_bane']);
 });
 
 test('Space toggles selections and Enter launches only checked cards', async () => {
-  assert.deepEqual(await pick('  \x1b[B \x1b[B \x1b[B\r'), ['beckon', 'burn']);
+  assert.deepEqual(await pick('  \x1b[B \x1b[B \x1b[B\r'), ['bad_luck', 'beckon']);
   assert.deepEqual(await pick(' \x1b[B\r'), ['ascenders_bane']);
 });
 
@@ -57,6 +57,7 @@ test('list the same card scenes with and without the package runner separator', 
 test('each card opens its own scene', () => {
   for (const id of [
     'ascenders_bane',
+    'bad_luck',
     'beckon',
     'burn',
     'dazed',

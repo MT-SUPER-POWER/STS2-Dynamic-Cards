@@ -101,3 +101,5 @@
 ---
 
 [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
+
+**独立预览**　用 `pnpm preview bad_luck` 查看[霉运](preview/bad_luck.tscn)。按 Tab 放大镜边的倒影，按回车看指尖触碰后镜片断开、翻转落下。仅供开发预览，游戏内仍支持 12 张牌。

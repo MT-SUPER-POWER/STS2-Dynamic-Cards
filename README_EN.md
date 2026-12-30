@@ -101,3 +101,5 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 ---
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
+
+**Standalone preview**　Run `pnpm preview bad_luck` to inspect [Bad Luck](preview/bad_luck.tscn). Press Tab to magnify the reflections along the bevel, then Enter to watch the glass break at a touch. The in-game mod still supports 12 cards.

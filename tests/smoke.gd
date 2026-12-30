@@ -30,7 +30,8 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  for id in CARDS:
+  # Bad Luck is a standalone scene only. CARDS remains the export contract.
+  for id in CARDS + ["bad_luck"]:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -1999,15 +2000,69 @@ func key_event(code: Key) -> InputEventKey:
   event.keycode = code
   return event
 
+func check_bad_luck(preview) -> void:
+  var frame = preview.frame
+  var rules: String = preview.card.get_node("%DescriptionLabel").get_parsed_text()
+  assert(rules.contains("13") and rules.contains("永恒") and not rules.contains("{"))
+  assert(not preview.card.get_node("%PortraitCanvasGroup").visible)
+  assert(frame.front.texture == frame.sheet.get_texture())
+  assert(frame.glass.get_shader_parameter("face") == frame.front.texture)
+  assert(frame.stage.find_children("*", "MeshInstance3D", true, false).size() == 1)
+
+  # Splits must tile the entire sheet. The eye belongs to just one shard.
+  var area := .0
+  var eye_pieces := 0
+  for shape: PackedVector2Array in frame.faults.pieces:
+    assert(Geometry2D.triangulate_polygon(shape).size() == (shape.size()-2)*3)
+    var twice := .0
+    for i in shape.size():
+      twice += shape[i-1].cross(shape[i])
+    area += absf(twice)*.5
+    if Geometry2D.is_point_in_polygon(frame.faults.EYE, shape):
+      eye_pieces += 1
+  assert(eye_pieces == 1 and absf(area-frame.SHEET.x*frame.SHEET.y) < .1)
+  preview._process(1.8)
+  assert(preview.focus == 1.)
+  preview._input(key_event(KEY_TAB))
+  preview._process(.01)
+  assert(preview.loupes.visible and preview.loupes.get_child_count() == 4)
+  var rest: Transform2D = preview.card.get_transform()
+  preview._input(key_event(KEY_ENTER))
+  preview._process(.23)
+  assert(frame.front.visible and not frame.falling.visible and frame.faults.age < .0)
+  assert(preview.card.get_transform() == rest)
+  preview._process(.02)
+  var motion: Vector4 = frame.surface.get_shader_parameter("motion")
+  assert(is_equal_approx(motion.y,1.) and is_zero_approx(motion.z))
+  assert(frame.front.visible and preview.card.get_transform() == rest)
+  preview._process(.17)
+  assert(frame.falling.visible and not frame.front.visible and preview.caption.text.contains("13"))
+  assert(not preview.loupes.visible)
+  preview._input(key_event(KEY_LEFT))
+  var frozen: float = preview.elapsed
+  preview._process(.5)
+  assert(preview.stepping and preview.elapsed == frozen)
+  var slow := key_event(KEY_ENTER)
+  slow.shift_pressed = true
+  preview._input(slow)
+  preview._process(1.)
+  assert(is_equal_approx(preview.elapsed,.25) and not preview.stepping)
+  preview._process(5.)
+  assert(preview.elapsed < .0 and frame.front.visible and not frame.falling.visible)
+  preview._input(key_event(KEY_ENTER))
+  preview._process(.43)
+
 func check_preview(preview, id: String) -> void:
   assert(preview.get_script().resource_path == "res://previewCode/scenes/%s.gd" % id)
   assert(preview.get_window().title.contains("(%s)" % id))
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
   assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic", "frantic_escape"]))
-  var rarity := "curse" if id in ["normality", "ascenders_bane", "regret"] else "status"
+  var rarity := "curse" if id in ["normality", "ascenders_bane", "regret", "bad_luck"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
+    "bad_luck":
+      check_bad_luck(preview)
     "soot":
       preview._input(key_event(KEY_D))
       preview._process(.3)
@@ -2277,6 +2332,11 @@ func check_preview(preview, id: String) -> void:
   preview._unhandled_key_input(key_event(KEY_V))
   preview._process(0.02)
   assert(not preview.frame.visible)
+  if id == "bad_luck":
+    for item in preview.frame.original:
+      assert(item.visible)
+    assert(preview.frame.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+    assert(preview.frame.sheet.render_target_update_mode == SubViewport.UPDATE_DISABLED)
   if id == "regret":
     assert(not preview.frame.shadows.is_visible_in_tree())
     assert(not preview.frame.fragments.visible)

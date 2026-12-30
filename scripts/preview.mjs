@@ -29,6 +29,7 @@ const cards = readdirSync(join(root, 'preview'), {withFileTypes: true})
 
 const titles = {
   ascenders_bane: '进阶之灾',
+  bad_luck: '霉运',
   beckon: '呼唤',
   burn: '灼伤',
   dazed: '晕眩',

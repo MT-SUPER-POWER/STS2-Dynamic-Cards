@@ -1,5 +1,9 @@
 # Changelog
 
+## 未发布
+
+- **[霉运（Bad Luck）独立预览](preview/bad_luck.tscn)**　发丝和指尖映在银镜磨边上。模拟回合末时，指尖轻触平直的镜面，裂痕连成一片，镜边随倒影一同断开落下。可放大磨边、慢放和逐帧查看。仅限独立预览，不随 Mod 导出。
+
 ## v0.7.2
 
 - **[凋萎（Wither）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/21)**　抽入手牌时双手先后抓住卡框，悬停时停稳。强化时从手腕向指尖逐步露骨，指甲随指节向内弯曲。回合末逐张扣紧，未强化留下浅抓痕，+1 压出凹痕和细裂，+2 及以上沿指印崩裂并飞出碎片，松手后逐渐复原。卡图和卡框可独立开关。[单卡动图](workshop/asset/Wither.gif) · [三档对比](workshop/asset/Wither-stages.gif)
