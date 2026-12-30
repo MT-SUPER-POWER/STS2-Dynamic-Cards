@@ -13,6 +13,7 @@ const Burn := preload("burn/burn_frame.gd")
 const Toxic := preload("toxic/toxic_frame.gd")
 const Dazed := preload("dazed/dazed_frame.gd")
 const Soot := preload("soot/soot_frame.gd")
+const Wound := preload("wound/wound_frame.gd")
 const DEFAULT_BOUNDS := Vector2(235.0, 285.0)
 const CARD_BOUNDS := {
   "normality": Vector2(280.0, 320.0),
@@ -55,6 +56,7 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
     "toxic": effect = Toxic.new()
     "dazed": effect = Dazed.new()
     "soot": effect = Soot.new()
+    "wound": effect = Wound.new()
   if effect is Normality:
     effect.show_frame = show_frame
     effect.show_art = show_art
@@ -198,6 +200,18 @@ func toxic_returned() -> void:
     age = Toxic.DURATION
     effect.present(clock, 0.0, age, -1.0, true)
 
+func wound_restored(draws: int) -> void:
+  if effect is Wound:
+    effect.restore(draws)
+
+func wound_cut(draws: int) -> void:
+  if effect is Wound:
+    effect.cut(draws)
+
+func wound_hurt() -> void:
+  if effect is Wound:
+    effect.hurt()
+
 func soot_returned() -> void:
   if effect is Soot:
     effect.reset()
@@ -216,14 +230,18 @@ func normality_returned() -> void:
     until_sample = 0.0
 
 func exhaust_from_hand(vfx: Node, card: Control = null) -> void:
-  if effect is AscendersBane:
+  if effect is Wound:
+    effect.heal()
+  elif effect is AscendersBane:
     effect.begin_exhaust(vfx)
   elif effect is Soot:
     age = 0.0
     effect.ignite(card,vfx,true)
 
 func exhaust_status(card: Control = null, vfx: Control = null, shortened := false) -> void:
-  if effect is Soot:
+  if effect is Wound and not shortened:
+    effect.heal()
+  elif effect is Soot:
     age = 0.0
     effect.ignite(card,vfx,false,shortened)
 
@@ -313,6 +331,9 @@ func _process(delta: float) -> void:
     return
   if effect is Toxic:
     effect.present(clock, delta, age, age if effect.clearing else -1.0, true)
+    return
+  if effect is Wound:
+    effect.present(clock, delta, true)
     return
   if effect is Soot:
     effect.present(clock, delta, read_state.is_valid() and read_state.call() == 1, true)

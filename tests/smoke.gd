@@ -14,7 +14,7 @@ const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
 const Beckon := preload("res://Sts2DynamicCardsCode/beckon/beckon_frame.gd")
 const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
-const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot"]
+const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot", "wound"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
@@ -40,6 +40,7 @@ func run() -> void:
     demo.free()
   check_escape_comparison()
   check_wither_comparison()
+  check_wound_comparison()
   check_beckon_styles()
   check_normality_preview()
 
@@ -52,6 +53,7 @@ func run() -> void:
   assert(scene)
   await check_layers(preview, scene)
   await check_wither_runtime(preview, scene)
+  await check_wound(preview, scene)
   await check_normality_hand(preview, scene)
   await check_soot(preview, scene)
   await check_soot_exhaust(preview, scene)
@@ -292,6 +294,89 @@ func check_beckon(frame) -> void:
     frame._process(maxf(0.05, travel))
     assert(fx.wave < 0.0 and fx.warmth > 0.0 and fx.aperture == 1.0)
     frame._process(0.5)
+
+func check_wound_comparison() -> void:
+  var demo = load("res://preview/wound.tscn").instantiate()
+  demo.compare = true
+  root.add_child(demo)
+  demo.set_process(false)
+  demo._process(.016)
+  assert(demo.wounds.size() == 3)
+  demo._input(key_event(KEY_F))
+  demo._process(.035)
+  for i in 3:
+    var fx = demo.wounds[i]
+    assert(fx.stage == i + 1 and is_equal_approx(fx.hurt_age, .035))
+    assert(fx.surface.material == demo.frame.surface.material)
+    assert(fx.rim.mesh == demo.frame.rim.mesh and fx.rim.material == demo.frame.rim.material)
+  demo._input(key_event(KEY_2))
+  assert(demo.wounds[1].cut_age == 0.0 and demo.frame.cut_age == 1.0)
+  demo.free()
+
+func check_wound(preview: CardPreview, scene: PackedScene) -> void:
+  var a := preview.make_card(preview, "wound")
+  var b := preview.make_card(preview, "wound")
+  a.position = Vector2(400, 300)
+  b.position = Vector2(800, 300)
+  var f = attach_status(a, scene, "wound")
+  var g = attach_status(b, scene, "wound")
+  var fx = f.effect
+  assert(fx.stage == 1 and fx.cut_age == 1.0)
+  for draws in [0, 1, 2, 3, 4]:
+    f.wound_restored(draws)
+    assert(fx.stage == clampi(draws,1,3) and fx.cut_age == 1.0)
+    f.wound_cut(draws)
+    f._process(.07)
+    assert(is_equal_approx(fx.cut_age,.07) and g.effect.stage == 1 and g.effect.cut_age == 1.0)
+  fx._touch(Vector2(0, -79))
+  assert(fx.touching and fx.hurt_age == 0.0)
+  fx.hurt_age = .5
+  fx._touch(Vector2(65, -42))
+  assert(fx.hurt_age == .5)
+  fx._touch(Vector2(0, -120))
+  fx._touch(Vector2(250, 65))
+  assert(not fx.touching and fx.hurt_age == .5)
+  f.wound_hurt()
+  g.wound_hurt()
+  f._process(.04)
+  g._process(.04)
+  assert(is_equal_approx(fx.hurt_age,.04) and fx.hurt_age == g.effect.hurt_age)
+  a.position.x += 14.
+  f._process(.016)
+  assert(fx.swing.x < 0.0 and fx.strain > .9 and g.effect.swing == Vector2.ZERO)
+  a.position.x += 155.
+  f._process(.016)
+  assert(fx.swing == Vector2.ZERO and fx.strain == 0.)
+  a.position.y += 5000.
+  f._process(.12)
+  assert(not f.last_on_screen and fx.swing == Vector2.ZERO)
+  a.position = Vector2(580,300)
+  f._process(.016)
+  assert(f.last_on_screen and fx.strain == 0.)
+  var vfx := Control.new()
+  a.get_node("%CardVfxContainer").add_child(vfx)
+  f.exhaust_from_hand(vfx, a)
+  f._process(.07)
+  assert(fx.healing and fx.scar > 0.0 and fx.scar < 1.0)
+  f._process(.09)
+  assert(fx.scar == 1.0 and not g.effect.healing and vfx.get_child_count() == 0)
+  f.wound_restored(3)
+  f.exhaust_status(a, vfx, true)
+  assert(not fx.healing and fx.scar == 0.0)
+  f.exhaust_status(a, vfx)
+  f._process(.17)
+  assert(fx.scar == 1.0)
+  f.detach()
+  f.queue_free()
+  g.detach()
+  g.queue_free()
+  await process_frame
+  assert(a.get_node("%Portrait").get_child_count() == 0)
+  var next = attach_status(a, scene, "wound")
+  assert(next.effect.stage == 1 and not next.effect.healing and not next.effect.touching)
+  next.detach()
+  a.queue_free()
+  b.queue_free()
 
 func check_soot(preview: CardPreview, scene: PackedScene) -> void:
   var a := preview.make_card(preview, "soot")
@@ -975,6 +1060,19 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
           assert(layer.effect.vortex == null and layer.effect.rim != null and layer.effect.shards_fx != null)
         else:
           assert(layer.effect.rim == null and layer.effect.shards_fx == null and layer.effect.get_child_count() == 0)
+      if id == "wound":
+        layer.wound_cut(3)
+        layer.wound_hurt()
+        layer._process(.03)
+        assert(layer.effect.stage == 3 and is_equal_approx(layer.effect.hurt_age,.03))
+        if frame_only:
+          assert(layer.effect.rim.visible and layer.effect.artwork == null)
+        else:
+          assert(layer.effect.rim == null and layer.effect.get_child_count() == 0)
+          assert(layer.surface.texture.resource_path.ends_with("/status/wound.png"))
+        layer.exhaust_status()
+        layer._process(.16)
+        assert(layer.effect.scar == 1.0)
       if id == "soot":
         layer.card_drawn()
         layer._process(.3)
@@ -2335,6 +2433,23 @@ func check_preview(preview, id: String) -> void:
   var rarity := "curse" if id in ["normality", "ascenders_bane", "regret", "bad_luck"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
+    "wound":
+      assert(not preview.automatic and preview.frame.cut_age == 1.0)
+      assert(preview.card.get_node("%DescriptionLabel").text.contains(preview.keywords["UNPLAYABLE.title"]))
+      preview._input(key_event(KEY_G))
+      assert(preview.draws == 0 and preview.frame.cut_age == 0.0)
+      for count in [1,2,3,3]:
+        preview._input(key_event(KEY_D))
+        preview._process(.05)
+        assert(preview.frame.stage == count and is_equal_approx(preview.frame.cut_age,.05))
+      preview._input(key_event(KEY_J))
+      preview._process(.016)
+      assert(preview.frame.strain > 0.0)
+      preview._input(key_event(KEY_X))
+      preview._process(.18)
+      assert(preview.frame.scar == 1.0)
+      preview._input(key_event(KEY_2))
+      assert(preview.frame.stage == 2 and not preview.frame.healing)
     "bad_luck":
       check_bad_luck(preview)
     "soot":
@@ -2622,16 +2737,16 @@ func check_preview(preview, id: String) -> void:
     assert(preview.card.get_node("%Portrait").texture == preview.portraits[2])
   if id == "toxic":
     assert(not preview.frame.foam.visible)
-  if id in ["slimed", "void", "beckon", "burn", "toxic", "dazed", "ascenders_bane", "soot"]:
+  if id in ["slimed", "void", "beckon", "burn", "toxic", "dazed", "ascenders_bane", "soot", "wound"]:
     assert(preview.frame.surface.texture == preview.frame.original)
-  if id in ["slimed", "void", "burn", "toxic", "dazed", "ascenders_bane", "soot"]:
+  if id in ["slimed", "void", "burn", "toxic", "dazed", "ascenders_bane", "soot", "wound"]:
     assert(preview.frame.surface.material == preview.frame.original_material)
   else:
     assert(preview.card.scale.x < 1.0)
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   preview._unhandled_key_input(key_event(KEY_R))
   preview._process(0.02)
-  assert(preview.automatic == (id != "toxic") and preview.frame.visible and not preview.hand_size)
+  assert(preview.automatic == (id not in ["toxic", "wound"]) and preview.frame.visible and not preview.hand_size)
   if id == "regret":
     assert(preview.cards == 1 and preview.frame.impact == 0.0 and preview.frame.tension == 0.0)
     assert(not preview.slow and preview.card.rotation == 0.0 and preview.card.modulate.a == 1.0)

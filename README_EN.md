@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="Card art and frames for Slimed, Wither, Dazed, Beckon, Burn, Normality and Void" />
   <h2>STS2 Dynamic Cards</h2>
-  <p>Animated artwork and frames for 12 original cards in Slay the Spire 2. Gameplay stays the same.</p>
+  <p>Animated artwork and frames for 13 original cards in Slay the Spire 2. Gameplay stays the same.</p>
   <p><a href="README.md">简体中文</a> · <b>English</b></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404&amp;l=english"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
@@ -81,6 +81,7 @@ Enable both Frame and Artwork to see Soot burn away.
 
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
+| [Wound](preview/wound.tscn) (unreleased) | A slash cuts through the frame when Wound appears or is drawn. Draw that copy again and the cut widens. From the third draw on, cracks spread and the bottom edge glows red. Brush the cut or jostle the card to shake the two drops. Unblocked damage makes every Wound in your hand flinch together. Exhausting it leaves a thin scar. Run `pnpm preview wound --compare` to see all three stages. |
 | [Wither](workshop/asset/Wither.gif) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Three-stage comparison](workshop/asset/Wither-stages.gif) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Normality](workshop/asset/Normality-hand.gif) | The corner chains sway independently. Your first two plays each tighten a chain. On the third, the chains and crimson-violet glow spread across your hand. The clasps snap shut while the loose ends keep swaying. Later draws lock too. Discard the last copy and the chains fall away. Exhaust it and the locks shatter. The Queen’s green Bound chains stay in place. Normality unlocks on a new turn. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Regret](assets/Regret-stages.mp4) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
@@ -102,4 +103,4 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
-**Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn). The in-game mod still supports 12 cards.
+**Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn). Bad Luck is available only in the standalone preview.

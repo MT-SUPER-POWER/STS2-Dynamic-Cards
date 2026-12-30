@@ -6,8 +6,8 @@ const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 const STEP := 1.0 / 60.0
 const WARMUP := 30
 const SAMPLES := 90
-const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "void", "burn", "dazed", "ascenders_bane", "toxic", "soot"]
-const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear", "soot_draw", "soot_hover", "soot_exhaust"]
+const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "void", "burn", "dazed", "ascenders_bane", "toxic", "soot", "wound"]
+const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear", "soot_draw", "soot_hover", "soot_exhaust", "wound_hit"]
 const MIX := ["dazed", "dazed", "dazed", "dazed", "dazed", "slimed", "slimed", "burn", "burn", "void"]
 const MIX_NEW := ["regret_tear", "regret", "toxic_boil", "toxic_play", "bane_exhaust", "ascenders_bane", "dazed", "burn", "slimed", "void"]
 
@@ -61,6 +61,7 @@ func spawn(kind: String, slot: int) -> void:
     "toxic_boil", "toxic_play": id = "toxic"
     "bane_exhaust": id = "ascenders_bane"
     "regret_tear": id = "regret"
+    "wound_hit": id = "wound"
     "soot_draw", "soot_hover", "soot_exhaust": id = "soot"
   var card := stage.make_card(stage, id)
   card.position = Vector2(196 + 382 * (slot % 5), 275 + 534 * floorf(slot / 5.0))
@@ -74,6 +75,8 @@ func spawn(kind: String, slot: int) -> void:
   if id == "soot":
     sample = func(): return soot_focus if kind == "soot_hover" else 0
   f.bind_card(id, card.get_node("%Portrait"), sample)
+  if id == "wound":
+    f.wound_restored(3)
   f.set_process(false)
   f._process(0.0)
   frames.append(f)
@@ -98,6 +101,10 @@ func animate(tick: int) -> void:
   for i in frames.size():
     var f = frames[i]
     match actions[i]:
+      "wound_hit":
+        if tick % 60 == 0: f.wound_cut(3)
+        if tick % 60 == 30: f.wound_hurt()
+        if tick % 60 == 48: f.exhaust_status()
       "soot_draw":
         if tick % 60 == 0: f.card_drawn()
       "soot_exhaust":

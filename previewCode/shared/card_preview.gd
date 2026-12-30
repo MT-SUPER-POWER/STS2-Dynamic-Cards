@@ -99,7 +99,7 @@ func make_card(parent: Control, id: String) -> Control:
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + text)
   elif id == "frantic_escape":
     set_text(card, strings["FRANTIC_ESCAPE.description"])
-  elif id == "soot":
+  elif id in ["soot", "wound"]:
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "[/gold]。")
   elif id == "slimed":
     set_text(card, strings["SLIMED.description"] + "\n[gold]" + keywords["EXHAUST.title"] + "[/gold]。")

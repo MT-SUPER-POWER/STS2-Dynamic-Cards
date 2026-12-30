@@ -62,6 +62,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
+| `pnpm preview wound` | [wound.tscn](preview/wound.tscn) | 1、2、3 直达抽牌阶段，G 模拟塞牌预览，D 再抽一次。鼠标划过刀口，左键或 J 晃牌，右键或 F 模拟受伤，X 消耗，S 四分之一慢放。加 `--compare` 查看三档同屏。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |
 | `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 数字 1～4 直达对应沙坑计数，也可按 ↑ ↓ 调整。上拖后左右晃动，观察洞口和触肢。松手打出或按 D 演示挣脱，轻拉、右键或 Esc 撤回。Tab 放大原画，S 切换四分之一速度，空格暂停或继续。 |
@@ -77,6 +78,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 | `pnpm preview soot` | [soot.tscn](preview/soot.tscn) | D 重播抽牌。鼠标移入、移出或按 →、← 模拟展开与收回。H 切换手牌大小。右键或回车模拟消耗，S 切换四分之一速度。 |
 
+- 伤口默认单卡静置。按 G 后第一次按 D 仍是初次抽到，之后每次复抽加深一档，第三次封顶。运行 `pnpm preview wound --compare` 或在场景根节点勾选 Compare，再按 F6。三张牌固定展示不同阶段，数字键重播对应卡牌，F 同时触发三张牌的抽痛，X 同时结疤。游戏中只统计本场战斗里每张牌的实际抽牌次数，普通弃牌、回手和浏览牌堆不会增加次数。
 - 运行 `pnpm preview normality --hand`，或在 [normality.tscn](preview/normality.tscn) 勾选 Hand 后按 F6。第三次出牌时，锁链从凡庸甩向黏液和狂乱逃离，再传到最外侧的灼伤和晕眩。按 D 或 X 分别演示锁链脱落和破碎，预览会自动补回凡庸。[联动动图](workshop/asset/Normality-hand.gif)
 - 游戏和独立预览默认使用 B 版。链节沿弧线滑动、间歇抽紧，落锁时停止滑动，链尾继续轻摆。运行 `pnpm preview normality --compare` 可与自然摆动的 A 版并排对比，加 `--hand` 看整手传锁。用 `--chain=a`、`--chain=b` 或 F6 的 Taut 开关单独预览。切换预览不会改变游戏设置。
 - 第一次出牌时检查右下角链环。链头、链身和末端应先后摆动，链环不应被拉成长条。按 3 重播传锁，卡框应在锁链到达时依次泛起朱紫色。等锁扣合上，观察各张牌的链尾是否仍有轻微余摆。检查灼伤的长说明，文字应盖在链条上，链条仍与立绘上的斜链连在一起。
@@ -86,7 +88,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 实战中对照无厌沙虫的沙坑计数。多张狂乱逃离在手时，撤回应保持计数和耗能不变。打出后，其他手牌的费用圈跟随新的沙坑计数，只有打出的那张加费。触肢与口器直接读取游戏纹理，升级游戏后核对 `the_insatiable.atlas` 与 `sandworm.gd` 的坐标，以及 `NCardPlay.Finished` 和 `OnPlayWrapper` 的时机。
 - 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。战斗中按原版时机移牌和消耗，只有预览会自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
 - 运行 `pnpm preview regret --compare`，或在 `preview/regret.tscn` 的根节点勾选 Compare 后按 F6，查看 [悔恨三档同屏](assets/Regret-stages.mp4)。三张牌分别模拟 1、3、4 张手牌。点击任一张或按 Shift + 回车同步慢放，回车按正常速度重播。战斗中各自按原版回合末记录的手牌数结算，只有 4 张及以上会撕裂并喷出碎片。
-- 除狂乱逃离外，空格切换自动和手动演示。V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane、Beckon、Frantic Escape 和 Soot 支持 H 在放大尺寸和手牌尺寸之间切换。默认只显示一张卡。
+- 除狂乱逃离外，空格切换自动和手动演示。V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane、Beckon、Frantic Escape、Soot 和 Wound 支持 H 在放大尺寸和手牌尺寸之间切换。默认只显示一张卡。
 - 凋萎预览与游戏共用卡图和卡框的绘制代码。按 D 模拟抽牌，观察两只手先后抓住边框。悬停时双手停稳，回合末指尖扣紧、骨钩内收。旧版卡框仅保留在预览里，按 B 对照时卡图和结算进度保持不变。
 - 单卡自动演示未强化、+1、+2 和两次蜕变。按 ↑ 可继续强化，+2 之后沿用骨爪立绘。`pnpm preview wither --wither=38` 会停在强化 38 次的状态。
 - 运行 `pnpm preview wither --compare`，或在 `preview/wither.tscn` 的根节点勾选 Compare 后按 F6。点击任意一张同步慢放，回车按正常速度重播。鼠标移入可单独看这张牌的五指张开，Tab 切换三张完整立绘和卡面。

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="黏液、凋萎、晕眩、呼唤、灼伤、凡庸和虚空的卡图与卡框" />
   <h2>动态卡牌 · STS2 Dynamic Cards</h2>
-  <p>让《杀戮尖塔 2》的 12 张原版卡牌随战斗变化。仅改变外观。</p>
+  <p>让《杀戮尖塔 2》的 13 张原版卡牌随战斗变化。仅改变外观。</p>
   <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
@@ -81,6 +81,7 @@
 
 | 卡牌 · [更新记录](CHANGELOG.md) | 动效 |
 | --- | --- |
+| [伤口](preview/wound.tscn)（未发布） | 塞牌预览和抽牌时，一刀斜穿卡框。同一张伤口第二次抽到时裂口撕宽，第三次起边框开裂、下沿渗红。鼠标划过刀口或手牌晃动会牵动两滴血。你受到未格挡伤害时，手里的伤口会一起抽痛。消耗时裂口合成一道暗疤。[三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [凋萎](workshop/asset/Wither.gif) | 抽入手牌时双手先后抓住边框，悬停时停稳。+1 露出掌骨，+2 长出尖爪。回合末逐张扣紧，从浅抓痕、凹陷与细裂到边框崩碎，松手后复原。[三档同屏对比](workshop/asset/Wither-stages.gif) · [三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [凡庸](workshop/asset/Normality-hand.gif) | 四角锁链错落飘荡，前两次出牌各收紧一条。第三次，锁链和朱紫色光晕从凡庸向两边逐张传开。锁扣合上后，底端的链节仍轻轻摇摆。随后入手的牌也会上锁。弃掉最后一张凡庸，锁链松开落下。消耗它，锁扣裂开，链节飞散。女王的绿色魂缚独立保留。新回合凡庸解锁。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [悔恨](assets/Regret-stages.mp4) | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
@@ -102,4 +103,4 @@
 
 [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
-**霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。游戏内仍支持 12 张牌。
+**霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。霉运仅供独立预览。

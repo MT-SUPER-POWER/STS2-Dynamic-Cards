@@ -26,7 +26,7 @@ async function pick(keys) {
 
 test('Enter launches the highlighted card, wrapping around at both ends', async () => {
   assert.deepEqual(await pick('\x1b[B\r'), ['bad_luck']);
-  assert.deepEqual(await pick('\x1b[A\r'), ['wither']);
+  assert.deepEqual(await pick('\x1b[A\r'), ['wound']);
   assert.deepEqual(await pick('\x1b[A\x1b[B\r'), ['ascenders_bane']);
 });
 
@@ -69,6 +69,7 @@ test('each card opens its own scene', () => {
     'toxic',
     'void',
     'wither',
+    'wound',
   ]) {
     assert.equal(previewArgs([id.toUpperCase()])[0], `res://preview/${id}.tscn`);
   }
@@ -84,6 +85,9 @@ test('scene options follow the Godot user argument separator', () => {
   assert.throws(() => previewArgs(['toxic', '--combat']), /Unsupported/);
   assert.throws(() => previewArgs(['soot', '--exhaust']), /Unsupported/);
   assert.deepEqual(previewArgs(['wither', '--wither=38']).slice(1), ['--', '--wither=38']);
+  assert.deepEqual(previewScenes(['wound', '--compare']), [
+    ['res://preview/wound.tscn', '--', '--compare'],
+  ]);
   assert.deepEqual(previewScenes(['wither', '--compare', '--clean']), [
     ['res://preview/wither.tscn', '--', '--compare', '--clean'],
   ]);

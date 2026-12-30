@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
@@ -48,7 +49,7 @@ public static partial class DynamicCards
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
     Diagnostics.Install();
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot, Wound");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -116,6 +117,7 @@ public static partial class DynamicCards
     Toxic => "toxic",
     Dazed => "dazed",
     Soot => "soot",
+    Wound => "wound",
     AscendersBane => "ascenders_bane",
     _ => null
   };
@@ -171,18 +173,20 @@ public static partial class DynamicCards
     var focus = model is Wither { IsMutable: true } ? Callable.From<bool>(Focused) : default;
     frame.Call("bind_card", kind, portrait, sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art), focus);
+    if (model is Wound wound) frame.Call("wound_restored", WoundDraws(wound));
     if (model is Normality { Affliction: Bound }) frame.Call("normality_bound", true);
     // v0.115.0: CardCmd.PreviewInternal parents pile previews directly to
     // these containers. A pooled NCard may reload before it is parented.
     // Check once after insertion. Never infer a reveal from the pile alone.
-    if (model is Beckon { IsMutable: true } && model.Pile?.Type is PileType.Draw or PileType.Discard)
+    if (model is Beckon or Wound && model.IsMutable && model.Pile?.Type is PileType.Draw or PileType.Discard)
       Callable.From(() =>
       {
         if (!GodotObject.IsInstanceValid(card) || AttachedFrame(card) != frame ||
             NCombatRoom.Instance?.Ui is not { } ui || !LocalContext.IsMine(model)) return;
         var parent = card.GetParent();
-        if (parent == ui.CardPreviewContainer || parent == ui.MessyCardPreviewContainer)
-          frame.Call("beckon_revealed");
+        if (parent != ui.CardPreviewContainer && parent != ui.MessyCardPreviewContainer) return;
+        if (model is Wound preview) frame.Call("wound_cut", WoundDraws(preview));
+        else frame.Call("beckon_revealed");
       }).CallDeferred();
   }
 
@@ -243,9 +247,18 @@ public static partial class DynamicCards
     }
   }
 
+  // A view can be pooled on discard. Keep only the three visual stages on
+  // the combat copy, never on the canonical model or the persistent deck.
+  private sealed record WoundStage(CombatId Combat, int Draws);
+  private static readonly ConditionalWeakTable<Wound, WoundStage> Wounds = new();
+
+  private static int WoundDraws(Wound card) =>
+    Wounds.TryGetValue(card, out var stage) && stage.Combat == CombatManager.Instance.CurrentCombatId
+      ? stage.Draws : 0;
+
   // v0.115.0: DrawInternal records each successful draw after hand insertion,
-  // before AfterCardDrawn. Ignite Soot or close Wither's hands only on
-  // a real draw. Recheck the history call site on updates.
+  // before AfterCardDrawn. Only this event advances Wound, never a pile
+  // preview, a return to hand or a Reload. Recheck the call order on updates.
   [HarmonyPatch(typeof(CombatHistory), nameof(CombatHistory.CardDrawn))]
   private static class StatusDrawPatch
   {
@@ -253,6 +266,27 @@ public static partial class DynamicCards
     {
       if (card is Soot or Wither && LocalContext.IsMine(card))
         AttachedFrame(NPlayerHand.Instance?.GetCard(card))?.Call("card_drawn");
+      if (card is not Wound wound || !LocalContext.IsMine(wound) ||
+          CombatManager.Instance.CurrentCombatId is not { } combat) return;
+      int draws = Math.Min(3, WoundDraws(wound) + 1);
+      Wounds.AddOrUpdate(wound, new(combat, draws));
+      AttachedFrame(NPlayerHand.Instance?.GetCard(wound))?.Call("wound_cut", draws);
+    }
+  }
+
+  // v0.115.0: CreatureCmd reports resolved hits to CombatHistory.DamageReceived.
+  // Pulse only this player's held Wounds after block. Recheck the receiver,
+  // result fields and hand lookup if damage recording or holders change.
+  [HarmonyPatch(typeof(CombatHistory), nameof(CombatHistory.DamageReceived))]
+  private static class WoundDamagePatch
+  {
+    private static void Postfix(Creature receiver, DamageResult result)
+    {
+      if (result.UnblockedDamage <= 0 || !LocalContext.IsMe(receiver) ||
+          receiver.Player?.PlayerCombatState?.Hand is not { } pile || NPlayerHand.Instance is not { } hand ||
+          CardOptions.Current.Active("wound") == Layers.None) return;
+      foreach (var card in pile.Cards)
+        if (card is Wound) AttachedFrame(hand.GetCard(card))?.Call("wound_hurt");
     }
   }
 
@@ -277,6 +311,9 @@ public static partial class DynamicCards
 
       switch (model)
       {
+        case Wound wound:
+          frame.Call("wound_restored", WoundDraws(wound));
+          break;
         case Normality:
           frame.Call("normality_returned");
           break;
@@ -318,14 +355,15 @@ public static partial class DynamicCards
 
   // v0.115.0: QuickVfx starts on the upright card. Soot captures its
   // drawing until PlayAnimation moves the VFX to the combat UI and frees
-  // the view. Recheck that order and the two particle paths on updates.
+  // the view. Wound closes within the 0.2 s anticipation. Recheck the
+  // timing and the two particle paths on updates.
   [HarmonyPatch(typeof(NCardExhaustQuickVfx), nameof(NCardExhaustQuickVfx.Create))]
   private static class HandExhaustPatch
   {
     private static void Postfix(NCard cardNode, NCardExhaustQuickVfx? __result)
     {
-      if (cardNode.Model is Soot && SkipsExhaustWait) return;
-      if (__result != null && cardNode.Model is AscendersBane or Soot && LocalContext.IsMine(cardNode.Model))
+      if (cardNode.Model is Soot or Wound && SkipsExhaustWait) return;
+      if (__result != null && cardNode.Model is AscendersBane or Soot or Wound && LocalContext.IsMine(cardNode.Model))
         AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result, cardNode);
     }
   }
@@ -338,7 +376,7 @@ public static partial class DynamicCards
   {
     private static void Postfix(NCard cardNode, NCardExhaustVfx? __result)
     {
-      if (__result != null && cardNode.Model is Soot && LocalContext.IsMine(cardNode.Model) &&
+      if (__result != null && cardNode.Model is Soot or Wound && LocalContext.IsMine(cardNode.Model) &&
           cardNode.Model.Pile?.Type == PileType.Exhaust)
         AttachedFrame(cardNode)?.Call("exhaust_status", cardNode, __result, SkipsExhaustWait);
     }
