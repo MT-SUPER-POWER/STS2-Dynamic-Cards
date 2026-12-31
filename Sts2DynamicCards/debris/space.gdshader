@@ -5,8 +5,7 @@ render_mode unshaded;
 // only the original silhouettes of lifted pieces. Their UVs sample adjacent
 // faces of the same rock or band of sky, never another copy of the object.
 uniform sampler2D painting : source_color, filter_linear_mipmap, repeat_disable;
-uniform float phase;
-uniform float heat;
+uniform vec2 state; // x = phase, y = heat
 uniform float speed;
 uniform vec2 drift;
 varying flat int part;
@@ -17,7 +16,7 @@ void vertex() {
   part = int(floor(UV.x*.5))-1;
   px = (UV-vec2(2.*float(part+1),0.))*vec2(1000.,760.);
   vec2 center = vec2(0.,-73.);
-  vec2 sway = vec2(sin(.44*phase),cos(.39*phase))*.51-drift*.52;
+  vec2 sway = vec2(sin(.44*state.x),cos(.39*state.x))*.51-drift*.52;
   local = center+(VERTEX-center)*1.014+sway;
   VERTEX = local;
 }
@@ -59,7 +58,7 @@ void fragment() {
   vec2 source = part<0 ? px : under(px,part);
   vec3 base = texture(painting,source/vec2(1000.,760.)).rgb;
   float rim = smoothstep(.66,.97,base.r)*smoothstep(.29,.68,base.r-base.b);
-  base += vec3(.1,.39,.14)*rim*heat;
+  base += vec3(.1,.39,.14)*rim*state.y;
   base += vec3(.058,.016,.003)*speed;
   COLOR = vec4(base,COLOR.a);
 }

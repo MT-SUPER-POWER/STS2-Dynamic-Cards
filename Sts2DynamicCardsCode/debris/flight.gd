@@ -60,6 +60,7 @@ func _copy(node: MeshInstance2D) -> MeshInstance2D:
   return copy
 
 func setup(fx, texture: Texture2D, dimensions: Vector2) -> void:
+  fx.motion.sync_idle()
   heading = fx.heading
   phase = fx.motion.clock
   var bolt: Vector4 = fx.motion.bodies[fx.motion.SCREW]
@@ -89,16 +90,22 @@ func setup(fx, texture: Texture2D, dimensions: Vector2) -> void:
   if fx.show_frame:
     field = _copy(fx.edge)
     _field_mat = field.material
+    _field_mat.set_shader_parameter("gpu_idle",false)
+    _field_mat.set_shader_parameter("bodies",fx.motion._rim)
+    _field_mat.set_shader_parameter("axes",fx.motion._axes)
     _field_mat.set_shader_parameter("heading",heading)
   if fx.show_art:
     hero = _copy(fx.art)
     _hero_mat = hero.material
-    _hero_mat.set_shader_parameter("heading",heading)
-    _hero_mat.set_shader_parameter("heat",1.36)
+    _hero_mat.set_shader_parameter(&"gpu_idle",false)
+    _hero_mat.set_shader_parameter(&"pose",fx.motion._bodies)
+    _hero_mat.set_shader_parameter(&"heading",heading)
+    _hero_mat.set_shader_parameter(&"state",Vector2(phase,1.36))
   sparks = MultiMeshInstance2D.new()
   sparks.multimesh = fx.sparks.multimesh
   _sparks_mat = fx.sparks.material.duplicate()
-  _sparks_mat.set_shader_parameter("heading",heading)
+  _sparks_mat.set_shader_parameter(&"gpu_idle",false)
+  _sparks_mat.set_shader_parameter(&"heading",heading)
   sparks.material = _sparks_mat
   add_child(sparks)
   fx.depart()
@@ -127,14 +134,14 @@ func advance(delta: float) -> void:
   if hero:
     hero.visible = t<.91
     if hero.visible:
-      _hero_mat.set_shader_parameter("flight",t)
-      _hero_mat.set_shader_parameter("phase",phase+t)
+      _hero_mat.set_shader_parameter(&"flight",t)
+      _hero_mat.set_shader_parameter(&"state",Vector2(phase+t,1.36))
   if field:
     field.visible = t<.73
     if field.visible:
-      _field_mat.set_shader_parameter("flight",t)
-  _sparks_mat.set_shader_parameter("flight",t)
-  _sparks_mat.set_shader_parameter("phase",phase+t)
+      _field_mat.set_shader_parameter(&"flight",t)
+  _sparks_mat.set_shader_parameter(&"flight",t)
+  _sparks_mat.set_shader_parameter(&"spark_state",Vector3(phase+t,1.36,0.))
 
 func cancel() -> void:
   if is_instance_valid(_native):

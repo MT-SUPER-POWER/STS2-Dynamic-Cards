@@ -1,9 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
-uniform float clock;
-uniform vec2 stone;
+uniform vec4 state; // xy = stone, z = clock, w = jolt
 uniform float sway;
-uniform float jolt;
 uniform float release;
 
 float hash(vec2 p){
@@ -28,10 +26,10 @@ float cloud(vec2 q){
 vec4 plume(vec2 p,vec2 origin,float side,float t,float jet){
   vec2 d=(p-origin)*vec2(side,-1.);
   if (t<=.0 || d.x< -5. || d.y< -18. || d.y>179.) return vec4(0.);
-  float surge=exp(-max(.0,t-.1)*3.8)+.67*jolt;
+  float surge=exp(-max(.0,t-.1)*3.8)+.67*state.w;
   float rise=max(.0,d.y+d.x*.51);
   float z=clamp(rise/166.,.0,1.);
-  float drift=length(stone-p);
+  float drift=length(state.xy-p);
   float pull=exp(-drift*.021);
   float gust=sin(3.4*t-.042*rise)+.48*cos(5.3*t-.11*rise);
   float spread=8.+(24.+17.*surge)*z;
@@ -58,6 +56,7 @@ vec4 plume(vec2 p,vec2 origin,float side,float t,float jet){
 }
 void fragment(){
   vec2 p=(UV-.5)*vec2(536.,620.);
+  float clock=state.z;
   vec4 gas=vec4(0.);
   if (p.x>128.) gas=plume(p,vec2(152.,-87.),1.,clock,.72);
   if (p.x< -130.) gas=plume(p,vec2(-154.,145.),-1.,clock-.23333,1.2);

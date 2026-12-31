@@ -1,9 +1,12 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://Sts2DynamicCards/debris/orbit.gdshaderinc"
 
 // A single canvas batch. UV.x carries the depth of a vertex, UV.y selects
 // a rock and pass, RGB encodes a flat face normal. All views share the mesh.
 uniform bool bolide;
+uniform bool gpu_idle = false;
+uniform vec2 idle_state; // x = orbit_phase, y = heat
 // Per-view constants. The fourth components are speed, sign and tilt rate.
 uniform vec4 tilt_axes[17];
 uniform vec4 roll_axes[17];
@@ -54,8 +57,8 @@ void vertex() {
   int kind = code/32;
   float id = float(index);
   float alpha = COLOR.a;
-  vec4 pose = bodies[index];
-  vec4 dir = axes[index];
+  vec4 pose;
+  vec4 dir;
   if (bolide) {
     vec2 offset = vec2(.0);
     float r = size_px;
@@ -65,6 +68,23 @@ void vertex() {
     if (index==7) { offset=vec2(84.+trail*.20,-68.-trail); r=7.; }
     pose = vec4(offset,clock*(6.83+id)+1.02+id,r);
     dir = vec4(.0,1.,74.,1.18);
+  } else if (gpu_idle && flight < .0) {
+    float ip = idle_state.x;
+    float h_idle = clamp(.29 + .63 * idle_state.y + .16 * sin(ip * 12.566370614 + id * .79), .13, 1.25);
+    if (kind == 3) {
+      pose = vec4(.0);
+      dir = vec4(.0, 1., .0, h_idle);
+    } else {
+      vec2 t_dir;
+      vec3 pos = orbit_eval(index, ip, t_dir);
+      float b_spin = ip * 6.283185307 * float(2 + (index % 3)) + id * .95;
+      float b_rad = ORBIT_DATA[index].w * (1. + pos.z * .0014);
+      pose = vec4(pos.xy, b_spin, b_rad);
+      dir = vec4(t_dir, pos.z, h_idle);
+    }
+  } else {
+    pose = bodies[index];
+    dir = axes[index];
   }
   float burn = max(.0,flight);
   float hot = dir.w;

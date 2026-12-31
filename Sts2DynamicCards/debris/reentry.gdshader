@@ -3,9 +3,13 @@ render_mode unshaded;
 
 uniform sampler2D painting : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 pose[18]; // center in card units, angle, radius
+uniform bool gpu_idle = false;
+uniform vec3 homes[18];
+uniform float idle_variant;
+uniform vec2 idle_drift;
+uniform float idle_tumble;
 uniform bool frame;
-uniform float phase;
-uniform float heat;
+uniform vec2 state; // x = phase, y = heat
 uniform float entry;
 uniform float flight = -1.;
 uniform vec2 heading;
@@ -39,7 +43,27 @@ float noise(vec2 p) {
 void vertex() {
   int idx = int(floor(UV.x * .5));
   float id = float(idx);
-  vec4 body = pose[idx];
+  vec4 body;
+  if (gpu_idle && flight < .0) {
+    vec3 base = homes[idx];
+    float p_i = id * 4.13 + idle_variant;
+    float sp = sin(p_i);
+    float angle = state.x * (.82 + .26 * sp) + p_i + idle_tumble;
+    bool speck = idx >= 8;
+    float amp = speck ? 3.7 : 1.924;
+    vec2 pos = base.xy + vec2(cos(angle), sin(angle * .81)) * amp + idle_drift * (speck ? 2.8 : 1.072);
+    float b_spin;
+    if (idx == 7) {
+      b_spin = .105 * sin((state.x + idle_variant) * .93 + idle_tumble);
+    } else if (speck) {
+      b_spin = p_i + state.x * (.46 + .36 * sp) + idle_tumble * sp;
+    } else {
+      b_spin = .058 * sin(angle);
+    }
+    body = vec4(pos, b_spin, base.z);
+  } else {
+    body = pose[idx];
+  }
   float seed = fract(id*.61803+.26);
   coord = UV - vec2(2.*id,0.);
   kind = coord.y < 1.5 ? 0. : (coord.y < 3.5 ? 1. : 2.);
@@ -71,7 +95,7 @@ void vertex() {
   }
   mat2 spin = mat2(vec2(cos(body.z),sin(body.z)),vec2(-sin(body.z),cos(body.z)));
   // Slightly stagger the pitch of the different faces under the top light.
-  float pitch = sin(id*3.3+phase*.91+body.z*.84);
+  float pitch = sin(id*3.3+state.x*.91+body.z*.84);
   vec2 lean = vec2(1.,1.-(.027+.05*metal+.16*ignite)*pitch*pitch);
   local = spin * (VERTEX*lean);
   // Keep the erosion mask on the rotating surface. A hole cannot grow
@@ -102,7 +126,7 @@ void vertex() {
     vec2 normal = spin*normalize(coord-vec2(.5,4.5+edge*2.));
     light = max(.0,dot(normal,mix(vec2(.37,-.93),dir,ignite)));
     // A fine hot lip on the leading edge, never a uniform outline.
-    point += normal*(edge-.66)*clamp(.074*body.w,.58,2.35)*(1.+heat*.6);
+    point += normal*(edge-.66)*clamp(.074*body.w,.58,2.35)*(1.+state.y*.6);
     coord = vec2(edge,0.);
   } else if (kind > .5) {
     coord = VERTEX;
@@ -118,6 +142,8 @@ void vertex() {
 void fragment() {
   if (!frame && flight < 0. && (abs(point.x)>125. || abs(point.y+73.)>95.)) discard;
   vec4 ink = vec4(0.);
+  float phase = state.x;
+  float heat = state.y;
   float hot = heat + .18*tint;
   vec3 fire = vec3(1.,.295+.23*hot,.038);
   if (kind > 3.5) {

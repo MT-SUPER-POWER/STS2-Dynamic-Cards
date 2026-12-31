@@ -33,6 +33,18 @@ static var impact: ArrayMesh
 static var orbit_rate := PackedFloat64Array()
 static var orbit_offset := PackedFloat64Array()
 static var orbit_scale := PackedFloat64Array()
+static var seg_c0x := PackedFloat64Array()
+static var seg_c1x := PackedFloat64Array()
+static var seg_c2x := PackedFloat64Array()
+static var seg_c3x := PackedFloat64Array()
+static var seg_c0y := PackedFloat64Array()
+static var seg_c1y := PackedFloat64Array()
+static var seg_c2y := PackedFloat64Array()
+static var seg_c3y := PackedFloat64Array()
+static var seg_c0z := PackedFloat64Array()
+static var seg_c1z := PackedFloat64Array()
+static var seg_c2z := PackedFloat64Array()
+static var seg_c3z := PackedFloat64Array()
 
 static func ensure_orbit_tables() -> void:
   if not orbit_rate.is_empty():
@@ -51,6 +63,38 @@ static func ensure_orbit_tables() -> void:
     orbit_rate[idx] = 1. + .017 * sin(j * 3.45)
     orbit_offset[idx] = FLAKE_PHASES[source] - .08 * source + FLAKE_SHIFTS[j]
     orbit_scale[idx] = 1. + (10. * sin(1.41 * j) + 4.) * .005
+  seg_c0x.resize(9)
+  seg_c1x.resize(9)
+  seg_c2x.resize(9)
+  seg_c3x.resize(9)
+  seg_c0y.resize(9)
+  seg_c1y.resize(9)
+  seg_c2y.resize(9)
+  seg_c3y.resize(9)
+  seg_c0z.resize(9)
+  seg_c1z.resize(9)
+  seg_c2z.resize(9)
+  seg_c3z.resize(9)
+  for n in 9:
+    var p0: Vector3 = PATH_LOOP[n]
+    var p1: Vector3 = PATH_LOOP[n + 1]
+    var p2: Vector3 = PATH_LOOP[n + 2]
+    var p3: Vector3 = PATH_LOOP[n + 3]
+    var c1 := (-p0 + p2) * .5
+    var c2 := (2. * p0 - 5. * p1 + 4. * p2 - p3) * .5
+    var c3 := (-p0 + 3. * p1 - 3. * p2 + p3) * .5
+    seg_c0x[n] = p1.x
+    seg_c1x[n] = c1.x
+    seg_c2x[n] = c2.x
+    seg_c3x[n] = c3.x
+    seg_c0y[n] = p1.y
+    seg_c1y[n] = c1.y
+    seg_c2y[n] = c2.y
+    seg_c3y[n] = c3.y
+    seg_c0z[n] = p1.z
+    seg_c1z[n] = c1.z
+    seg_c2z[n] = c2.z
+    seg_c3z[n] = c3.z
 var points := PackedVector2Array()
 var coords := PackedVector2Array()
 var normals := PackedColorArray()

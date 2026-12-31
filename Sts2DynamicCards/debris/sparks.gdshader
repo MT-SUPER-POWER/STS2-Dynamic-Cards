@@ -1,13 +1,14 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://Sts2DynamicCards/debris/orbit.gdshaderinc"
 
-uniform float phase;
+uniform vec3 spark_state; // x = phase, y = heat, z = idle_phase
 uniform float flight;
 uniform vec2 heading;
 uniform vec4 hits[6]; // location, time, magnitude
 uniform float variant;
-uniform float heat;
 uniform vec4 fragments[17];
+uniform bool gpu_idle = false;
 uniform bool frame;
 uniform bool art;
 
@@ -52,23 +53,38 @@ void vertex() {
   } else if (i>=48.) {
     // Let only a few flecks escape the moving fragments. Keep the rest
     // of the shared batch dormant until the card is actually played.
-    int slot = INSTANCE_ID%9;
-    vec4 source = fragments[slot];
-    t = fract(phase*(.39+.26*b)+a);
-    float hot = smoothstep(.26,1.20,heat);
-    vec2 up = source.y < -211. ? vec2(.0,-1.) : vec2(sign(source.x),.0);
-    vec2 arc = normalize(up*.73+vec2(.68*sin(i*2.),-.95));
-    p = source.xy+arc*(source.w*.76+t*(10.+13.*c+12.*hot));
-    p.y += 6.*t*t;
-    ray = arc;
-    extent = vec2(1.1+hot*1.45,.57+.49*a);
-    shade = .98-.45*t;
-    alpha = sin(3.14159*t)*(.56+.37*hot);
-    if (!frame || i>=54.+15.*hot || source.w<.5) alpha = .0;
+    float hot = smoothstep(.26,1.20,spark_state.y);
+    if (!frame || i>=54.+15.*hot) {
+      t = -1.;
+      alpha = .0;
+      p = vec2(.0);
+      ray = vec2(1.,.0);
+      extent = vec2(.0);
+      shade = .0;
+    } else {
+      int slot = INSTANCE_ID%9;
+      vec4 source;
+      if (gpu_idle) {
+        vec3 pos = orbit_eval_pos(slot, spark_state.z);
+        source = vec4(pos.xy, .0, ORBIT_DATA[slot].w * (1. + pos.z * .0014));
+      } else {
+        source = fragments[slot];
+      }
+      t = fract(spark_state.x*(.39+.26*b)+a);
+      vec2 up = source.y < -211. ? vec2(.0,-1.) : vec2(sign(source.x),.0);
+      vec2 arc = normalize(up*.73+vec2(.68*sin(i*2.),-.95));
+      p = source.xy+arc*(source.w*.76+t*(10.+13.*c+12.*hot));
+      p.y += 6.*t*t;
+      ray = arc;
+      extent = vec2(1.1+hot*1.45,.57+.49*a);
+      shade = .98-.45*t;
+      alpha = sin(3.14159*t)*(.56+.37*hot);
+      if (source.w<.5) alpha = .0;
+    }
   } else {
     int slot = INSTANCE_ID/8;
     vec4 hit = hits[slot];
-    t = (phase-hit.z)/(.23+.25*b);
+    t = (spark_state.x-hit.z)/(.23+.25*b);
     vec2 unit = vec2(cos(6.283*a),sin(6.283*a));
     p = hit.xy + unit*(9.+36.*c)*t*(2.-t)*hit.w + vec2(.0,18.*t*t);
     ray = vec2(unit.x,unit.y+.48*t);

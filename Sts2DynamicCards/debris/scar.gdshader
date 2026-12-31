@@ -1,9 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform float clock;
-uniform vec2 meteor;
-uniform float lifting;
+uniform vec4 state; // xy = meteor, z = clock, w = lifting
 
 float hash(vec2 p) {
   vec3 h = fract(p.xyx*vec3(.1031,.103,.0973));
@@ -41,10 +39,11 @@ void fragment() {
   vec2 q=abs(p)-vec2(128.,188.);
   float r=length(max(q,vec2(.0)))+min(max(q.x,q.y),.0)-20.;
   if (abs(r)>27.) discard;
+  float clock = state.z;
   float impulse=strike(clock,p,vec2(147.,-117.));
   impulse=max(impulse,strike(clock-.23333,p,vec2(-146.,149.)));
   impulse=max(impulse,strike(clock-.48333,p,vec2(99.,199.)));
-  float graze=exp(-length(p-meteor)*.018);
+  float graze=exp(-length(p-state.xy)*.018);
   float face=smoothstep(-18.,-9.,r)*(1.-smoothstep(-1.,.7,r));
   float guard=smoothstep(27.,33.,length(p-vec2(-134.,-194.)));
   guard*=1.-smoothstep(126.,133.,-p.y)*(1.-smoothstep(193.,205.,-p.y));
@@ -53,7 +52,7 @@ void fragment() {
   float chip=smoothstep(.51,.60,flake-r*.001+.05*(s-.5));
   vec3 soot=mix(vec3(.107,.074,.08),vec3(.38,.149,.073),smoothstep(.64,.74,flake));
   vec4 ink=vec4(soot,(.17+.61*chip)*face*guard);
-  float blush=.81*impulse+.73*graze+.42*lifting;
+  float blush=.81*impulse+.73*graze+.42*state.w;
   vec3 hot=vec3(1.,.31,.047);
   ink.rgb=mix(ink.rgb,hot,clamp(blush,.0,.98));
   ink.a=max(ink.a,blush*face*guard*.66);
