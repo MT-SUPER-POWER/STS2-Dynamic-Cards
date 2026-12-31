@@ -39,7 +39,29 @@ static func make(single := false) -> MeshInstance2D:
   batch.material = ShaderMaterial.new()
   batch.material.shader = Surface
   batch.material.set_shader_parameter("bolide", single)
+  if not single:
+    _configure_spin(batch.material,hash(batch.get_instance_id()))
   return batch
+
+# Pick a stable orientation and rate for each piece once, when its view is
+# created. This never advances the game's RNG. Motion still owns the orbit.
+static func _configure_spin(material: ShaderMaterial, salt: int) -> void:
+  var tilt := PackedVector4Array()
+  var roll := PackedVector4Array()
+  var phases := PackedVector4Array()
+  for i in PIECES:
+    var bits := hash(salt+i)
+    var x := float(bits & 1023)/1024.
+    var y := float((bits>>10) & 1023)/1024.
+    var z := float((bits>>20) & 1023)/1024.
+    var lean := Vector3(2.*x-1.,2.*y-1.,.29+.36*z).normalized()
+    var axis := Vector3(lean.y,-lean.x,.4+.41*x).normalized()
+    tilt.append(Vector4(lean.x,lean.y,lean.z,.64+.63*z))
+    roll.append(Vector4(axis.x,axis.y,axis.z,-1. if y<.42 else 1.))
+    phases.append(Vector4(TAU*x,TAU*y,TAU*z,.13+.19*y))
+  material.set_shader_parameter("tilt_axes",tilt)
+  material.set_shader_parameter("roll_axes",roll)
+  material.set_shader_parameter("spin_phases",phases)
 
 static func path(t: float, spread: float) -> Vector3:
   var u := fposmod(t+.017*sin(t*TAU-.39)+.00647,1.)*PATH.size()

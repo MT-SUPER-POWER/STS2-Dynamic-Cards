@@ -4,6 +4,10 @@ render_mode unshaded;
 // A single canvas batch. UV.x carries the depth of a vertex, UV.y selects
 // a rock and pass, RGB encodes a flat face normal. All views share the mesh.
 uniform bool bolide;
+// Per-view constants. The fourth components are speed, sign and tilt rate.
+uniform vec4 tilt_axes[17];
+uniform vec4 roll_axes[17];
+uniform vec4 spin_phases[17];
 uniform vec4 bodies[17]; // xy, spin, radius
 uniform vec4 axes[17];   // travel direction, depth, temperature
 uniform vec4 traces[80]; // sampled world lines of four fast bodies
@@ -105,9 +109,27 @@ void vertex() {
     shade = vec4(1.,.23+.21*extended,.043,.65*hot+.35*extended);
   } else {
     vec3 axis = normalize(vec3(.43,.61,.8));
-    vec2 spin = vec2(cos(pose.z),sin(pose.z));
-    vec3 local = tumble(vec3(VERTEX,UV.x),axis,spin);
-    vec3 normal = tumble(COLOR.rgb*2.-1.,axis,spin);
+    vec3 local = vec3(VERTEX,UV.x);
+    vec3 normal = COLOR.rgb*2.-1.;
+    float angle = pose.z;
+    if (!bolide) {
+      vec4 lean = tilt_axes[index];
+      vec4 roll = roll_axes[index];
+      vec4 phase = spin_phases[index];
+      // The original angle includes drag impulses. Use it as a continuous
+      // clock for the two rotations, without moving the center or the wake.
+      float slow = angle*lean.w;
+      float swing = .84*sin(.73*slow+phase.x)+.52*sin(.37*slow+phase.y);
+      angle = (slow+swing)*roll.w+phase.z;
+      float tilt = slow*phase.w+phase.x;
+      vec2 wobble = vec2(cos(tilt),sin(tilt));
+      local = tumble(local,lean.xyz,wobble);
+      normal = tumble(normal,lean.xyz,wobble);
+      axis = roll.xyz;
+    }
+    vec2 spin = vec2(cos(angle),sin(angle));
+    local = tumble(local,axis,spin);
+    normal = tumble(normal,axis,spin);
     facing=local;
     float back = float(kind);
     float rim = max(.0,dot(normal.xy,dir.xy));

@@ -2366,6 +2366,15 @@ func check_debris_mesh(fx) -> void:
   assert(fx.hardware.material.shader.resource_path.ends_with("/debris/instruments.gdshader"))
   assert(fx.edge.material.shader.resource_path.ends_with("/debris/rocks.gdshader"))
   assert(fx.motion.Rocks.BODIES[0].w==0.)
+  var tilt: PackedVector4Array = fx.edge.material.get_shader_parameter("tilt_axes")
+  var roll: PackedVector4Array = fx.edge.material.get_shader_parameter("roll_axes")
+  var phases: PackedVector4Array = fx.edge.material.get_shader_parameter("spin_phases")
+  assert(tilt.size()==fx.motion.Rocks.PIECES and roll.size()==tilt.size() and phases.size()==tilt.size())
+  for i in tilt.size():
+    assert(Vector3(tilt[i].x,tilt[i].y,tilt[i].z).is_normalized())
+    assert(Vector3(roll[i].x,roll[i].y,roll[i].z).is_normalized())
+    assert(absf(roll[i].w)==1. and tilt[i].w>0. and phases[i].w>0.)
+  assert(phases[0]!=phases[1])
 
 func check_debris_runtime(preview: Node, scene: PackedScene) -> void:
   var card: Control = preview.make_card(preview,"debris")
@@ -2378,6 +2387,7 @@ func check_debris_runtime(preview: Node, scene: PackedScene) -> void:
   var fx = frame.effect
   assert(canvas.get_child_count()==initial+2)
   assert(fx.motion.arrival==3 and not fx.in_hand)
+  var rotations: PackedVector4Array = fx.edge.material.get_shader_parameter("spin_phases")
   frame.debris_arrived(3,true,.18)
   frame._process(.1)
   assert(not fx.visible and card.visible and fx.motion.clock==0.)
@@ -2415,6 +2425,9 @@ func check_debris_runtime(preview: Node, scene: PackedScene) -> void:
   var fire = fx.burn
   fire.set_process(false)
   assert(fire.get_parent()==vfx and card.get_parent()==viewport)
+  # No re-roll at hand entry, after a full orbit or when the VFX takes over.
+  assert(fx.edge.material.get_shader_parameter("spin_phases")==rotations)
+  assert(fire.field.material.get_shader_parameter("spin_phases")==rotations)
   assert(not dust.visible and output.modulate.a==0.)
   fire.advance(.67)
   assert(not fire.sheet.visible and fire.hero.visible and fire.hero.mesh==fx.art.mesh)
@@ -2550,6 +2563,7 @@ func check_debris(p: DebrisPreview) -> void:
   assert(target.motion.bodies[head]!=motion.bodies[head] and target.art.material!=fx.art.material)
   assert(target.hardware.mesh==fx.hardware.mesh and target.hardware.material!=fx.hardware.material)
   assert(target.sparks.multimesh==fx.sparks.multimesh and target.edge.material!=fx.edge.material)
+  assert(target.edge.material.get_shader_parameter("spin_phases")!=fx.edge.material.get_shader_parameter("spin_phases"))
   var center := target.view.position
   drag(p,center,.06)
   assert(p.hover==target and target.view.scale.x>1.)
