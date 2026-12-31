@@ -5,11 +5,11 @@ Animated artwork and frames for 12 original cards. This mod only changes visuals
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
 [hr][/hr]
-[h2]v0.7.2 · Wither Rework[/h2]
+[h2]v0.7.3 · Frantic Escape Sandworm Performance Hotfix[/h2]
 
-[b]Three-stage artwork & clasping frame[/b]  The hands grip the frame one after the other on draw and steady on hover. Each upgrade erodes flesh from wrist to fingertips, revealing bone at +1 and growing sharp claws with corner hooks at +2.
+[b]GPU batching fix[/b]  Fixes stuttering when dragging or playing Frantic Escape during The Insatiable boss fight. Migrated 185 burrow lip grains, 540 falling sand streams, rim rocks/whirlpool, and the 420-particle play burst to shared static GPU meshes with identical visuals: single-card drag overhead -92.0% draw calls / -98.7% objects, 6-card drag 34.75 → 4.86–7.06 ms, and locked 60 FPS in live Sandworm boss playtesting.
 
-[b]Turn-end fractures & separate toggles[/b]  At turn end, each copy in hand squeezes in sequence—from light scratches to dents, fine cracks, and shattered chips along the fingertips—before recovering. Artwork and Frame can now be toggled independently for Wither.
+[b]Previous (v0.7.2)[/b]  Wither rework with three-stage animated artwork, clasping frame, turn-end fracture effects, and separate Artwork/Frame toggles.
 
 [hr][/hr]
 [h2]Card Effects[/h2]
