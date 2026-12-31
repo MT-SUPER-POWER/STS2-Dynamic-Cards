@@ -1,10 +1,12 @@
 # Changelog
 
-## 未发布
+## [Unreleased]
 
+- **霉运（Bad Luck）局内运行时接入与 GPU 化**：现已支持 14 张原版卡牌。运行时全面去除逐卡静态 `SubViewport` 与逐帧 CPU `draw_line()`，改用跨实例共享静态网格（`LooseGlass`、`Faults` GPU 裂纹网格、`GlassMesh`）与单次烘焙共享静态 `ImageTexture`（`MirrorCache`、`PortraitCracks`），并延迟创建 3D 碎裂 `SubViewport`（待机/悬停零 3D 开销）。完整对接悬停指尖逼近、回合末抬起/碎裂抛物线飞入弃牌堆（含普通/快速/即时与 `NCard.Body` 变暗隔离）及手牌消耗 `ExhaustCarrier` 镜片翻转坠落；支持卡框与卡图独立开关、14 卡动效设置页与原生节点洁净恢复，并补齐 `tests/smoke.gd` 与 `tests/benchmark.gd` 覆盖。
+- **碎屑（Debris）CPU 热路径优化与基准覆盖**：消除 `Sts2DynamicCardsCode/debris/` 逐帧数组分配，对已稳定弹簧阻尼与碎岩轨道实施休眠与内联，并缓存 `ShaderMaterial` 与未变 uniform（数值误差 ≤ 1 ULP）；同步将 `debris`、`debris_drag`、`debris_exhaust` 纳入 `tests/benchmark.gd` D3D12 基准（10 张同屏 `cpu_us` 降幅达 `-44.9%`）。
 - **[诊断系统升级（#24）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)**　升级为按启动分片轮转的双轨黑匣子 + 后台 `godot.log` 镜像 + 单包 `.zip` 导出（直接输出至 `data/diagnostics-<时间>_<场景>.zip`，保留最近 7 天 / 最多 20 次启动 / 12 MB 兜底与最新 10 份诊断包）。支持高刷新率相对掉帧、单帧 `≥ 100ms` 尖峰、高频 `Reload`、异构渲染管线、高活跃爆发与残留泄漏 6 类独立自动抓拍（均附带触发前 10 秒高清时间线并排除切后台误触），新增本 Mod 核心 Hook 耗时统计与退场 `HOOK_SUMMARY`、战斗峰值账本、跨启动 Mod 差异对照，并将 `[ERROR]` 与 `[WARN]` 拆分为独立队列避免报错被启动警告挤出。详见[诊断与日志导出](docs/diagnostics.md)。
 - **[碎屑（Debris）与迫降](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/27)**　迫降的陨石从远处加速放大，砸中抽牌堆图标后，火光扫过新入手的碎屑。岩块和金属片保持原有环绕轨迹，每块都有独立的转轴和翻滚节奏。撞裂的仪表、断管和警戒带会随提牌动作变化。主动花 1 点能量打出碎屑时，碎岩被甩入尾焰，大螺丝最后烧尽。保留自动打出、其他来源消耗与回合末弃牌的原版流程。
-- **霉运的两种碎裂**　`pnpm preview bad_luck --combat` 轮播普通弃牌、快速弃牌和手牌消耗。回合末霉运升至中央，失去 13 点生命时整面镜子碎开。卡图、字迹和镜边碎片沿同一条弧线飞入弃牌堆。消耗时以玻璃自然坠落代替烧牌，生命和弃牌计数不变。仅供独立预览。
+- **霉运的两种碎裂**　`pnpm preview bad_luck --combat` 轮播普通弃牌、快速弃牌和手牌消耗。回合末霉运升至中央，失去 13 点生命时整面镜子碎开。卡图、字迹和镜边碎片沿同一条弧线飞入弃牌堆。消耗时以玻璃自然坠落代替烧牌，生命和弃牌计数不变。
 - **[霉运（Bad Luck）独立预览](preview/bad_luck.tscn)**　24 片碎玻璃贴近镜边浮动，抬牌时稍稍落后，停稳时错开回摆。轻触后，手向右下方撤回，倒影仍贴在镜上。细纹从原画延伸至磨边和说明区，「霉」「运」和数字 1、3 随各自的镜片翻转。Shift + H 查看五张手牌，B 开关环绕。
 
 ## v0.7.3

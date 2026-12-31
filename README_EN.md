@@ -36,51 +36,108 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 
 ## Card animations
 
-Enable both Frame and Artwork to see Soot burn away.
+Now supports **14 original cards**, each with independent Frame and Artwork toggles. Enable both Frame and Artwork to see Soot burn away.
 
-<p align="center">
-  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="640" alt="Soot glows on draw, rekindles on focus and burns to smoke on exhaust" /></a>
-</p>
+<div align="center">
+<table align="center">
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="100%" alt="Soot glows on draw, rekindles on focus and burns to smoke on exhaust" /></a><br />
+      <b>Soot</b> · Glow on draw, rekindle on focus &amp; burn to smoke
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="100%" alt="Four copies of Frantic Escape side by side. The first three show the cost icon at Sandpit 4, 2 and 1. Lifting the fourth reveals the burrow and the sandworm’s limbs." /></a><br />
+      <b>Frantic Escape</b> · Sandpit stages &amp; burrow pickup
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-Showcase.gif" width="100%" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a><br />
+      <b>Regret</b> · Three hand-size stages side by side
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="100%" alt="Toxic bubbles over at turn end and shrinks to a single drop when played" /></a><br />
+      <b>Toxic · 0.5× speed</b>　① In hand at turn end　② Played manually
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Wither.gif"><img src="workshop/asset/Wither.gif" width="100%" alt="Wither grips the frame on draw, reveals bone at +1 and claws at +2, and progresses from scratches to dents, fine cracks and shattered chips at turn end" /></a><br />
+      <b>Wither</b> · Draw, upgrades &amp; turn-end squeeze · <a href="workshop/asset/Wither-stages.gif">Three-stage comparison</a>
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="100%" alt="Normality locks the hand. The chains fall on discard and shatter on exhaust." /></a><br />
+      <b>Normality</b> · Lock, discard &amp; exhaust · <a href="workshop/asset/Normality-chains.gif">Slow-motion relay &amp; Bound</a> · <a href="workshop/asset/Normality.gif">Single-card GIF</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="100%" alt="Ascender's Bane" /></a><br />
+      <b>Ascender's Bane</b> · Drifting wisps &amp; Ethereal exhaust
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Beckon.gif"><img src="workshop/asset/Beckon.gif" width="100%" alt="Beckon tracks the cursor, fades the border water on lift, closes its eye on play, opens on reveal, draws in wisps and turns gold at turn end" /></a><br />
+      <b>Beckon</b> · Cursor tracking, lift fade &amp; turn-end gold
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="100%" alt="Slimed" /></a><br />
+      <b>Slimed</b> · Pulling, recoil &amp; snapping strands
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Void.mp4"><img src="workshop/asset/Void.gif" width="100%" alt="Void" /></a><br />
+      <b>Void</b> · Draw vortex &amp; red flash
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Burn.mp4"><img src="workshop/asset/Burn.gif" width="100%" alt="Burn" /></a><br />
+      <b>Burn</b> · Blisters, sparks &amp; turn-end flare
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="100%" alt="Dazed" /></a><br />
+      <b>Dazed</b> · Helmet ribbons &amp; blue butterflies
+    </td>
+  </tr>
+</table>
+</div>
 
-<p align="center">
-  <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="Four copies of Frantic Escape side by side. The first three show the cost icon at Sandpit 4, 2 and 1. Lifting the fourth reveals the burrow and the sandworm’s limbs." /></a>
-</p>
-<p align="center">
-  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-Showcase.gif" width="640" alt="Regret at turn end with 1, 2–3 and 4 or more cards in hand, shown side by side" /></a>
-</p>
-<p align="center">
-  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="Toxic bubbles over at turn end and shrinks to a single drop when played" /></a><br />
-  <b>Toxic · 0.5× speed</b>　① In hand at turn end　② Played manually
-</p>
-<p align="center">
-  <a href="workshop/asset/Wither.gif"><img src="workshop/asset/Wither.gif" width="640" alt="Wither grips the frame on draw, reveals bone at +1 and claws at +2, and progresses from scratches to dents, fine cracks and shattered chips at turn end" /></a><br />
-  Wither · Draw, upgrades and turn-end squeeze · <a href="workshop/asset/Wither-stages.gif">Three-stage comparison</a>
-</p>
-<p align="center">
-  <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="Normality locks the hand. The chains fall on discard and shatter on exhaust." /></a><br />
-  Normality · Lock, discard and exhaust · [Slow-motion relay & Bound](workshop/asset/Normality-chains.gif) · [Single-card GIF](workshop/asset/Normality.gif)
-</p>
-<p align="center">
-  <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="Ascender's Bane" /></a>
-</p>
-<p align="center">
-  <a href="workshop/asset/Beckon.gif"><img src="workshop/asset/Beckon.gif" width="640" alt="Beckon tracks the cursor, fades the border water on lift, closes its eye on play, opens on reveal, draws in wisps and turns gold at turn end" /></a>
-</p>
-<p align="center">
-  <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="640" alt="Slimed" /></a>
-</p>
-<p align="center">
-  <a href="assets/Void.mp4"><img src="workshop/asset/Void.gif" width="640" alt="Void" /></a>
-</p>
-<p align="center">
-  <a href="assets/Burn.mp4"><img src="workshop/asset/Burn.gif" width="640" alt="Burn" /></a>
-</p>
-<p align="center">
-  <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="Dazed" /></a>
-</p>
+### Newly Integrated Cards (Debris & Bad Luck)
+
+<div align="center">
+<table align="center">
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="100%" alt="Debris Crash Landing ten-card hand preview showing a distant meteor hitting the draw pile, lighting up ten Debris cards in sequence, hovering, and playing one to burn away" /></a><br />
+      <b>Debris</b> · Crash Landing meteor, ten-card hand &amp; play ablation
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="100%" alt="Debris close-up showing independently tumbling rocks and metal shards, red pressure gauge while shaking, and the giant screw burning away last when played" /></a><br />
+      <b>Debris</b> · Floating debris, shake &amp; screw-last ablation
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="100%" alt="Bad Luck five-card hand preview showing normal and fast turn-end shatters flying into the discard pile, plus hand exhaust where shards tumble down" /></a><br />
+      <b>Bad Luck</b> · Turn-end mirror shatter &amp; hand exhaust tumble
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="100%" alt="Bad Luck close-up showing the silver mirror reflection, fingertip approaching on hover, cracks spreading on contact, and glass shards falling away" /></a><br />
+      <b>Bad Luck</b> · Silver mirror reflection, touch fracture &amp; falling shards
+    </td>
+  </tr>
+</table>
+</div>
+
+**Debris** — Now integrated in-game. Crash Landing starts with a distant spark that grows into a meteor rushing toward the draw pile icon, lighting up each new Debris in turn. Rocks and metal shards tumble at different speeds in front of and behind the frame; lifting one pushes the pressure gauge into the red, and spending 1 Energy to play it burns away the frame and rocks first while the screw goes last. Run `pnpm preview debris --hand` to simulate a full hand. [Controls](CONTRIBUTING.md#碎屑独立预览)
+
+**Bad Luck** — Now integrated in-game with independent Frame and Artwork toggles. Twenty-four loose glass shards drift around the silver mirror rim while a fingertip approaches on hover. At turn end, the card lifts, spreads cracks on contact, and shatters across a parabolic arc into the discard pile when HP drops. Exhausting it in hand tumbles the glass shards away instead of burning. Run `pnpm preview bad_luck --combat` or `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn).
 
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
+| [Bad Luck](workshop/asset/BadLuck.gif) | The silver mirror reflects the room as 24 loose glass chips drift along its rim and a fingertip approaches on hover. At turn end, cracks spread across the portrait and text before the entire mirror shatters along an arc into the discard pile; exhausting in hand tumbles the shards downward. Supports independent Frame and Artwork toggles. [Combat preview GIF](workshop/asset/BadLuck-combat.gif) · [Interactive preview](CONTRIBUTING.md#霉运回合末模拟) |
+| [Debris](workshop/asset/Debris.gif) | Crash Landing launches a meteor into the draw pile and lights up each newly generated Debris card in turn. Rocks and metal shards tumble independently around the frame, lifting pushes the pressure gauge into the red, and playing it for 1 Energy ablates the frame and rocks before the giant screw burns away last. [Ten-card hand GIF](workshop/asset/Debris-hand.gif) · [Interactive preview](CONTRIBUTING.md#碎屑独立预览) |
 | [Wither](workshop/asset/Wither.gif) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Three-stage comparison](workshop/asset/Wither-stages.gif) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Normality](workshop/asset/Normality-hand.gif) | The corner chains sway independently. Your first two plays each tighten a chain. On the third, the chains and crimson-violet glow spread across your hand. The clasps snap shut while the loose ends keep swaying. Later draws lock too. Discard the last copy and the chains fall away. Exhaust it and the locks shatter. The Queen’s green Bound chains stay in place. Normality unlocks on a new turn. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Regret](assets/Regret-stages.mp4) | Mist drifts across the portrait. Shadows thicken around the frame as your hand grows. At turn end, the bands tug at the ankle with Regret alone, pull at the shoulder and hip with 2–3 cards in hand, or tear the figure apart with 4 or more. They then withdraw. Run `pnpm preview regret --compare` to see all three. |
@@ -101,27 +158,3 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 ---
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
-
-**Debris · in-game test build**　Crash Landing starts with a distant spark. It grows into a meteor as it rushes toward the draw pile icon. Each new Debris lights up in turn. Rocks and metal shards tumble at different speeds as they pass in front of and behind the frame. Lifting one pushes the pressure gauge into the red. When you spend 1 Energy to play it, the frame and rocks burn away first and the screw goes last. Run `pnpm preview debris --hand` to simulate a full hand. [Controls](CONTRIBUTING.md#碎屑独立预览)
-
-<p align="center">
-  <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="640" alt="Debris Crash Landing ten-card hand preview showing a distant meteor hitting the draw pile, lighting up ten Debris cards in sequence, hovering, and playing one to burn away" /></a><br />
-  Debris (in-game test build) · Crash Landing meteor, ten-card hand &amp; play ablation · <a href="workshop/asset/Debris.gif">Close-up GIF</a>
-</p>
-
-<p align="center">
-  <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="640" alt="Debris close-up showing independently tumbling rocks and metal shards, red pressure gauge while shaking, and the giant screw burning away last when played" /></a><br />
-  Debris (in-game test build) · Floating debris, shake &amp; screw-last ablation
-</p>
-
-**Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn).
-
-<p align="center">
-  <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="640" alt="Bad Luck five-card hand preview showing normal and fast turn-end shatters flying into the discard pile, plus hand exhaust where shards tumble down" /></a><br />
-  Bad Luck (standalone preview) · Turn-end discard &amp; hand exhaust · <a href="workshop/asset/BadLuck.gif">Close-up GIF</a>
-</p>
-
-<p align="center">
-  <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="640" alt="Bad Luck close-up showing the silver mirror reflection, fingertip approaching on hover, cracks spreading on contact, and glass shards falling away" /></a><br />
-  Bad Luck (standalone preview) · Silver mirror reflection, touch fracture &amp; falling shards
-</p>
