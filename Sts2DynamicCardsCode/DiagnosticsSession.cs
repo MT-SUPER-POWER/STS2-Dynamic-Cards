@@ -10,7 +10,9 @@ namespace Sts2DynamicCards;
 internal static partial class Diagnostics
 {
   private const string SessionsDir = "sessions";
-  private const int MaxRetainedSessions = 5;
+  private const int MaxRetainedSessionDays = 7;
+  private const int MaxRetainedSessions = 20;
+  private const long MaxTotalSessionBytes = 12L * 1024 * 1024;
   private const int MaxSessionPartBytes = 1024 * 1024;
   private const int MaxSessionParts = 4;
   private const int MaxGodotLogParts = 3;
@@ -106,27 +108,80 @@ internal static partial class Diagnostics
     try
     {
       var files = storage.List(SessionsDir);
-      var folders = new HashSet<string>(StringComparer.Ordinal);
+      var bySession = new Dictionary<string, List<string>>(StringComparer.Ordinal);
       foreach (var file in files)
       {
         // Format: sessions/<sessionId>/...
         var parts = file.Split('/');
-        if (parts.Length >= 3) folders.Add(parts[1]);
+        if (parts.Length < 3) continue;
+        if (!bySession.TryGetValue(parts[1], out var list))
+        {
+          list = new List<string>();
+          bySession[parts[1]] = list;
+        }
+        list.Add(file);
       }
-      if (!string.IsNullOrEmpty(currentSessionId)) folders.Add(currentSessionId);
 
-      var ordered = folders.OrderBy(id => id, StringComparer.Ordinal).ToList();
-      var excess = ordered.Count - MaxRetainedSessions;
-      for (int i = 0; i < excess; i++)
+      var ordered = bySession.Keys
+        .Where(id => id != currentSessionId)
+        .OrderBy(id => id, StringComparer.Ordinal)
+        .ToList();
+      if (ordered.Count <= 1) return;
+
+      // Always keep current session plus at least the most recent previous session.
+      var kept = new List<string>(ordered.Count) { ordered[^1] };
+      var cutoff = DateTimeOffset.Now.AddDays(-MaxRetainedSessionDays);
+      var toDelete = new List<string>();
+
+      for (int i = ordered.Count - 2; i >= 0; i--)
       {
-        if (ordered[i] == currentSessionId) continue;
-        storage.DeleteFolder($"{SessionsDir}/{ordered[i]}");
+        var id = ordered[i];
+        var expired = TryParseSessionTime(id, out var startedAt) && startedAt < cutoff;
+        if (expired || kept.Count + 1 >= MaxRetainedSessions)
+          toDelete.Add(id);
+        else
+          kept.Add(id);
       }
+
+      kept.Reverse(); // oldest -> newest
+      if (kept.Count > 4)
+      {
+        long totalBytes = 0;
+        var sizes = new List<long>(kept.Count);
+        foreach (var id in kept)
+        {
+          long sessionBytes = 0;
+          foreach (var file in bySession[id])
+            sessionBytes += storage.ReadBytes(file)?.Length ?? 0;
+          sizes.Add(sessionBytes);
+          totalBytes += sessionBytes;
+        }
+        for (int i = 0; i < kept.Count - 1 && totalBytes > MaxTotalSessionBytes; i++)
+        {
+          toDelete.Add(kept[i]);
+          totalBytes -= sizes[i];
+        }
+      }
+
+      foreach (var id in toDelete)
+        storage.DeleteFolder($"{SessionsDir}/{id}");
     }
     catch (Exception e)
     {
       GD.PushWarning($"[{ModId}] Could not prune old sessions: {e.Message}");
     }
+  }
+
+  private static bool TryParseSessionTime(string sessionId, out DateTimeOffset timestamp)
+  {
+    timestamp = default;
+    if (sessionId.Length < 13) return false;
+    return DateTimeOffset.TryParseExact(
+      sessionId[..13],
+      "yyMMdd_HHmmss",
+      CultureInfo.InvariantCulture,
+      DateTimeStyles.AssumeLocal,
+      out timestamp);
   }
 
   private static void EnqueueIo(Action<ModStorage> work)
@@ -323,6 +378,8 @@ internal static partial class Diagnostics
     try
     {
       if (activeCombat != null) FinalizeCombatRecord();
+      var hookSummary = FormatHookSummaryLine();
+      if (!string.IsNullOrEmpty(hookSummary)) LogEvent("HOOK_SUMMARY", hookSummary);
       LogEvent("SESSION_END", $"uptime={clockSeconds:F1}s peak_dt={sessionPeakDeltaMs:F1}ms attaches={totalAttaches} detaches={totalDetaches} anomalies={TotalAutoSnapshotCount()}");
       SyncSessionMeta(force: true);
       FlushPendingLines(force: true);
@@ -333,6 +390,19 @@ internal static partial class Diagnostics
     {
       // Never throw during game shutdown.
     }
+  }
+
+  private static string FormatHookSummaryLine()
+  {
+    var tickToMs = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+    var parts = new List<string>(HookNames.Length);
+    for (int i = 0; i < HookNames.Length; i++)
+    {
+      var m = Hooks[i];
+      if (m.Count == 0) continue;
+      parts.Add($"{HookNames[i]}={m.Count}/{m.TotalTicks * tickToMs:F2}ms/max{m.MaxTicks * tickToMs:F2}ms");
+    }
+    return string.Join(" ", parts);
   }
 
   private static byte[] CompressUtf8(string text)

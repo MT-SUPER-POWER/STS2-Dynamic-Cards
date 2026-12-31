@@ -11,7 +11,7 @@
 | 命令 | 作用 |
 | --- | --- |
 | `dc status` | 打印实时摘要（当前会话 ID、FPS 与基线帧率、单帧最大尖峰、Draw Calls、活跃卡数、Reload / 复用速率、战斗与异常计数），不写文件。 |
-| `dc export` | 导出单个脱敏诊断包 `data/diagnostics/<时间>_<场景>.zip`（内含总览报告、最近 5 次启动的黑匣子与归档的 `godot.log`），提示摘要并弹出数据目录。 |
+| `dc export` | 导出单个脱敏诊断包 `data/diagnostics-<时间>_<场景>.zip`（内含总览报告、最近 7 天启动的黑匣子与归档的 `godot.log`），提示摘要并弹出数据根目录（点进 `data` 即可拿到该 `.zip`）。 |
 | `dc open` | 直接打开 Mod 数据目录。 |
 | `dc help` | 查看命令帮助（也支持 `dc --help`）。 |
 
@@ -25,22 +25,22 @@
 
 全部读写均严格通过原版 `ModStorage` 与 `ModHelper.GetLogText()` 完成，不直接访问游戏或系统外部路径：
 
-- **诊断导出包**：`data/diagnostics/<本地时间>_<场景>.zip`（自动保留最新 **10 份**，同时兼容清理旧版 `.log`）：
+- **诊断导出包**：`data/diagnostics-<本地时间>_<场景>.zip`（自动保留最新 **10 份**）。因 `ModStorage.ShowFolder()` 固定打开 Mod 数据根目录，直接放在 `data/` 下只需进一层就能拿到 `.zip`：
   - 战斗中：自动填入当前遭遇 ID（截断至 24 字符以内以符合 `ModStorage` 72 字符路径上限）；
   - 局内非战斗房间（地图、商店、事件等）：填入 `run`；
   - 主菜单：填入 `menu`；
   - 同秒内连续导出时自动追加 `_2`、`_3` 后缀，避免覆盖。
-- **按启动分片的黑匣子与日志镜像**：`data/sessions/<yyMMdd_HHmmss>/`（自动保留最近 **5 次启动**，启动时自动清理更早会话目录）：
+- **按启动分片的黑匣子与日志镜像**：`data/sessions/<yyMMdd_HHmmss>/`（自动保留**最近 7 天**内的启动记录，兜底上限 **20 次启动 / 12 MB**，且至少保底保留当前与上一次启动）：
   - `meta.txt`：当次启动的环境、完整 Mod 列表、动效开关与 Harmony 冲突表（启动完成与延迟补丁后各刷新一次，防止重启增删 Mod 后丢失案发环境）。
-  - `s01.log`（超过 `1 MB` 自动切分至 `s02.log`，单次启动最多 4 片）：内存缓冲并在每 25 秒、攒满 40 行、退战、触发异常或退出时经后台串行队列批量落盘，避免 `ModStorage.AppendText` 高频 `Flush(true)` 影响帧率。
-  - `godot.log.gz`（长局触发 8 MB 截断时滚动为 `godot_p2.log.gz`）：仅在非战斗切换点（主菜单完成、战后、退局、退出、手动导出）把 `ModHelper.GetLogText()` 读取、锚点去重与 GZip 压缩写入全部投递到后台串行 I/O 队列异步完成，避免在主线程阻塞读盘。即使玩家“出事 → 关游戏 → 增删 Mod → 重启后再导出”，出事那次启动的 `godot.log` 与 Mod 列表依然完整保存在包内。
+  - `s01.log`（超过 `1 MB` 自动切分至 `s02.log`，单次启动最多 4 片）：内存缓冲并在每 25 秒、攒满 40 行、退战、触发异常或退出时经后台串行队列批量落盘，避免 `ModStorage.AppendText` 高频 `Flush(true)` 影响帧率；退出时同时写入 `HOOK_SUMMARY` 留存当次 Hook 耗时汇总。
+  - `godot.log.gz`（长局触发 8 MB 截断时滚动为 `godot_p2.log.gz`）：因创意工坊审核只放行 `ModHelper.GetLogText()`（仅返回当前这一次运行的日志，禁止直接扫 `user://logs/`），我们在非战斗切换点（主菜单完成、开局 `RUN_START`、战后、退局、退出、手动导出）把 `ModHelper.GetLogText()` 读取、锚点去重与 GZip 压缩写入全部投递到后台串行 I/O 队列异步归档。即使玩家“出事 → 关游戏 → 增删 Mod → 反复重启 7 天内再导出”，历次启动的 `godot.log` 与 Mod 列表依然完整保存在包内。
 - **隐私脱敏**：所有写入与导出内容均经原版 `LogSanitizer` 脱敏，自动替换本机用户路径、用户名与 Steam ID。
 - **极端原生闪退兜底**：若游戏在战斗中途瞬间硬崩溃、连退战与退出回调都未及执行，我们的黑匣子分片仍保留崩溃前 25 秒内落盘的事件流与异常切片；如需操作系统崩溃转储或更早的原生日志，可配合游戏内置控制台命令 `getlogs` 一起提供。
 
 ## ZIP 诊断包结构
 
 ```text
-<timestamp>_<scene>.zip
+diagnostics-<timestamp>_<scene>.zip
 ├── report.txt                     # 置顶速览报告
 └── sessions/
     ├── <prev_session>/

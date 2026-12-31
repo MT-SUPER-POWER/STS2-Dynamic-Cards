@@ -79,7 +79,7 @@ internal static partial class Diagnostics
         ? " (no combat data recorded yet; export after playing a fight if diagnosing in-combat issues)"
         : "";
       var summary = ok
-        ? $"Exported data/{relativePath} ({zipBytes.Length / 1024.0:F1} KB, {sessions.Count} session(s), {totalCombats} combat(s), {totalAnomalies} anomaly(ies)){hint}."
+        ? $"Exported data/{relativePath} ({zipBytes.Length / 1024.0:F1} KB, {sessions.Count} session(s), {totalCombats} combat(s), {totalAnomalies} anomaly(ies)) — open 'data' in the popped folder{hint}."
         : $"Failed to write data/{relativePath}.";
       return new ExportOutcome(ok, fileName, summary, sessions.Count, totalCombats, totalAnomalies);
     }
@@ -125,7 +125,7 @@ internal static partial class Diagnostics
 
     AppendAutoSnapshots(sb);
     AppendTimeline(sb);
-    AppendLogSummaryAndTail(sb);
+    AppendLogSummaryAndTail(sb, sessions);
 
     return sb.ToString();
   }
@@ -202,10 +202,12 @@ internal static partial class Diagnostics
     return sb.Length > 0 ? sb.ToString() : fallback;
   }
 
+  private const string ReportPrefix = "diagnostics-";
+
   private static string PickReportPath(ModStorage storage, DateTimeOffset now, string sceneTag)
   {
     var stamp = now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
-    var stem = $"{ReportDir}/{stamp}_{sceneTag}";
+    var stem = $"{ReportPrefix}{stamp}_{sceneTag}";
     var candidate = stem + ".zip";
     if (!storage.Exists(candidate)) return candidate;
     for (int i = 2; i <= 99; i++)
@@ -213,17 +215,18 @@ internal static partial class Diagnostics
       candidate = $"{stem}_{i}.zip";
       if (!storage.Exists(candidate)) return candidate;
     }
-    return $"{ReportDir}/{stamp}.zip";
+    return $"{ReportPrefix}{stamp}.zip";
   }
 
   private static void PruneOldReports(ModStorage storage)
   {
     try
     {
-      var reports = storage.List(ReportDir)
+      var reports = storage.List()
         .Where(name =>
-          name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
-          name.EndsWith(".log", StringComparison.OrdinalIgnoreCase))
+          !name.Contains('/') &&
+          name.StartsWith(ReportPrefix, StringComparison.Ordinal) &&
+          name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         .ToList();
       var excess = reports.Count - MaxRetainedReports;
       for (int i = 0; i < excess; i++) storage.Delete(reports[i]);
@@ -786,10 +789,16 @@ internal static partial class Diagnostics
     sb.AppendLine();
   }
 
-  private static void AppendLogSummaryAndTail(StringBuilder sb)
+  private static void AppendLogSummaryAndTail(StringBuilder sb, List<StoredSessionSummary> sessions)
   {
     sb.AppendLine("--- GAME LOG SUMMARY & TAIL (current session, sanitized) ---");
-    sb.AppendLine($"full_engine_log: sessions/{currentSessionId}/godot.log (plus previous sessions in sessions/)");
+    var archivedLogs = sessions
+      .Where(s => s.HasGodotLog)
+      .Select(s => $"sessions/{s.SessionId}/godot.log")
+      .ToList();
+    sb.AppendLine(archivedLogs.Count > 0
+      ? $"archived_engine_logs ({archivedLogs.Count}): {string.Join(", ", archivedLogs)}"
+      : $"archived_engine_logs: sessions/{currentSessionId}/godot.log");
     try
     {
       var raw = ModHelper.GetLogText();

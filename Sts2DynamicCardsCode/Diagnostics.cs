@@ -21,7 +21,6 @@ internal static partial class Diagnostics
 {
   private const string ModId = "Sts2DynamicCards";
   private const string HarmonyId = "Momo.Sts2DynamicCards";
-  private const string ReportDir = "diagnostics";
   private const int MaxRetainedReports = 10;
 
   private const double SampleIntervalSeconds = 0.5;
@@ -413,6 +412,7 @@ internal static partial class Diagnostics
     {
       lastInRun = true;
       LogEvent("RUN_START", "");
+      SyncGodotLogMirror("run-start", synchronous: false);
     }
     else if (!inRun && lastInRun)
     {
@@ -899,7 +899,7 @@ public sealed class DynamicCardsConsoleCmd : AbstractConsoleCmd
         try
         {
           ModStorage.For("Sts2DynamicCards").ShowFolder();
-          return new CmdResult(true, "Opened STS2 Dynamic Cards data folder (bundles: data/diagnostics/, sessions: data/sessions/).");
+          return new CmdResult(true, "Opened STS2 Dynamic Cards data folder (open 'data' inside for diagnostics-*.zip and sessions/).");
         }
         catch (Exception e)
         {
@@ -910,8 +910,8 @@ public sealed class DynamicCardsConsoleCmd : AbstractConsoleCmd
       case "-h":
         return new CmdResult(true,
           "dc status  - show live FPS, frame spike, draw calls, active frames and anomaly counts\n" +
-          "dc export  - write sanitized data/diagnostics/<timestamp>_<scene>.zip (report + recent sessions + Godot logs) and open folder\n" +
-          "dc open    - open the STS2DynamicCards data folder");
+          "dc export  - write sanitized data/diagnostics-<timestamp>_<scene>.zip (report + last 7 days of sessions & Godot logs) and open folder\n" +
+          "dc open    - open the STS2DynamicCards folder (bundles live in data/)");
       default:
         return new CmdResult(false, "Usage: dc <status|export|open|help>");
     }
