@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **碎屑（Debris）二阶段 GPU 优化**：将 `steam`/`damage`/`glow` 覆盖层由全框 `ColorRect` 替换为跨实例共享的紧凑/空心静态 `ArrayMesh` 以收紧空转遮罩网格；将稳态碎岩、火星与再入尾焰轨道通过共享 `orbit.gdshaderinc` 迁至 GPU 顶点着色器，跳过待机期 18 体 / 17 碎岩 CPU 循环与数组上传，并合并每帧参数上传与标量化拖拽物理热路径。
+- **霉运（Bad Luck）二阶段 GPU 与渲染管线优化**：碎裂末帧完成后冻结 2D `SubViewport` 并移除冗余 2D MSAA，将 3D 碎裂舞台视口按等比视锥缩至 `700×720`；待机态精简 `Faults` 裂纹网格、缓存碎片材质/RID 并去重参数写入，同时收紧前景手部绘制区域并在 `silver`/`hand`/`loose_glass`/`fall` 着色器补齐精确早退。
 - **霉运（Bad Luck）局内运行时接入与 GPU 化**：现已支持 14 张原版卡牌。运行时全面去除逐卡静态 `SubViewport` 与逐帧 CPU `draw_line()`，改用跨实例共享静态网格（`LooseGlass`、`Faults` GPU 裂纹网格、`GlassMesh`）与单次烘焙共享静态 `ImageTexture`（`MirrorCache`、`PortraitCracks`），并延迟创建 3D 碎裂 `SubViewport`（待机/悬停零 3D 开销）。完整对接悬停指尖逼近、回合末抬起/碎裂抛物线飞入弃牌堆（含普通/快速/即时与 `NCard.Body` 变暗隔离）及手牌消耗 `ExhaustCarrier` 镜片翻转坠落；支持卡框与卡图独立开关、14 卡动效设置页与原生节点洁净恢复，并补齐 `tests/smoke.gd` 与 `tests/benchmark.gd` 覆盖。
 - **碎屑（Debris）CPU 热路径优化与基准覆盖**：消除 `Sts2DynamicCardsCode/debris/` 逐帧数组分配，对已稳定弹簧阻尼与碎岩轨道实施休眠与内联，并缓存 `ShaderMaterial` 与未变 uniform（数值误差 ≤ 1 ULP）；同步将 `debris`、`debris_drag`、`debris_exhaust` 纳入 `tests/benchmark.gd` D3D12 基准（10 张同屏 `cpu_us` 降幅达 `-44.9%`）。
 - **[诊断系统升级（#24）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)**　升级为按启动分片轮转的双轨黑匣子 + 后台 `godot.log` 镜像 + 单包 `.zip` 导出（直接输出至 `data/diagnostics-<时间>_<场景>.zip`，保留最近 7 天 / 最多 20 次启动 / 12 MB 兜底与最新 10 份诊断包）。支持高刷新率相对掉帧、单帧 `≥ 100ms` 尖峰、高频 `Reload`、异构渲染管线、高活跃爆发与残留泄漏 6 类独立自动抓拍（均附带触发前 10 秒高清时间线并排除切后台误触），新增本 Mod 核心 Hook 耗时统计与退场 `HOOK_SUMMARY`、战斗峰值账本、跨启动 Mod 差异对照，并将 `[ERROR]` 与 `[WARN]` 拆分为独立队列避免报错被启动警告挤出。详见[诊断与日志导出](docs/diagnostics.md)。
