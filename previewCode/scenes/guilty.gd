@@ -2,7 +2,7 @@ extends "res://previewCode/shared/single_card.gd"
 
 const Apparition := preload("res://previewCode/guilty/apparition.gd")
 const HandRow := preload("res://previewCode/guilty/hand_row.gd")
-const MODES := ["手雾 + 光影","只看光影","上一版"]
+const MODES := ["新版 · 风格化手影","仅卡面光影","旧版 3D 对照"]
 var edge := Apparition.new()
 var row := HandRow.new()
 var fog_only := false
@@ -23,7 +23,7 @@ func _ready() -> void:
   show_card("guilty",edge)
   caption.hide()
   card.get_node("%Portrait").texture = load("res://images/packed/card_portraits/curse/guilty.png")
-  edge.bind_portrait(card.get_node("%Portrait"))
+  edge.bind_card(card)
   set_remaining(remaining)
   hint.z_index = 20
   pose(0.)

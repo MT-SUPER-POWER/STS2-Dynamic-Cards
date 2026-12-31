@@ -3,6 +3,8 @@ render_mode unshaded;
 
 // Coordinates in the installed portrait. All silhouettes and brush edges
 // are sampled from TEXTURE. Nothing is drawn onto the banner or the frame.
+// freedom = 0.0 (5 combats remaining): dark, oppressive, zero top dawn light.
+// freedom = 1.0 (1 combat remaining): warm dusk-lavender to amber dawn wash.
 uniform float cycle;
 uniform float freedom : hint_range(0., 1.) = 0.;
 const vec2 SIZE = vec2(1000.,760.);
@@ -69,6 +71,8 @@ void fragment() {
   float t = cycle*10.;
   float a = TAU*cycle;
   float hold = 1.-freedom;
+  float dawn = smoothstep(.08,1.,freedom);
+
   // A breath, a tug from each side, then both hands pulling together.
   float try_up = phrase(t,vec4(.18,1.88,2.25,2.7))+phrase(t,vec4(2.96,4.04,4.35,4.91))
                + phrase(t,vec4(5.15,5.94,6.19,6.7))+phrase(t,vec4(7.15,8.55,8.89,9.99));
@@ -89,7 +93,6 @@ void fragment() {
   float pin = 1.-smoothstep(425.,735.,p.y);
   vec2 pivot = vec2(483.,358.);
   vec2 q = pivot+turn(p-pivot-travel*center*pin,-tilt*center*pin);
-  // Do not stretch the edge of the texture above the moving fingertips.
   q.y = max(q.y,7.);
   vec3 base = sample_art(TEXTURE,q);
 
@@ -128,34 +131,56 @@ void fragment() {
   float gold = smoothstep(.01,.18,base.r-base.b);
   float ink = 1.-smoothstep(.08,.19,max(base.r,base.b));
   float body = max(gold,ink);
-  // Split the shaft into angled facets that share the existing palette.
-  float beam_x = 554.-p.y*.21 + 27.*sin(a);
-  float width = 33.+freedom*114.+43.*try_up-21.*pull+p.y*.31;
+
+  // Unified sky transformation: keep deep oppressive purple at 5 combats,
+  // then wash smoothly into luminous dusk-lavender -> warm amber dawn.
+  float bg = (1.-body)*(1.-mask);
+  float sky_h = 1.-smoothstep(40.,640.,p.y);
+  float streak_mask = smoothstep(.05,.24,base.r-base.g*.72)*bg*smoothstep(60.,260.,p.y)*(1.-smoothstep(540.,650.,p.y));
+  vec3 dusk_sky = mix(vec3(.24,.18,.31),vec3(.60,.45,.57),sky_h);
+  vec3 dawn_core = mix(vec3(.44,.32,.43),vec3(.92,.73,.54),smoothstep(.08,.96,1.-length((p-vec2(500.,235.))/vec2(430.,360.))));
+  vec3 target_sky = mix(dusk_sky,dawn_core,.66*smoothstep(.25,1.,freedom));
+  // Soften the 4 harsh magenta streaks harmoniously into the warm wash.
+  target_sky = mix(target_sky,vec3(.88,.72,.66),streak_mask*.36*dawn);
+  // Subtle oppressive darkening when all 5 fights remain.
+  vec3 lit = base*mix(1.,.86+.14*(1.-sky_h),bg*hold);
+  lit = mix(lit,target_sky,bg*dawn*.78);
+
+  // Angled dawn shafts: STRICTLY ZERO at freedom=0 (5 fights), opening smoothly toward 1 fight.
+  float beam_x = 528.-p.y*.16 + 18.*sin(a);
+  float width = 46.+dawn*152.+24.*try_up-18.*pull+p.y*.29;
   float x = p.x-beam_x;
-  float light = 1.-smoothstep(width-3.,width+5.,abs(x));
-  float slit = 1.-smoothstep(6.,10.,abs(x+width+20.+.035*p.y));
-  float seam = 1.-smoothstep(0.,17.,abs(x-width-22.-.018*p.y));
-  float fade = 1.-smoothstep(52.,612.,p.y);
-  float sun = (.37+.41*freedom+.20*try_up-.19*pull)*fade;
-  vec3 lilac = sample_art(TEXTURE,vec2(205.,570.));
+  float light = 1.-smoothstep(width-4.,width+10.,abs(x));
+  float slit = 1.-smoothstep(7.,12.,abs(x+width+26.+.04*p.y));
+  float seam = 1.-smoothstep(0.,20.,abs(x-width-28.-.022*p.y));
+  float air = 1.-smoothstep(180.,450.,abs(x)/(1.+.28*dawn));
+  float streak = 1.-smoothstep(16.,24.,abs(x+.58*width-.09*p.y));
+  float fade = 1.-smoothstep(65.,650.,p.y);
+  float sun = dawn*(.44+.38*dawn+.14*try_up-.12*pull)*fade;
+
   vec3 sky_dark = sample_art(TEXTURE,vec2(273.,660.));
-  vec3 warmth = sample_art(TEXTURE,vec2(449.,293.));
-  vec3 glow = mix(lilac,warmth,.06+.56*freedom*fade);
-  float air = 1.-smoothstep(166.,427.,abs(x)/(1.+.35*freedom));
-  float streak = 1.-smoothstep(17.,22.,abs(x+.61*width-.096*p.y));
-  float strength = sun*(light*.31+slit*.31+seam*.13+air*.26+streak*.09);
-  strength += .14*freedom*freedom*light*(1.-smoothstep(37.,292.,p.y));
-  // A little reflected violet between the fingers keeps their negative
-  // shapes readable when a neighbour hides the right side of the card.
-  float backlight = hold*(.14+.10*pull)*air*smoothstep(10.,218.,p.y)*(1.-smoothstep(348.,563.,p.y));
-  vec3 lit = base+(strength*glow+backlight*lilac)*(1.-body);
-  float dusk = .42+.37*hold+.18*max(l,r);
-  vec3 umbra = mix(base*.45,sky_dark*.80,.55);
-  lit = mix(lit,umbra,shade*dusk*(1.-.81*body));
-  float shine = (.10+.21*freedom+.12*try_up)*fade*light;
-  lit += (vec3(1.)-lit)*shine*gold*smoothstep(.27,.89,base.g);
-  // Only the lighter painted facets on the crowd catch the returning light.
-  float reflection = smoothstep(.54,.89,crowd.b)*(1.-smoothstep(112.,435.,abs(x)));
-  crowd += glow*reflection*(.04+.13*freedom);
-  COLOR = vec4(mix(lit,crowd,mask),1.)*tint;
+  vec3 lilac = vec3(.78,.64,.74);
+  vec3 warmth = vec3(1.,.83,.58);
+  vec3 glow = mix(lilac,warmth,.22+.68*dawn*fade);
+  float strength = sun*(light*.36+slit*.24+seam*.16+air*.28+streak*.12);
+  strength += .18*dawn*dawn*light*(1.-smoothstep(40.,310.,p.y));
+  lit += strength*glow*(1.-body*.82);
+
+  // Cast shadow hands stay readable during dark stages, soften as dawn rises.
+  float dusk = .48+.36*hold+.12*max(l,r);
+  vec3 umbra = mix(lit*.40,sky_dark*.72,.58);
+  lit = mix(lit,umbra,shade*dusk*(1.-.84*body));
+
+  // Warm rim kiss on the golden hero hand when dawn breaks.
+  float shine = dawn*(.16+.28*dawn+.10*try_up)*fade*light;
+  lit += (vec3(1.,.96,.84)-lit)*shine*gold*smoothstep(.26,.88,base.g);
+
+  // Crowd of violet hands softens & catches warm lavender-gold rim light as freedom -> 1.
+  float crowd_lum = dot(crowd,vec3(.299,.587,.114));
+  vec3 crowd_soft = mix(crowd,mix(vec3(.28,.22,.32),vec3(.82,.69,.64),smoothstep(.16,.78,crowd_lum)),dawn*.58);
+  float crowd_top = (1.-smoothstep(340.,510.,p.y))*smoothstep(355.,370.,h.y);
+  crowd_soft += vec3(.22,.16,.12)*dawn*crowd_top*smoothstep(.28,.75,crowd.b);
+  float reflection = smoothstep(.52,.88,crowd.b)*(1.-smoothstep(115.,440.,abs(x)));
+  crowd_soft += glow*reflection*dawn*.18;
+  COLOR = vec4(mix(lit,crowd_soft,mask),1.)*tint;
 }
