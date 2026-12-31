@@ -45,17 +45,22 @@ func make_card(parent: Control, id: String) -> Control:
   var is_curse := id in ["normality", "ascenders_bane", "regret", "bad_luck"]
   var pool := "curse" if is_curse else "status"
   var frame_color := "curse" if is_curse else "colorless"
-  var banner := load("res://materials/cards/banners/card_banner_%s_mat.tres" % pool)
+  var starter := id in ["strike_ironclad", "defend_ironclad"]
+  var shape := "attack" if id == "strike_ironclad" else "skill"
+  if starter:
+    pool = "ironclad"
+    frame_color = "red"
+  var banner := load("res://materials/cards/banners/card_banner_%s_mat.tres" % ("common" if starter else pool))
   for part in ["AncientBanner", "AncientPortrait", "AncientBorder", "AncientTextBg", "Enchantment", "StarIcon", "Highlight", "Lock"]:
     card.get_node("%" + part).hide()
   for part in ["TypePlaque", "TitleBanner", "PortraitBorder"]:
     card.get_node("%" + part).material = banner
   var frame: TextureRect = card.get_node("%Frame")
-  frame.texture = load("res://images/atlases/ui_atlas.sprites/card/card_frame_skill_s.tres")
+  frame.texture = load("res://images/atlases/ui_atlas.sprites/card/card_frame_%s_s.tres" % shape)
   frame.material = load("res://materials/cards/frames/card_frame_%s_mat.tres" % frame_color)
   frame.show()
   var edge: TextureRect = card.get_node("%PortraitBorder")
-  edge.texture = load("res://images/atlases/ui_atlas.sprites/card/card_portrait_border_skill_s.tres")
+  edge.texture = load("res://images/atlases/ui_atlas.sprites/card/card_portrait_border_%s_s.tres" % shape)
   edge.show()
   card.get_node("%TitleBanner").texture = load("res://images/atlases/ui_atlas.sprites/card/card_banner.tres")
   var title: Label = card.get_node("%TitleLabel")
@@ -66,8 +71,8 @@ func make_card(parent: Control, id: String) -> Control:
   type.add_theme_font_override("font", assets.regular)
   type.text = "诅咒" if is_curse else "状态"
   var cost: TextureRect = card.get_node("%EnergyIcon")
-  cost.visible = id in ["slimed", "beckon", "toxic", "frantic_escape"]
-  cost.texture = load("res://images/atlases/ui_atlas.sprites/card/energy_colorless.tres")
+  cost.visible = starter or id in ["slimed", "beckon", "toxic", "frantic_escape", "debris"]
+  cost.texture = load("res://images/atlases/ui_atlas.sprites/card/energy_%s.tres" % ("ironclad" if starter else "colorless"))
   card.get_node("%EnergyLabel").add_theme_color_override("font_color", Color("fff6e2"))
   card.get_node("%EnergyLabel").add_theme_color_override("font_outline_color", Color("5c5440"))
   card.get_node("%EnergyLabel").text = "1"
@@ -76,7 +81,11 @@ func make_card(parent: Control, id: String) -> Control:
   description.add_theme_font_override("bold_font", assets.bold)
   if not is_wither:
     card.get_node("%Portrait").texture = load("res://images/atlases/card_atlas.sprites/%s/%s.tres" % [pool, id])
-  if id == "ascenders_bane":
+  if starter:
+    type.text = "攻击" if shape == "attack" else "技能"
+    var rules: String = strings[id.to_upper()+".description"]
+    set_text(card, rules.replace("{Damage:diff()}", "6").replace("{Block:diff()}", "5"))
+  elif id == "ascenders_bane":
     set_text(card, "[gold]%s。\n%s。\n%s。[/gold]" % [
       keywords["ETERNAL.title"], keywords["UNPLAYABLE.title"], keywords["ETHEREAL.title"]])
   elif id == "bad_luck":
@@ -90,6 +99,8 @@ func make_card(parent: Control, id: String) -> Control:
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + text)
   elif id == "frantic_escape":
     set_text(card, strings["FRANTIC_ESCAPE.description"])
+  elif id == "debris":
+    set_text(card, "[gold]" + keywords["EXHAUST.title"] + "[/gold]。")
   elif id == "soot":
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "[/gold]。")
   elif id == "slimed":

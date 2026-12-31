@@ -6,6 +6,8 @@ const FACE := 0
 const BACK := 1
 const SIDE := 2
 const FLECK := 3
+const ONE := Vector2(-14,157)
+const THREE := Vector2(-5,157)
 
 var positions := PackedVector3Array()
 var normals := PackedVector3Array()
@@ -21,6 +23,11 @@ func build(network: Faults) -> ArrayMesh:
     var shape := network.pieces[i]
     var carries_eye := Geometry2D.is_point_in_polygon(Faults.EYE, shape)
     seed = 1. if carries_eye else fmod((i+1)*.61803399, .992)
+    # Keep the two halves of the inscription visible through the first turn.
+    if Geometry2D.is_point_in_polygon(ONE, shape):
+      seed += 2.
+    elif Geometry2D.is_point_in_polygon(THREE, shape):
+      seed += 4.
     ready_at = .0
     for corner in shape:
       ready_at = maxf(ready_at, network.arrival.get(corner,.0))

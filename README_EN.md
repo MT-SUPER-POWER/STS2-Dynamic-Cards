@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.2](CHANGELOG.md#v072) · [Wither](workshop/asset/Wither.gif) Rework (Three-Stage Artwork, Clasping Frame & Turn-End Fractures)**
+**[v0.7.3](CHANGELOG.md#v073) · [Frantic Escape](assets/FranticEscape.mp4) Sandworm Performance Hotfix**
 
-Wither's hands now grip the frame one after the other on draw, steady on hover, progressively expose bone and grow claws as it upgrades, and squeeze the border at turn end—from light scratches to dents, fine cracks, and flying shards before recovering. Artwork and Frame can now be toggled independently. Previous release: [v0.7.1 Performance & Diagnostics](CHANGELOG.md#v071).
+Migrated Frantic Escape's burrow lip grains (previously 185 per-frame `draw_circle` calls), 540 falling sand streams, rim rocks/whirlpool, and 420-particle play burst to shared static GPU meshes with pixel-verified visual parity: single-card drag overhead `-92.0%` draw calls / `-98.7%` objects, 6-card drag `34.75 → 4.86–7.06 ms`, verified at a locked `60.0 FPS` in live `THE_INSATIABLE_BOSS` playtesting (see [optimization report](docs/reports/frantic-escape-optimization.md)). Previous release: [v0.7.2 Wither Rework](CHANGELOG.md#v072).
 
 [Watch the trailer on YouTube](https://youtu.be/y16M1RB35yc) · [Bilibili](https://www.bilibili.com/video/BV1yW2jz9Egf/)
 
@@ -102,4 +102,16 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
-**Standalone preview**　Run `pnpm preview bad_luck` to inspect [Bad Luck](preview/bad_luck.tscn). Press Tab to magnify the reflections along the bevel. Press Enter to watch fine cracks branch out from the fingertip, following the original artwork before reaching the edges and text. Shift + Enter plays it in slow motion. The in-game mod still supports 12 cards.
+**[Standalone Debris preview](preview/debris.tscn)**　Run `pnpm preview debris`. Dust drifts along the original frame. Brush the debris with the cursor or drag up to play the card and watch the screw burn away last. Press **V** to compare the original and **H** to preview a hand of ten cards. [Controls](CONTRIBUTING.md#碎屑独立预览)
+
+**Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn). The in-game mod still supports 12 cards.
+
+<p align="center">
+  <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="640" alt="Bad Luck five-card hand preview showing normal and fast turn-end shatters flying into the discard pile, plus hand exhaust where shards tumble down" /></a><br />
+  Bad Luck (standalone preview) · Turn-end discard &amp; hand exhaust · <a href="workshop/asset/BadLuck.gif">Close-up GIF</a>
+</p>
+
+<p align="center">
+  <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="640" alt="Bad Luck close-up showing the silver mirror reflection, fingertip approaching on hover, cracks spreading on contact, and glass shards falling away" /></a><br />
+  Bad Luck (standalone preview) · Silver mirror reflection, touch fracture &amp; falling shards
+</p>

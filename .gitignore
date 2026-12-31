@@ -19,3 +19,4 @@ workshop/tmp/
 __pycache__/
 docs/drafts/
 assets/trailer/*.mp4
+.tmp/

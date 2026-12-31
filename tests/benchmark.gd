@@ -6,8 +6,8 @@ const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 const STEP := 1.0 / 60.0
 const WARMUP := 30
 const SAMPLES := 90
-const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "void", "burn", "dazed", "ascenders_bane", "toxic", "soot"]
-const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear", "soot_draw", "soot_hover", "soot_exhaust"]
+const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "frantic_escape", "void", "burn", "dazed", "ascenders_bane", "toxic", "soot"]
+const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear", "soot_draw", "soot_hover", "soot_exhaust", "frantic_escape_drag", "frantic_escape_play"]
 const MIX := ["dazed", "dazed", "dazed", "dazed", "dazed", "slimed", "slimed", "burn", "burn", "void"]
 const MIX_NEW := ["regret_tear", "regret", "toxic_boil", "toxic_play", "bane_exhaust", "ascenders_bane", "dazed", "burn", "slimed", "void"]
 
@@ -62,6 +62,7 @@ func spawn(kind: String, slot: int) -> void:
     "bane_exhaust": id = "ascenders_bane"
     "regret_tear": id = "regret"
     "soot_draw", "soot_hover", "soot_exhaust": id = "soot"
+    "frantic_escape_drag", "frantic_escape_play": id = "frantic_escape"
   var card := stage.make_card(stage, id)
   card.position = Vector2(196 + 382 * (slot % 5), 275 + 534 * floorf(slot / 5.0))
   card.scale = Vector2.ONE * 0.87
@@ -70,7 +71,7 @@ func spawn(kind: String, slot: int) -> void:
     return
   var f = scene.instantiate()
   card.get_node("%OverlayContainer").add_child(f)
-  var sample := func(): return 5 if id == "regret" else 2
+  var sample := func(): return 5 if id == "regret" else (1 if id == "frantic_escape" else 2)
   if id == "soot":
     sample = func(): return soot_focus if kind == "soot_hover" else 0
   f.bind_card(id, card.get_node("%Portrait"), sample)
@@ -78,6 +79,11 @@ func spawn(kind: String, slot: int) -> void:
   f._process(0.0)
   frames.append(f)
   actions.append(kind)
+  if kind in ["frantic_escape_drag", "frantic_escape_play"]:
+    card.position.y = root.size.y - 209.0
+    f.begin_drag()
+    card.position.y -= 155.0
+    f._process(0.0)
   if kind == "soot_exhaust":
     var host := Control.new()
     card.get_node("%CardVfxContainer").add_child(host)
@@ -115,6 +121,13 @@ func animate(tick: int) -> void:
         if tick % 48 == 0: f.status_triggered()
         if tick % 48 == 12: f.regret_strike()
         if tick % 48 == 44: f.regret_returned()
+      "frantic_escape_play":
+        if tick % 36 == 0:
+          f.begin_drag()
+          if f.effect:
+            f.effect.lift = 1.0
+          f.escape_played()
+          f.finish_play(true)
     f._process(STEP)
   for wake in wakes:
     wake._process(STEP)
