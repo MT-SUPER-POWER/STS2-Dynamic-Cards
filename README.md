@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.3](CHANGELOG.md#v073) · [狂乱逃离](assets/FranticEscape.mp4)沙虫战性能优化（热修）**
+**[v0.8.0](CHANGELOG.md#v080) · 新增「碎屑」「霉运」、诊断系统升级与二阶段 GPU 优化**
 
-将狂乱逃离的洞口边缘沙粒（原 185 次逐帧 `draw_circle`）、540 段落沙流、卡框碎石/漩涡与 420 粒子打出飞沙迁至共享静态 GPU 网格（视觉逐像素无损）：单张提牌额外绘制调用 `-92.0%`、渲染对象 `-98.7%`，6 张同屏全提 `34.75 → 4.86–7.06 ms`，沙虫 Boss 战实机联调稳锁 `60.0 FPS`（详见[优化报告](docs/reports/frantic-escape-optimization.md)）。上个版本：[v0.7.2 凋萎全面翻新](CHANGELOG.md#v072)。
+现已支持 **14 张**原版卡牌：新增[碎屑](workshop/asset/Debris.gif)与迫降联动、[霉运](workshop/asset/BadLuck.gif)银镜反射及碎裂/消耗演出；升级分片黑匣子与 `.zip` 一键诊断导出（[#24](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)）；同步完成碎屑与霉运二阶段 GPU/CPU 优化（详见[性能报告](docs/reports/performance-report.md)）。上个版本：[v0.7.3 狂乱逃离沙虫战性能优化](CHANGELOG.md#v073)。
 
 [在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 
@@ -26,7 +26,7 @@
 在主菜单打开「设置 → 游戏设置」，向下滚动到「动态卡牌 → 动效设置」。无需 BaseLib。把鼠标移到卡名上即可预览，修改会自动保存。
 
 <p align="center">
-  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览煤灰，右侧是全局与 12 张卡牌的卡框、卡图开关" /></a>
+  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览煤灰，右侧是全局与 14 张卡牌的卡框、卡图开关" /></a>
 </p>
 
 - **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。

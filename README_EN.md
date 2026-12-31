@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.3](CHANGELOG.md#v073) · [Frantic Escape](assets/FranticEscape.mp4) Sandworm Performance Hotfix**
+**[v0.8.0](CHANGELOG.md#v080) · Debris, Bad Luck, Diagnostics v2 & Stage-2 GPU Optimization**
 
-Migrated Frantic Escape's burrow lip grains (previously 185 per-frame `draw_circle` calls), 540 falling sand streams, rim rocks/whirlpool, and 420-particle play burst to shared static GPU meshes with pixel-verified visual parity: single-card drag overhead `-92.0%` draw calls / `-98.7%` objects, 6-card drag `34.75 → 4.86–7.06 ms`, verified at a locked `60.0 FPS` in live `THE_INSATIABLE_BOSS` playtesting (see [optimization report](docs/reports/frantic-escape-optimization.md)). Previous release: [v0.7.2 Wither Rework](CHANGELOG.md#v072).
+Now supports **14 original cards**: added [Debris](workshop/asset/Debris.gif) with Crash Landing and [Bad Luck](workshop/asset/BadLuck.gif) with mirror reflection, turn-end shatter, and glass exhaust; upgraded Diagnostics to rotating flight logs with single `.zip` export ([#24](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)); and shipped Stage-2 GPU/CPU optimizations for Debris and Bad Luck (see [performance report](docs/reports/performance-report.md)). Previous release: [v0.7.3 Frantic Escape Sandworm Hotfix](CHANGELOG.md#v073).
 
 [Watch the trailer on YouTube](https://youtu.be/y16M1RB35yc) · [Bilibili](https://www.bilibili.com/video/BV1yW2jz9Egf/)
 
@@ -26,7 +26,7 @@ Requires **public-beta** · **v0.115.0** or later.
 From the main menu, open **Settings → General** and scroll down to **Dynamic Cards → Card Effects**. Hover over a card name to preview it. Changes save automatically. No BaseLib required.
 
 <p align="center">
-  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Soot preview and global and per-card controls for all 12 cards" /></a>
+  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Soot preview and global and per-card controls for all 14 cards" /></a>
 </p>
 
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.

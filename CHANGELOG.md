@@ -1,9 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## v0.8.0
 
-- **碎屑（Debris）二阶段 GPU 优化**：将 `steam`/`damage`/`glow` 覆盖层由全框 `ColorRect` 替换为跨实例共享的紧凑/空心静态 `ArrayMesh` 以收紧空转遮罩网格；将稳态碎岩、火星与再入尾焰轨道通过共享 `orbit.gdshaderinc` 迁至 GPU 顶点着色器，跳过待机期 18 体 / 17 碎岩 CPU 循环与数组上传，并合并每帧参数上传与标量化拖拽物理热路径。
-- **霉运（Bad Luck）二阶段 GPU 与渲染管线优化**：碎裂末帧完成后冻结 2D `SubViewport` 并移除冗余 2D MSAA，将 3D 碎裂舞台视口按等比视锥缩至 `700×720`；待机态精简 `Faults` 裂纹网格、缓存碎片材质/RID 并去重参数写入，同时收紧前景手部绘制区域并在 `silver`/`hand`/`loose_glass`/`fall` 着色器补齐精确早退。
+- **碎屑（Debris）二阶段 GPU 优化**：将 `steam`/`damage`/`glow` 覆盖层由全框 `ColorRect` 替换为跨实例共享的紧凑/空心静态 `ArrayMesh` 以收紧空转遮罩网格（待机片元填充 `-79.4%`）；将稳态碎岩、火星与再入尾焰轨道通过共享 `orbit.gdshaderinc` 迁至 GPU 顶点着色器，跳过待机期 18 体 / 17 碎岩 CPU 循环与数组上传，并合并每帧参数上传与标量化拖拽物理热路径。详见[性能报告](docs/reports/performance-report.md)。
+- **霉运（Bad Luck）二阶段 GPU 与渲染管线优化**：碎裂末帧完成后冻结 2D `SubViewport` 并移除冗余 2D MSAA，将 3D 碎裂舞台视口按等比视锥缩至 `700×720`（3D 填充量与显存 `-75%`）；待机态精简 `Faults` 裂纹网格（`-49.9%` 图元）、缓存碎片材质/RID 并去重参数写入，同时收紧前景手部绘制区域（`-51.7%` 过绘）并在 `silver`/`hand`/`loose_glass`/`fall` 着色器补齐精确早退。详见[性能报告](docs/reports/performance-report.md)。
 - **霉运（Bad Luck）局内运行时接入与 GPU 化**：现已支持 14 张原版卡牌。运行时全面去除逐卡静态 `SubViewport` 与逐帧 CPU `draw_line()`，改用跨实例共享静态网格（`LooseGlass`、`Faults` GPU 裂纹网格、`GlassMesh`）与单次烘焙共享静态 `ImageTexture`（`MirrorCache`、`PortraitCracks`），并延迟创建 3D 碎裂 `SubViewport`（待机/悬停零 3D 开销）。完整对接悬停指尖逼近、回合末抬起/碎裂抛物线飞入弃牌堆（含普通/快速/即时与 `NCard.Body` 变暗隔离）及手牌消耗 `ExhaustCarrier` 镜片翻转坠落；支持卡框与卡图独立开关、14 卡动效设置页与原生节点洁净恢复，并补齐 `tests/smoke.gd` 与 `tests/benchmark.gd` 覆盖。
 - **碎屑（Debris）CPU 热路径优化与基准覆盖**：消除 `Sts2DynamicCardsCode/debris/` 逐帧数组分配，对已稳定弹簧阻尼与碎岩轨道实施休眠与内联，并缓存 `ShaderMaterial` 与未变 uniform（数值误差 ≤ 1 ULP）；同步将 `debris`、`debris_drag`、`debris_exhaust` 纳入 `tests/benchmark.gd` D3D12 基准（10 张同屏 `cpu_us` 降幅达 `-44.9%`）。
 - **[诊断系统升级（#24）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)**　升级为按启动分片轮转的双轨黑匣子 + 后台 `godot.log` 镜像 + 单包 `.zip` 导出（直接输出至 `data/diagnostics-<时间>_<场景>.zip`，保留最近 7 天 / 最多 20 次启动 / 12 MB 兜底与最新 10 份诊断包）。支持高刷新率相对掉帧、单帧 `≥ 100ms` 尖峰、高频 `Reload`、异构渲染管线、高活跃爆发与残留泄漏 6 类独立自动抓拍（均附带触发前 10 秒高清时间线并排除切后台误触），新增本 Mod 核心 Hook 耗时统计与退场 `HOOK_SUMMARY`、战斗峰值账本、跨启动 Mod 差异对照，并将 `[ERROR]` 与 `[WARN]` 拆分为独立队列避免报错被启动警告挤出。详见[诊断与日志导出](docs/diagnostics.md)。
@@ -13,7 +13,7 @@
 
 ## v0.7.3
 
-- **狂乱逃离（Frantic Escape）沙虫战性能优化**：针对沙虫最后一回合提牌与打出时洞口前景层逐帧调用 185 次 `draw_circle()` 导致的掉帧问题，将洞口边缘沙粒（`burrow_lip.gdshader`）、540 段落沙流（`burrow_streams.gdshader`）、卡框碎岩/流石/漩涡（`sand_rim.gdshader`）与打出飞沙（`sand_burst.gdshader`）迁至跨实例共享静态 `MultiMesh` / `ArrayMesh` + 着色器，并补入全量基准 `tests/benchmark.gd`。RTX 3050 D3D12 压测：单张提牌额外开销 `dc` `+200 → +16`（`-92.0%`）、图元 `+13,001 → +1,540`（`-88.2%`）、渲染对象 `+1,279 → +16`（`-98.7%`）；6 张同屏全提 `34.75 ms (28.8 FPS) → 4.86–7.06 ms (142–206 FPS)`，`dc` `1,326 → 222`（`-83.3%`）；8 组同帧逐像素比对平均差 `≤ 0.0077 / 255`，200 轮生命周期零泄漏。隔离客户端 `v0.115.0` `THE_INSATIABLE_BOSS` 实机联调（`1280×720`）：`Sandpit = 4 → 2 → 1`、5 张在手提牌/撤回/连打 3 张与弃牌堆 9 张同屏全程稳锁 `60.0 FPS`，`godot.log` 零错误、低帧快照 `0/3`。详见[沙虫狂乱逃离性能优化报告](docs/reports/frantic-escape-optimization.md)与[v0.7.2 基线报告](docs/reports/frantic-escape-sandworm-benchmark.md)。
+- **狂乱逃离（Frantic Escape）沙虫战性能优化**：针对沙虫最后一回合提牌与打出时洞口前景层逐帧调用 185 次 `draw_circle()` 导致的掉帧问题，将洞口边缘沙粒（`burrow_lip.gdshader`）、540 段落沙流（`burrow_streams.gdshader`）、卡框碎岩/流石/漩涡（`sand_rim.gdshader`）与打出飞沙（`sand_burst.gdshader`）迁至跨实例共享静态 `MultiMesh` / `ArrayMesh` + 着色器，并补入全量基准 `tests/benchmark.gd`。RTX 3050 D3D12 压测：单张提牌额外开销 `dc` `+200 → +16`（`-92.0%`）、图元 `+13,001 → +1,540`（`-88.2%`）、渲染对象 `+1,279 → +16`（`-98.7%`）；6 张同屏全提 `34.75 ms (28.8 FPS) → 4.86–7.06 ms (142–206 FPS)`，`dc` `1,326 → 222`（`-83.3%`）；8 组同帧逐像素比对平均差 `≤ 0.0077 / 255`，200 轮生命周期零泄漏。隔离客户端 `v0.115.0` `THE_INSATIABLE_BOSS` 实机联调（`1280×720`）：`Sandpit = 4 → 2 → 1`、5 张在手提牌/撤回/连打 3 张与弃牌堆 9 张同屏全程稳锁 `60.0 FPS`，`godot.log` 零错误、低帧快照 `0/3`。
 
 ## v0.7.2
 
@@ -26,8 +26,8 @@
   - **精确视口裁剪与未启用层跳过（#16）**：保留原版 `NCardGrid` 虚拟列表的屏外节点预载，将 `frame.gd` 固定 `360px` 裁剪带改为按缩放与旋转变换后的精确卡面包围盒，并跳过近透明（`alpha <= 0.005`）与极微缩（`scale < 0.01`）隐藏卡；`status_frame.gd` 仅在对应层启用时创建节点并写入着色器参数，且不再对无 `_draw()` 的卡每帧调用 `queue_redraw()`。
   - **同卡 `Reload` 原地复用与静态缓存（#17）**：`DynamicCards.Refresh` 在同一 `CardModel`、卡种、层级开关与立绘节点未变化时原地复用已有卡框，收口多处逐实例 `load()` 为静态缓存，并在 `dc status` 及诊断日志中新增 `reused`（`rsu/s`）复用计数。
   - **晕眩（Dazed）全 GPU 迁移（#18）**：将 5 只绕飞蝶、5×13 段柔边拖尾、尘埃光晕与 2 只下方蝶迁至跨实例共享静态 `ArrayMesh`/`MultiMesh` + 着色器（同帧 4 模式像素比对最大差值 `0–1/255`，视觉 100% 一致）。RTX 3050 D3D12 下 50 张重叠晕眩由 `19.77 ms (50.6 FPS)` 降至 `5.66–6.65 ms (150–177 FPS)`，45 卡蜂群连续波次由 `9.17 ms` 降至 `3.88 ms`。
-  - **剩余四张老架构卡全 GPU 迁移（#18）**：将 `wither`、`burn`、`void`、`beckon` 运行时全部迁至跨实例共享静态 `ArrayMesh`/`MultiMesh` + 着色器，移除运行时每帧 `_draw()` 与 `queue_redraw()`（18 组同帧逐像素校验全图平均差 `≤ 0.0001`、`> 8/255` 像素为 `0`，并保留呼唤 A2 对比预览）。RTX 3050 D3D12 同进程 `ABBA` 30 张同屏：`wither` `23.52 → 5.25 ms`（`4.48×`）、`void` `9.06 → 3.53 ms`（`2.56×`）、`burn` `8.08 → 3.80 ms`（`2.13×`）、`beckon` `3.98 → 3.69 ms`（10 张 `1.32×`，渲染对象 `-34.9%`）。详见[四张老架构卡 GPU 化报告](docs/reports/legacy-cards-gpu-optimization.md)。
-  - **共享材质合批 A/B 结论（#19）**：D3D12 实测 10/50 卡 `instance uniform` 与每卡独立 `ShaderMaterial` 的 Draw Calls 与稳态帧时完全持平（受 2D 卡片层级穿插限制），保留更简洁的每卡材质方案。详见[晕眩与底座优化报告](docs/reports/dazed-optimization.md)。
+  - **剩余四张老架构卡全 GPU 迁移（#18）**：将 `wither`、`burn`、`void`、`beckon` 运行时全部迁至跨实例共享静态 `ArrayMesh`/`MultiMesh` + 着色器，移除运行时每帧 `_draw()` 与 `queue_redraw()`（18 组同帧逐像素校验全图平均差 `≤ 0.0001`、`> 8/255` 像素为 `0`，并保留呼唤 A2 对比预览）。RTX 3050 D3D12 同进程 `ABBA` 30 张同屏：`wither` `23.52 → 5.25 ms`（`4.48×`）、`void` `9.06 → 3.53 ms`（`2.56×`）、`burn` `8.08 → 3.80 ms`（`2.13×`）、`beckon` `3.98 → 3.69 ms`（10 张 `1.32×`，渲染对象 `-34.9%`）。
+  - **共享材质合批 A/B 结论（#19）**：D3D12 实测 10/50 卡 `instance uniform` 与每卡独立 `ShaderMaterial` 的 Draw Calls 与稳态帧时完全持平（受 2D 卡片层级穿插限制），保留更简洁的每卡材质方案。
 - **诊断与冲突排查（#13）**　新增纯只读诊断埋点、内存 60 秒环形采样与低帧自动快照（`< 25 FPS` 持续 `1.5s`，最多保留 3 份最差现场）。支持在内置控制台输入 `dc status`、`dc export`、`dc open`、`dc help`（本地非调试命令，不标记作弊、不影响联机），也可在「设置 → 游戏设置 → 动态卡牌 → 动效设置」左下角点击「导出诊断」导出经 `LogSanitizer` 脱敏的 `data/diagnostics/<时间>_<场景>.log`（自动保留最新 10 份）。详见[诊断与日志导出](docs/diagnostics.md)。
 
 ## v0.7.0
@@ -55,7 +55,7 @@
 - **毒素（Toxic）**　回合末留在手中的毒素弹起时，绿光沿卡框加速流动，气泡从牌底涌上整张牌，沿两侧卡框翻卷、逐颗破裂。主动打出时，毒液向标志中心收成一滴，卡框熄灭，随后衔接原版消耗动画。 [半速演示](assets/Toxic.mp4)分别标注两种触发条件。
 - **进阶之灾（Ascender's Bane）**　两缕薄云在牌顶错身而过，时聚时散。消耗时顺着两侧卷入牌面，随原版灰烟与火星散开。多张虚无牌同回合消耗时，转正、放大和移走牌面均沿用原版时序。
 - 三张新卡均支持单独开关卡框与卡图。可用 `pnpm preview regret`、`pnpm preview toxic` 或 `pnpm preview ascenders_bane` 预览。
-- 新增毒素与进阶之灾的[离线战斗录像](demo/)。毒素的待机和爆发气泡分开绘制，详见[十卡渲染测试](docs/reports/benchmark-v0.4.0.md)。
+- 新增毒素与进阶之灾的[离线战斗录像](demo/)。毒素的待机和爆发气泡分开绘制。
 - [Steam 创意工坊](workshop/image.gif) 和 [Nexus Mods](nexus/preview.html) 使用五卡动态封面。中英文 README 与 Nexus 页头展示 v0.3.0 的七张牌。新增三组英文动图和说明页预览。
 
 ## v0.3.0
