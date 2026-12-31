@@ -102,6 +102,8 @@
 
 [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
+**[愧疚独立预览](preview/guilty.tscn)**　运行 `pnpm preview guilty`。光影取自原画左下角的手形。按 **M** 在「光影与框边手雾」「只看光影」「上一版」间切换，**V** 对照原版，**A** 开关卡图动效。按 **空格** 暂停后用 **↓ / ↑** 切换剩余场次（5 到 1 场），可对照手影退开、金手抬高和雾气消散。**Tab** 切换单卡、五张和十张手牌。场次只在预览中模拟。
+
 **[碎屑独立预览](preview/debris.tscn)**　运行 `pnpm preview debris`。岩尘沿卡边飘动。用鼠标拨动残骸，轻拉松手看回弹，上拖打出看大螺丝最后烧红解体。按 **V** 对照原版，**H** 查看十张手牌模拟。[操作说明](CONTRIBUTING.md#碎屑独立预览)
 
 **霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。游戏内仍支持 12 张牌。

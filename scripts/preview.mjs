@@ -38,6 +38,7 @@ const titles = {
   dazed: '晕眩',
   debris: '碎屑',
   frantic_escape: '狂乱逃离',
+  guilty: '愧疚',
   normality: '凡庸',
   regret: '悔恨',
   slimed: '黏液',
