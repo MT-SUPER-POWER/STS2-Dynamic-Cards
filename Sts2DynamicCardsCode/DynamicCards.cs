@@ -97,9 +97,11 @@ public static partial class DynamicCards
   {
     private static void Postfix(NCard __instance)
     {
+      var t0 = Diagnostics.StartTimer();
       Diagnostics.RecordReload();
       Refresh(__instance);
       if (NPlayerHand.Instance is { } hand) CatchHeldView(hand, __instance);
+      Diagnostics.StopTimer(Diagnostics.HookId.Reload, t0);
     }
   }
 
@@ -122,17 +124,20 @@ public static partial class DynamicCards
 
   internal static void Refresh(NCard card)
   {
+    var t0 = Diagnostics.StartTimer();
     Diagnostics.RecordRefresh();
     if (card.Model is not { } model || card.Visibility != ModelVisibility.Visible ||
         !card.IsNodeReady() || Kind(model) is not { } kind)
     {
       Detach(card);
+      Diagnostics.StopTimer(Diagnostics.HookId.Refresh, t0);
       return;
     }
     var layers = CardOptions.Current.Active(kind);
     if (layers == Layers.None)
     {
       Detach(card);
+      Diagnostics.StopTimer(Diagnostics.HookId.Refresh, t0);
       return;
     }
     var portrait = card.GetNode<TextureRect>("%Portrait");
@@ -147,10 +152,12 @@ public static partial class DynamicCards
       if (model.Pile?.Type != PileType.Hand) RemoveLock(card);
       if (model is Normality) existing.Frame.Call("normality_bound", model.Affliction is Bound);
       Diagnostics.RecordReuse();
+      Diagnostics.StopTimer(Diagnostics.HookId.Refresh, t0);
       return;
     }
 
     Detach(card);
+    var tAttach = Diagnostics.StartTimer();
     var frame = scene!.Instantiate<Node2D>();
     Frames.Add(card, new AttachedState(frame, model, kind, layers, portrait));
     Diagnostics.TrackAttach(card, frame, kind, layers);
@@ -184,6 +191,8 @@ public static partial class DynamicCards
         if (parent == ui.CardPreviewContainer || parent == ui.MessyCardPreviewContainer)
           frame.Call("beckon_revealed");
       }).CallDeferred();
+    Diagnostics.StopTimer(Diagnostics.HookId.Attach, tAttach);
+    Diagnostics.StopTimer(Diagnostics.HookId.Refresh, t0);
   }
 
   // WARNING: v0.115.0 NCard.OnFreedToPool only clears the game's own overlay.
@@ -198,11 +207,15 @@ public static partial class DynamicCards
   {
     RemoveLock(card);
     if (!Frames.TryGetValue(card, out var state)) return;
+    var t0 = Diagnostics.StartTimer();
     Diagnostics.TrackDetach(card);
     Frames.Remove(card);
-    if (!GodotObject.IsInstanceValid(state.Frame)) return;
-    state.Frame.Call("detach");
-    state.Frame.QueueFree();
+    if (GodotObject.IsInstanceValid(state.Frame))
+    {
+      state.Frame.Call("detach");
+      state.Frame.QueueFree();
+    }
+    Diagnostics.StopTimer(Diagnostics.HookId.Detach, t0);
   }
 
   private static Node2D? AttachedFrame(NCard? card) =>
@@ -268,12 +281,17 @@ public static partial class DynamicCards
     private static void Postfix(NPlayerHand __instance, NCard card)
     {
       if (card.IsQueuedForDeletion() || card.Model is not { } model || !LocalContext.IsMine(model)) return;
+      var t0 = Diagnostics.StartTimer();
       // The holder can appear after the pile and history notifications.
       if (model is Normality)
         SyncLocks(__instance, model.Owner.PlayerCombatState?.Hand);
       else
         CatchHeldView(__instance, card);
-      if (AttachedFrame(card) is not { } frame) return;
+      if (AttachedFrame(card) is not { } frame)
+      {
+        Diagnostics.StopTimer(Diagnostics.HookId.HandAdd, t0);
+        return;
+      }
 
       switch (model)
       {
@@ -299,6 +317,7 @@ public static partial class DynamicCards
           frame.Call("status_triggered");
           break;
       }
+      Diagnostics.StopTimer(Diagnostics.HookId.HandAdd, t0);
     }
   }
 
@@ -326,7 +345,12 @@ public static partial class DynamicCards
     {
       if (cardNode.Model is Soot && SkipsExhaustWait) return;
       if (__result != null && cardNode.Model is AscendersBane or Soot && LocalContext.IsMine(cardNode.Model))
+      {
+        var t0 = Diagnostics.StartTimer();
         AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result, cardNode);
+        Diagnostics.RecordCardAction("exhaust", Kind(cardNode.Model));
+        Diagnostics.StopTimer(Diagnostics.HookId.Exhaust, t0);
+      }
     }
   }
 
@@ -340,7 +364,12 @@ public static partial class DynamicCards
     {
       if (__result != null && cardNode.Model is Soot && LocalContext.IsMine(cardNode.Model) &&
           cardNode.Model.Pile?.Type == PileType.Exhaust)
+      {
+        var t0 = Diagnostics.StartTimer();
         AttachedFrame(cardNode)?.Call("exhaust_status", cardNode, __result, SkipsExhaustWait);
+        Diagnostics.RecordCardAction("exhaust", "soot");
+        Diagnostics.StopTimer(Diagnostics.HookId.Exhaust, t0);
+      }
     }
   }
 
@@ -364,6 +393,8 @@ public static partial class DynamicCards
 
     private static void Postfix(CardModel __instance, bool isAutoPlay, bool skipCardPileVisuals, NCard? __state)
     {
+      if (Kind(__instance) is not { } kind) return;
+      var t0 = Diagnostics.StartTimer();
       if (__instance is Beckon beckon && !skipCardPileVisuals &&
           LocalContext.IsMine(beckon) && beckon.Pile?.Type is PileType.Play or PileType.Discard)
       {
@@ -379,6 +410,8 @@ public static partial class DynamicCards
         AttachedFrame(NCard.FindOnTable(toxic))?.Call("toxic_played");
       if (__instance is Slimed && isAutoPlay && !skipCardPileVisuals && LocalContext.IsMine(__instance))
         AttachedFrame(NCard.FindOnTable(__instance))?.Call("finish_play", true);
+      if (LocalContext.IsMine(__instance)) Diagnostics.RecordCardAction("play", kind);
+      Diagnostics.StopTimer(Diagnostics.HookId.Play, t0);
     }
   }
 
@@ -415,8 +448,10 @@ public static partial class DynamicCards
       }
       if (window.Wait.IsCompletedSuccessfully && TurnEndWindows.Remove(model))
       {
+        var t0 = Diagnostics.StartTimer();
         if (model is Beckon or Wither) AttachedFrame(card)?.Call("status_triggered", PlayTravel);
         else AttachedFrame(card)?.Call("status_triggered");
+        Diagnostics.StopTimer(Diagnostics.HookId.TurnEnd, t0);
       }
     }
   }
@@ -430,14 +465,18 @@ public static partial class DynamicCards
   {
     private static void Prefix(CardModel __instance)
     {
-      if (__instance is Beckon beckon && LocalContext.IsMine(beckon))
+      if (Kind(__instance) is not { } kind || !LocalContext.IsMine(__instance)) return;
+      var t0 = Diagnostics.StartTimer();
+      if (__instance is Beckon beckon)
         AttachedFrame(NCard.FindOnTable(beckon))?.Call("beckon_strike", PlayTravel);
-      if (__instance is Burn burn && LocalContext.IsMine(burn))
+      if (__instance is Burn burn)
         AttachedFrame(NCard.FindOnTable(burn))?.Call("status_triggered");
-      if (__instance is Regret regret && LocalContext.IsMine(regret))
+      if (__instance is Regret regret)
         AttachedFrame(NCard.FindOnTable(regret))?.Call("regret_strike");
-      if (__instance is Wither wither && LocalContext.IsMine(wither))
+      if (__instance is Wither wither)
         AttachedFrame(NCard.FindOnTable(wither))?.Call("wither_strike");
+      Diagnostics.RecordCardAction("turn_end", kind);
+      Diagnostics.StopTimer(Diagnostics.HookId.TurnEnd, t0);
     }
   }
 }

@@ -129,7 +129,10 @@ internal partial class CardSettingsScreen : NSubmenu
     ActionButton(source, "FollowAll", 1120, T("全部跟随全局", "Use Global for All"), options.Overrides.Clear);
     warning = LabelAt(T("设置未保存", "Settings not saved"), 136, 890, 380, true);
     warning.Hide();
-    exportStatus = LabelAt("", 95, 890, 416, true);
+    exportStatus = LabelAt("", 63, 848, 480, true);
+    exportStatus.Size = new Vector2(480, 98);
+    exportStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+    exportStatus.AddThemeFontSizeOverride("normal_font_size", 18);
     exportStatus.Hide();
   }
 
@@ -262,11 +265,24 @@ internal partial class CardSettingsScreen : NSubmenu
 
   private void ExportDiagnostics()
   {
-    var ok = Diagnostics.ExportReport(openFolder: true, out _, out var fileName);
+    var outcome = Diagnostics.ExportBundle(openFolder: true);
     warning.Hide();
-    exportStatus.Text = ok
-      ? T($"已导出 {fileName}", $"Exported {fileName}")
-      : T("诊断报告导出失败", "Diagnostics export failed");
+    if (!outcome.Success)
+    {
+      exportStatus.Text = T("诊断报告导出失败", "Diagnostics export failed");
+    }
+    else if (outcome.TotalCombats == 0 && outcome.TotalAnomalies == 0)
+    {
+      exportStatus.Text = T(
+        $"已导出至 data/（尚无战斗记录，建议战后再导）\n{outcome.FileName}",
+        $"Saved to data/ (no combat data yet)\n{outcome.FileName}");
+    }
+    else
+    {
+      exportStatus.Text = T(
+        $"已导出至 data/（含 {outcome.SessionCount} 次启动），打开弹出目录的 data 即可\n{outcome.FileName}",
+        $"Saved to data/ ({outcome.SessionCount} sessions) — open 'data' in the popped folder\n{outcome.FileName}");
+    }
     exportStatus.Show();
   }
 
@@ -283,6 +299,7 @@ internal partial class CardSettingsScreen : NSubmenu
     warning.Visible = !saved;
     if (!saved) exportStatus.Hide();
     if (preview != null) DynamicCards.Refresh(preview);
+    Diagnostics.RecordSettingsChanged();
   }
 
   private void Put(Control node, int x, int y, int width, int height)

@@ -1,24 +1,19 @@
+using System.Diagnostics;
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using Godot;
-using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.DevConsole;
 using MegaCrit.Sts2.Core.DevConsole.ConsoleCommands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
-using MegaCrit.Sts2.Core.Nodes.Vfx;
-using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using MegaCrit.Sts2.Core.Runs;
-using MegaCrit.Sts2.Core.Saves;
 
 namespace Sts2DynamicCards;
 
@@ -26,14 +21,53 @@ internal static partial class Diagnostics
 {
   private const string ModId = "Sts2DynamicCards";
   private const string HarmonyId = "Momo.Sts2DynamicCards";
-  private const string ReportDir = "diagnostics";
   private const int MaxRetainedReports = 10;
+
   private const double SampleIntervalSeconds = 0.5;
-  private const double LowFpsThreshold = 25.0;
-  private const double LowFpsHoldSeconds = 1.5;
-  private const double AutoSnapshotCooldownSeconds = 15.0;
+  private const double BucketIntervalSeconds = 10.0;
+  private const double PipelinePollIntervalSeconds = 2.0;
+
+  private const double MinLowFpsThreshold = 25.0;
+  private const double MaxLowFpsThreshold = 45.0;
+  private const double RelativeLowFpsRatio = 0.55;
+  private const double LowFpsHoldSeconds = 1.0;
+
+  private const double HitchDeltaMsThreshold = 100.0;
+  private const double HitchProcessMsThreshold = 50.0;
+  private const double ReloadStormRateThreshold = 25.0;
+  private const double RefreshStormRateThreshold = 40.0;
+  private const int BurstAliveThreshold = 8;
+  private const double LeakHoldSeconds = 5.0;
+
+  private const double SnapshotCooldownSeconds = 15.0;
   private const int RingCapacity = 120;
-  private const int MaxAutoSnapshots = 3;
+  private const int PreTimelineSlots = 20;
+  private const int MaxSnapshotsPerCategory = 2;
+  private const int MaxRecentCombats = 10;
+
+  internal enum HookId
+  {
+    Reload = 0,
+    Refresh = 1,
+    Attach = 2,
+    Detach = 3,
+    HandAdd = 4,
+    Play = 5,
+    TurnEnd = 6,
+    Exhaust = 7
+  }
+
+  private static readonly string[] HookNames =
+  [
+    "reload", "refresh", "attach", "detach", "hand_add", "play", "turn_end", "exhaust"
+  ];
+
+  private struct HookMetric
+  {
+    public long Count;
+    public long TotalTicks;
+    public long MaxTicks;
+  }
 
   private sealed class TrackedFrame(NCard card, Node2D frame, string kind, Layers layers)
   {
@@ -47,6 +81,7 @@ internal static partial class Diagnostics
   {
     public double TimeSeconds;
     public double Fps;
+    public double MaxDeltaMs;
     public double ProcessMs;
     public double DrawCalls;
     public double Primitives;
@@ -64,10 +99,13 @@ internal static partial class Diagnostics
 
   private sealed class Snapshot
   {
+    public required string Category;
     public required string Reason;
+    public required double Severity;
     public required string Timestamp;
     public required double ElapsedSeconds;
     public required double Fps;
+    public required double MaxDeltaMs;
     public required double ProcessMs;
     public required double DrawCalls;
     public required double Primitives;
@@ -87,13 +125,62 @@ internal static partial class Diagnostics
     public required string CombatSummary;
     public required string HostSummary;
     public required string PipelineSummary;
+    public RingSlot[]? PreTimeline;
   }
 
+  private sealed class CombatRecord
+  {
+    public string Encounter = "unknown";
+    public double StartSeconds;
+    public double EndSeconds;
+    public int MaxRound;
+    public double MinFps = double.MaxValue;
+    public double MaxDeltaMs;
+    public double MaxProcessMs;
+    public double MaxDrawCalls;
+    public double MaxPrimitives;
+    public double MaxReloadsPerSec;
+    public int PeakAlive;
+    public int PeakVisible;
+    public int PeakOnScreen;
+    public long StartAttaches;
+    public long StartDetaches;
+    public long StartReused;
+    public long EndAttaches;
+    public long EndDetaches;
+    public long EndReused;
+    public int AnomalyCount;
+    public bool PipelineAnomalySeen;
+    public readonly Dictionary<string, int> PeakByKind = new(StringComparer.Ordinal);
+  }
+
+  private struct TelemetryBucket
+  {
+    public double Elapsed;
+    public int Samples;
+    public double MinFps;
+    public double SumFps;
+    public double MaxDeltaMs;
+    public double MaxProcessMs;
+    public double MaxDrawCalls;
+    public double MaxPrimitives;
+    public int PeakAlive;
+    public long StartReloads;
+    public long StartRefreshes;
+    public long StartReused;
+    public string PeakKinds;
+  }
+
+  private static readonly HookMetric[] Hooks = new HookMetric[HookNames.Length];
   private static readonly Dictionary<ulong, TrackedFrame> Active = new();
   private static readonly List<ulong> PruneBuffer = new();
   private static readonly Dictionary<string, int> KindBuffer = new(StringComparer.Ordinal);
   private static readonly RingSlot[] Ring = new RingSlot[RingCapacity];
-  private static readonly List<Snapshot> AutoSnapshots = new();
+  private static readonly Dictionary<string, List<Snapshot>> AutoSnapshotsByCategory = new(StringComparer.Ordinal);
+  private static readonly Dictionary<string, double> LastCategoryCaptureSeconds = new(StringComparer.Ordinal);
+  private static readonly HashSet<string> ReportedPipelineFindings = new(StringComparer.Ordinal);
+  private static readonly List<CombatRecord> RecentCombats = new();
+  private static readonly Dictionary<string, int> PendingCardActions = new(StringComparer.Ordinal);
 
   private static bool installed;
   private static long totalReloads;
@@ -107,13 +194,29 @@ internal static partial class Diagnostics
   private static double reloadsPerSec;
   private static double refreshesPerSec;
   private static double reusedPerSec;
+
   private static double clockSeconds;
+  private static double sessionPeakDeltaMs;
+  private static double lastSampleMaxDeltaMs;
+  private static double baselineFps = 60.0;
+  private static bool hasBaselineFps;
+  private static bool lastFocused = true;
   private static double lowFpsSeconds;
-  private static double lastAutoSnapshotSeconds = -AutoSnapshotCooldownSeconds;
+  private static double leakSeconds;
+  private static double pipelinePollAccum;
+  private static double cardActionFlushAccum;
+  private static bool lastInRun;
+  private static bool lastInCombat;
+  private static int lastRound = -1;
+  private static string lastSide = "";
+  private static CombatRecord? activeCombat;
+  private static TelemetryBucket bucket;
+
   private static int ringHead;
   private static int ringCount;
 
-  private static readonly string[] InspectedNamespaces = [
+  private static readonly string[] InspectedNamespaces =
+  [
     "MegaCrit.Sts2.Core.Nodes.Cards",
     "MegaCrit.Sts2.Core.Nodes.Combat",
     "MegaCrit.Sts2.Core.Nodes.Vfx"
@@ -123,6 +226,8 @@ internal static partial class Diagnostics
   {
     if (installed) return;
     installed = true;
+    InitSessionStorage();
+    ResetBucket();
     Callable.From(() =>
     {
       try
@@ -145,6 +250,18 @@ internal static partial class Diagnostics
     }).CallDeferred();
   }
 
+  internal static long StartTimer() => Stopwatch.GetTimestamp();
+
+  internal static void StopTimer(HookId hook, long startTimestamp)
+  {
+    var elapsed = Stopwatch.GetTimestamp() - startTimestamp;
+    if (elapsed < 0) elapsed = 0;
+    ref var metric = ref Hooks[(int)hook];
+    metric.Count++;
+    metric.TotalTicks += elapsed;
+    if (elapsed > metric.MaxTicks) metric.MaxTicks = elapsed;
+  }
+
   internal static void RecordReload() => totalReloads++;
 
   internal static void RecordRefresh() => totalRefreshes++;
@@ -155,17 +272,37 @@ internal static partial class Diagnostics
   {
     totalAttaches++;
     Active[card.GetInstanceId()] = new TrackedFrame(card, frame, kind, layers);
+    RecordCardAction("attach", kind);
   }
 
   internal static void TrackDetach(NCard card)
   {
     totalDetaches++;
-    Active.Remove(card.GetInstanceId());
+    if (Active.Remove(card.GetInstanceId(), out var removed))
+      RecordCardAction("detach", removed.Kind);
   }
 
-  private static void SampleTick(double elapsed)
+  internal static void RecordCardAction(string action, string? kind)
+  {
+    if (string.IsNullOrEmpty(kind)) return;
+    var key = $"{action}:{kind}";
+    PendingCardActions[key] = PendingCardActions.GetValueOrDefault(key) + 1;
+  }
+
+  internal static void RecordSettingsChanged()
+  {
+    var opt = CardOptions.Current;
+    LogEvent("SETTINGS", $"enabled={opt.Enabled} global={opt.Global} overrides={opt.Overrides.Count}");
+    SyncSessionMeta(force: true);
+  }
+
+  private static void SampleTick(double elapsed, double maxFrameDeltaMs)
   {
     clockSeconds += elapsed;
+    lastSampleMaxDeltaMs = maxFrameDeltaMs;
+    if (clockSeconds >= 3.0 && maxFrameDeltaMs > sessionPeakDeltaMs)
+      sessionPeakDeltaMs = maxFrameDeltaMs;
+
     var fps = Performance.GetMonitor(Performance.Monitor.TimeFps);
     var processMs = Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0;
     var drawCalls = Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
@@ -183,10 +320,33 @@ internal static partial class Diagnostics
 
     CountActive(out var alive, out var visible, out var onScreen, out var kindSummary);
 
+    var focused = ReadWindowFocused();
+    if (focused != lastFocused)
+    {
+      lastFocused = focused;
+      LogEvent("FOCUS", focused ? "gained=True" : "gained=False");
+    }
+
+    if (focused && fps >= 20.0 && maxFrameDeltaMs < 40.0)
+    {
+      if (!hasBaselineFps)
+      {
+        baselineFps = fps;
+        hasBaselineFps = true;
+      }
+      else
+      {
+        // Track steady foreground ceiling quickly upward and slowly downward.
+        var alpha = fps > baselineFps ? 0.15 : 0.03;
+        baselineFps = baselineFps * (1.0 - alpha) + fps * alpha;
+      }
+    }
+
     Ring[ringHead] = new RingSlot
     {
       TimeSeconds = clockSeconds,
       Fps = fps,
+      MaxDeltaMs = maxFrameDeltaMs,
       ProcessMs = processMs,
       DrawCalls = drawCalls,
       Primitives = primitives,
@@ -204,23 +364,385 @@ internal static partial class Diagnostics
     ringHead = (ringHead + 1) % RingCapacity;
     if (ringCount < RingCapacity) ringCount++;
 
-    if (alive > 0 && fps > 0 && fps < LowFpsThreshold)
+    TickLifecycle(focused, fps, maxFrameDeltaMs, processMs, drawCalls, primitives, alive, visible, onScreen);
+    TickBucket(elapsed, fps, maxFrameDeltaMs, processMs, drawCalls, primitives, alive, kindSummary);
+    TickCardActions(elapsed);
+    TickAnomalies(elapsed, focused, fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans, alive);
+    TickSessionMaintenance();
+  }
+
+  private static bool ReadWindowFocused()
+  {
+    try
+    {
+      return DisplayServer.WindowIsFocused();
+    }
+    catch
+    {
+      return true;
+    }
+  }
+
+  private static void TickLifecycle(
+    bool focused,
+    double fps,
+    double maxFrameDeltaMs,
+    double processMs,
+    double drawCalls,
+    double primitives,
+    int alive,
+    int visible,
+    int onScreen)
+  {
+    bool inRun = false;
+    bool inCombat = false;
+    CombatState? combatState = null;
+    try
+    {
+      inRun = RunManager.Instance.IsInProgress;
+      inCombat = CombatManager.Instance.IsInProgress;
+      if (inCombat) combatState = CombatManager.Instance.DebugOnlyGetState();
+    }
+    catch
+    {
+      // Singletons may not be initialized early during startup.
+    }
+
+    if (inRun && !lastInRun)
+    {
+      lastInRun = true;
+      LogEvent("RUN_START", "");
+      SyncGodotLogMirror("run-start", synchronous: false);
+    }
+    else if (!inRun && lastInRun)
+    {
+      lastInRun = false;
+      LogEvent("RUN_END", "");
+      SyncGodotLogMirror("run-end", synchronous: false);
+    }
+
+    if (inCombat && !lastInCombat)
+    {
+      lastInCombat = true;
+      lastRound = -1;
+      lastSide = "";
+      var encounter = combatState?.Encounter?.Id.Entry ?? "unknown";
+      activeCombat = new CombatRecord
+      {
+        Encounter = encounter,
+        StartSeconds = clockSeconds,
+        StartAttaches = totalAttaches,
+        StartDetaches = totalDetaches,
+        StartReused = totalReused
+      };
+      var enemies = combatState == null
+        ? "unavailable"
+        : string.Join(", ", combatState.Enemies.Select(e => $"{e.Monster?.Id.Entry ?? e.Name}:{e.CurrentHp}/{e.MaxHp}"));
+      LogEvent("COMBAT_START", $"enc={encounter} enemies=[{enemies}]");
+      if (!metaRefreshedAfterDeferred) SyncSessionMeta(force: true);
+    }
+    else if (!inCombat && lastInCombat)
+    {
+      lastInCombat = false;
+      FinalizeCombatRecord();
+    }
+
+    if (inCombat && activeCombat != null)
+    {
+      if (combatState != null)
+      {
+        if (string.Equals(activeCombat.Encounter, "unknown", StringComparison.Ordinal) &&
+            combatState.Encounter?.Id.Entry is { Length: > 0 } enc)
+          activeCombat.Encounter = enc;
+
+        var round = combatState.RoundNumber;
+        var side = combatState.CurrentSide.ToString();
+        if (round > activeCombat.MaxRound) activeCombat.MaxRound = round;
+        if (round != lastRound || !string.Equals(side, lastSide, StringComparison.Ordinal))
+        {
+          lastRound = round;
+          lastSide = side;
+          LogEvent("ROUND", $"r={round} side={side} alive={alive}");
+        }
+      }
+
+      if (focused && fps > 0 && fps < activeCombat.MinFps) activeCombat.MinFps = fps;
+      if (maxFrameDeltaMs > activeCombat.MaxDeltaMs) activeCombat.MaxDeltaMs = maxFrameDeltaMs;
+      if (processMs > activeCombat.MaxProcessMs) activeCombat.MaxProcessMs = processMs;
+      if (drawCalls > activeCombat.MaxDrawCalls) activeCombat.MaxDrawCalls = drawCalls;
+      if (primitives > activeCombat.MaxPrimitives) activeCombat.MaxPrimitives = primitives;
+      if (reloadsPerSec > activeCombat.MaxReloadsPerSec) activeCombat.MaxReloadsPerSec = reloadsPerSec;
+      if (alive > activeCombat.PeakAlive) activeCombat.PeakAlive = alive;
+      if (visible > activeCombat.PeakVisible) activeCombat.PeakVisible = visible;
+      if (onScreen > activeCombat.PeakOnScreen) activeCombat.PeakOnScreen = onScreen;
+      foreach (var (kind, count) in KindBuffer)
+      {
+        if (count > activeCombat.PeakByKind.GetValueOrDefault(kind))
+          activeCombat.PeakByKind[kind] = count;
+      }
+    }
+  }
+
+  private static void FinalizeCombatRecord()
+  {
+    if (activeCombat == null) return;
+    var rec = activeCombat;
+    activeCombat = null;
+    rec.EndSeconds = clockSeconds;
+    rec.EndAttaches = totalAttaches;
+    rec.EndDetaches = totalDetaches;
+    rec.EndReused = totalReused;
+    RecentCombats.Add(rec);
+    if (RecentCombats.Count > MaxRecentCombats)
+      RecentCombats.RemoveRange(0, RecentCombats.Count - MaxRecentCombats);
+
+    var dur = Math.Max(0, rec.EndSeconds - rec.StartSeconds);
+    var minFpsText = rec.MinFps < double.MaxValue ? $"{rec.MinFps:F1}" : "n/a";
+    var kindsText = rec.PeakByKind.Count == 0
+      ? "none"
+      : string.Join(",", rec.PeakByKind.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key}={kv.Value}"));
+    LogEvent("COMBAT_END",
+      $"enc={rec.Encounter} dur={dur:F1}s rounds={rec.MaxRound} min_fps={minFpsText} " +
+      $"max_dt={rec.MaxDeltaMs:F1}ms max_proc={rec.MaxProcessMs:F1}ms peak_dc={rec.MaxDrawCalls:F0} " +
+      $"peak_alive={rec.PeakAlive} peak_rld={rec.MaxReloadsPerSec:F1}/s " +
+      $"attach={rec.EndAttaches - rec.StartAttaches} detach={rec.EndDetaches - rec.StartDetaches} " +
+      $"reused={rec.EndReused - rec.StartReused} anomalies={rec.AnomalyCount} " +
+      $"pipeline_issue={rec.PipelineAnomalySeen} kinds=[{kindsText}]");
+    FlushPendingLines(force: true);
+    SyncGodotLogMirror("combat-end", synchronous: false);
+  }
+
+  private static void ResetBucket()
+  {
+    bucket = new TelemetryBucket
+    {
+      MinFps = double.MaxValue,
+      StartReloads = totalReloads,
+      StartRefreshes = totalRefreshes,
+      StartReused = totalReused,
+      PeakKinds = "none"
+    };
+  }
+
+  private static void TickBucket(
+    double elapsed,
+    double fps,
+    double maxFrameDeltaMs,
+    double processMs,
+    double drawCalls,
+    double primitives,
+    int alive,
+    string kindSummary)
+  {
+    bucket.Elapsed += elapsed;
+    bucket.Samples++;
+    if (fps > 0 && fps < bucket.MinFps) bucket.MinFps = fps;
+    bucket.SumFps += fps;
+    if (maxFrameDeltaMs > bucket.MaxDeltaMs) bucket.MaxDeltaMs = maxFrameDeltaMs;
+    if (processMs > bucket.MaxProcessMs) bucket.MaxProcessMs = processMs;
+    if (drawCalls > bucket.MaxDrawCalls) bucket.MaxDrawCalls = drawCalls;
+    if (primitives > bucket.MaxPrimitives) bucket.MaxPrimitives = primitives;
+    if (alive >= bucket.PeakAlive && alive > 0)
+    {
+      bucket.PeakAlive = alive;
+      bucket.PeakKinds = kindSummary;
+    }
+
+    if (bucket.Elapsed < BucketIntervalSeconds) return;
+
+    var avgFps = bucket.Samples > 0 ? bucket.SumFps / bucket.Samples : 0.0;
+    var minFps = bucket.MinFps < double.MaxValue ? bucket.MinFps : 0.0;
+    var dRld = totalReloads - bucket.StartReloads;
+    var dRef = totalRefreshes - bucket.StartRefreshes;
+    var dRsu = totalReused - bucket.StartReused;
+    LogEvent("BUCKET",
+      $"{bucket.Elapsed:F0}s fps={minFps:F1}/{avgFps:F1} max_dt={bucket.MaxDeltaMs:F1}ms " +
+      $"max_proc={bucket.MaxProcessMs:F1}ms max_dc={bucket.MaxDrawCalls:F0} max_prim={bucket.MaxPrimitives:F0} " +
+      $"peak_alive={bucket.PeakAlive} rld={dRld} ref={dRef} rsu={dRsu} kinds=[{bucket.PeakKinds}]");
+    ResetBucket();
+  }
+
+  private static void TickCardActions(double elapsed)
+  {
+    cardActionFlushAccum += elapsed;
+    if (cardActionFlushAccum < 2.0 || PendingCardActions.Count == 0) return;
+    cardActionFlushAccum = 0;
+    var summary = string.Join(" ", PendingCardActions
+      .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+      .Select(kv => $"{kv.Key}={kv.Value}"));
+    PendingCardActions.Clear();
+    LogEvent("CARDS", summary);
+  }
+
+  private static double ComputeLowFpsThreshold()
+  {
+    var relative = baselineFps * RelativeLowFpsRatio;
+    return Math.Clamp(relative, MinLowFpsThreshold, MaxLowFpsThreshold);
+  }
+
+  private static void TickAnomalies(
+    double elapsed,
+    bool focused,
+    double fps,
+    double maxFrameDeltaMs,
+    double processMs,
+    double drawCalls,
+    double primitives,
+    double objects,
+    double nodes,
+    double orphans,
+    int alive)
+  {
+    // 1. Relative sustained low FPS (foreground only, avoids background 30 FPS cap).
+    var lowFpsThreshold = ComputeLowFpsThreshold();
+    if (focused && alive > 0 && fps > 0 && fps < lowFpsThreshold)
     {
       lowFpsSeconds += elapsed;
-      if (lowFpsSeconds >= LowFpsHoldSeconds && clockSeconds - lastAutoSnapshotSeconds >= AutoSnapshotCooldownSeconds)
+      if (lowFpsSeconds >= LowFpsHoldSeconds)
       {
-        lastAutoSnapshotSeconds = clockSeconds;
-        var snap = CaptureSnapshot("auto-low-fps", fps, processMs, drawCalls, primitives, objects, nodes, orphans);
-        AutoSnapshots.Add(snap);
-        AutoSnapshots.Sort((a, b) => a.Fps.CompareTo(b.Fps));
-        if (AutoSnapshots.Count > MaxAutoSnapshots)
-          AutoSnapshots.RemoveRange(MaxAutoSnapshots, AutoSnapshots.Count - MaxAutoSnapshots);
+        TryRecordAutoSnapshot(
+          "low-fps",
+          $"fps<{lowFpsThreshold:F0} (baseline={baselineFps:F0})",
+          severity: Math.Max(0, lowFpsThreshold - fps),
+          fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans);
       }
     }
     else
     {
       lowFpsSeconds = 0;
     }
+
+    // 2. Single-frame hitch or process spike (foreground only).
+    if (focused && alive > 0 && (maxFrameDeltaMs >= HitchDeltaMsThreshold || processMs >= HitchProcessMsThreshold))
+    {
+      TryRecordAutoSnapshot(
+        "hitch",
+        $"dt={maxFrameDeltaMs:F1}ms proc={processMs:F1}ms",
+        severity: Math.Max(maxFrameDeltaMs, processMs),
+        fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans);
+    }
+
+    // 3. Reload / refresh storm.
+    if (reloadsPerSec >= ReloadStormRateThreshold || refreshesPerSec >= RefreshStormRateThreshold)
+    {
+      TryRecordAutoSnapshot(
+        "reload-storm",
+        $"rld={reloadsPerSec:F1}/s ref={refreshesPerSec:F1}/s rsu={reusedPerSec:F1}/s",
+        severity: reloadsPerSec + refreshesPerSec,
+        fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans);
+    }
+
+    // 4. Independent structural anomaly slots: burst, foreign pipeline nodes, and non-combat residual frames.
+    pipelinePollAccum += elapsed;
+    if (pipelinePollAccum >= PipelinePollIntervalSeconds)
+    {
+      pipelinePollAccum = 0;
+      if (alive >= BurstAliveThreshold)
+      {
+        TryRecordAutoSnapshot(
+          "burst",
+          $"card-burst alive={alive}",
+          severity: alive * 10.0,
+          fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans);
+      }
+      if (alive > 0)
+      {
+        var findings = ScanPipelineFindings();
+        var novel = findings.Where(f => ReportedPipelineFindings.Add(f)).ToList();
+        if (novel.Count > 0)
+        {
+          if (activeCombat != null) activeCombat.PipelineAnomalySeen = true;
+          TryRecordAutoSnapshot(
+            "pipeline",
+            $"pipeline-anomaly ({novel[0]})",
+            severity: 100.0 + novel.Count,
+            fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans,
+            bypassCooldown: true);
+        }
+      }
+    }
+
+    // Detect residual frames lingering outside combat and outside the settings preview screen.
+    if (!lastInCombat && alive > 0 && !HasOnlySettingsPreviewHost())
+    {
+      leakSeconds += elapsed;
+      if (leakSeconds >= LeakHoldSeconds)
+      {
+        TryRecordAutoSnapshot(
+          "leak",
+          $"non-combat-residual alive={alive} balance={totalAttaches - totalDetaches}",
+          severity: 50.0 + alive,
+          fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans);
+      }
+    }
+    else
+    {
+      leakSeconds = 0;
+    }
+  }
+
+  private static bool HasOnlySettingsPreviewHost()
+  {
+    foreach (var entry in Active.Values)
+    {
+      if (!entry.Card.TryGetTarget(out var card) || !GodotObject.IsInstanceValid(card)) continue;
+      if (ClassifyHost(card) != "DynamicCardSettings") return false;
+    }
+    return true;
+  }
+
+  private static void TryRecordAutoSnapshot(
+    string category,
+    string reason,
+    double severity,
+    double fps,
+    double maxFrameDeltaMs,
+    double processMs,
+    double drawCalls,
+    double primitives,
+    double objects,
+    double nodes,
+    double orphans,
+    bool bypassCooldown = false)
+  {
+    if (!bypassCooldown &&
+        LastCategoryCaptureSeconds.TryGetValue(category, out var lastSec) &&
+        clockSeconds - lastSec < SnapshotCooldownSeconds)
+      return;
+
+    LastCategoryCaptureSeconds[category] = clockSeconds;
+    var snap = CaptureSnapshot(category, reason, severity, fps, maxFrameDeltaMs, processMs, drawCalls, primitives, objects, nodes, orphans, includePreTimeline: true);
+
+    if (!AutoSnapshotsByCategory.TryGetValue(category, out var list))
+    {
+      list = new List<Snapshot>();
+      AutoSnapshotsByCategory[category] = list;
+    }
+    list.Add(snap);
+    list.Sort((a, b) => b.Severity.CompareTo(a.Severity));
+    if (list.Count > MaxSnapshotsPerCategory)
+      list.RemoveRange(MaxSnapshotsPerCategory, list.Count - MaxSnapshotsPerCategory);
+
+    if (activeCombat != null) activeCombat.AnomalyCount++;
+    WriteAnomalyToSession(snap);
+  }
+
+  private static int TotalAutoSnapshotCount()
+  {
+    int count = 0;
+    foreach (var list in AutoSnapshotsByCategory.Values) count += list.Count;
+    return count;
+  }
+
+  private static RingSlot[] CopyRecentTimeline(int maxSlots)
+  {
+    var count = Math.Min(ringCount, maxSlots);
+    if (count == 0) return [];
+    var result = new RingSlot[count];
+    int start = (ringHead - count + RingCapacity) % RingCapacity;
+    for (int i = 0; i < count; i++)
+      result[i] = Ring[(start + i) % RingCapacity];
+    return result;
   }
 
   private static void CountActive(out int alive, out int visible, out int onScreen, out string kindSummary)
@@ -281,342 +803,15 @@ internal static partial class Diagnostics
     var prim = Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame);
     CountActive(out var alive, out var visible, out var onScreen, out var kinds);
     var sb = new StringBuilder();
-    sb.AppendLine($"[DynamicCards] FPS={fps:F1} process={processMs:F2}ms dc={dc:F0} prim={prim:F0}");
+    sb.AppendLine($"[DynamicCards] session={currentSessionId} FPS={fps:F1} (base={baselineFps:F0}) process={processMs:F2}ms peak_dt={sessionPeakDeltaMs:F1}ms dc={dc:F0} prim={prim:F0}");
     sb.AppendLine($"  frames: alive={alive} visible={visible} on_screen={onScreen} ({kinds})");
     sb.AppendLine($"  rates: reload={reloadsPerSec:F1}/s refresh={refreshesPerSec:F1}/s reused={reusedPerSec:F1}/s balance={totalAttaches - totalDetaches} (attach={totalAttaches}, detach={totalDetaches}, reused={totalReused})");
-    sb.AppendLine($"  combat: {BuildCombatLine()}");
-    sb.Append($"  auto-snapshots: {AutoSnapshots.Count}/{MaxAutoSnapshots} | use 'dc export' to save report");
+    sb.AppendLine($"  combat: {BuildCombatLine()} | combats_recorded={RecentCombats.Count + (activeCombat != null ? 1 : 0)}");
+    var buckets = AutoSnapshotsByCategory.Count == 0
+      ? "none"
+      : string.Join(", ", AutoSnapshotsByCategory.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value.Count}"));
+    sb.Append($"  anomalies: {TotalAutoSnapshotCount()} [{buckets}] | use 'dc export' to save .zip bundle");
     return sb.ToString();
-  }
-
-  internal static bool ExportReport(bool openFolder, out string summary, out string fileName)
-  {
-    fileName = "";
-    try
-    {
-      var now = DateTimeOffset.Now;
-      var sb = new StringBuilder(16384);
-      sb.AppendLine("=== STS2 Dynamic Cards Diagnostics Report ===");
-      sb.AppendLine($"generated_local: {now:yyyy-MM-dd HH:mm:ss zzz}");
-      sb.AppendLine($"generated_utc: {now.UtcDateTime:O}");
-      sb.AppendLine($"uptime_s: {clockSeconds:F1}");
-      sb.AppendLine();
-
-      AppendEnvironment(sb);
-      AppendLoadedMods(sb);
-      AppendOptions(sb);
-      AppendHarmonyMap(sb);
-
-      var live = CaptureSnapshot(
-        "manual-export",
-        Performance.GetMonitor(Performance.Monitor.TimeFps),
-        Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0,
-        Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame),
-        Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame),
-        Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame),
-        Performance.GetMonitor(Performance.Monitor.ObjectNodeCount),
-        Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount));
-      AppendSnapshot(sb, "LIVE SNAPSHOT", live);
-
-      if (AutoSnapshots.Count > 0)
-      {
-        for (int i = 0; i < AutoSnapshots.Count; i++)
-          AppendSnapshot(sb, $"AUTO LOW-FPS SNAPSHOT #{i + 1}", AutoSnapshots[i]);
-      }
-      else
-      {
-        sb.AppendLine("--- AUTO LOW-FPS SNAPSHOTS ---");
-        sb.AppendLine($"none captured (trigger: alive>0 and fps<{LowFpsThreshold:F0} for >={LowFpsHoldSeconds:F1}s, cooldown {AutoSnapshotCooldownSeconds:F0}s)");
-        sb.AppendLine();
-      }
-
-      AppendTimeline(sb);
-      AppendLogTail(sb);
-
-      var sanitized = LogSanitizer.Sanitize(sb.ToString());
-      var storage = ModStorage.For(ModId);
-      var relativePath = PickReportPath(storage, now, ResolveSceneTag());
-      fileName = Path.GetFileName(relativePath);
-      var ok = storage.WriteText(relativePath, sanitized);
-      if (ok) PruneOldReports(storage);
-      if (openFolder)
-      {
-        try
-        {
-          storage.ShowFolder();
-        }
-        catch (Exception e)
-        {
-          GD.PushWarning($"[{ModId}] Could not open diagnostics folder: {e.Message}");
-        }
-      }
-      summary = ok
-        ? $"Exported data/{relativePath} ({sanitized.Length} chars, {AutoSnapshots.Count} auto snapshots)."
-        : $"Failed to write data/{relativePath}.";
-      return ok;
-    }
-    catch (Exception e)
-    {
-      GD.PushWarning($"[{ModId}] Diagnostics export failed: {e.Message}");
-      summary = $"Export failed: {e.Message}";
-      return false;
-    }
-  }
-
-  private static string ResolveSceneTag()
-  {
-    try
-    {
-      if (CombatManager.Instance.IsInProgress)
-      {
-        var entry = CombatManager.Instance.DebugOnlyGetState()?.Encounter?.Id.Entry;
-        return SanitizeTag(entry, "combat");
-      }
-      if (RunManager.Instance.IsInProgress) return "run";
-    }
-    catch
-    {
-      // Fall back to menu when combat/run singletons are not initialized.
-    }
-    return "menu";
-  }
-
-  private static string SanitizeTag(string? raw, string fallback)
-  {
-    if (string.IsNullOrWhiteSpace(raw)) return fallback;
-    var sb = new StringBuilder(Math.Min(raw.Length, 40));
-    foreach (var ch in raw)
-    {
-      if (sb.Length >= 40) break;
-      if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
-          (ch >= '0' && ch <= '9') || ch == '_' || ch == '-')
-        sb.Append(ch);
-    }
-    return sb.Length > 0 ? sb.ToString() : fallback;
-  }
-
-  private static string PickReportPath(ModStorage storage, DateTimeOffset now, string sceneTag)
-  {
-    var stamp = now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
-    var stem = $"{ReportDir}/{stamp}_{sceneTag}";
-    var candidate = stem + ".log";
-    if (!storage.Exists(candidate)) return candidate;
-    for (int i = 2; i <= 99; i++)
-    {
-      candidate = $"{stem}_{i}.log";
-      if (!storage.Exists(candidate)) return candidate;
-    }
-    return $"{stem}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}.log";
-  }
-
-  private static void PruneOldReports(ModStorage storage)
-  {
-    try
-    {
-      var logs = storage.List(ReportDir)
-        .Where(name => name.EndsWith(".log", StringComparison.OrdinalIgnoreCase))
-        .ToList();
-      var excess = logs.Count - MaxRetainedReports;
-      for (int i = 0; i < excess; i++) storage.Delete(logs[i]);
-    }
-    catch (Exception e)
-    {
-      GD.PushWarning($"[{ModId}] Could not prune old diagnostics logs: {e.Message}");
-    }
-  }
-
-  private static Snapshot CaptureSnapshot(
-    string reason,
-    double fps,
-    double processMs,
-    double drawCalls,
-    double primitives,
-    double objects,
-    double nodes,
-    double orphans)
-  {
-    CountActive(out var alive, out var visible, out var onScreen, out var kindSummary);
-    return new Snapshot
-    {
-      Reason = reason,
-      Timestamp = DateTimeOffset.UtcNow.ToString("O"),
-      ElapsedSeconds = clockSeconds,
-      Fps = fps,
-      ProcessMs = processMs,
-      DrawCalls = drawCalls,
-      Primitives = primitives,
-      Objects = objects,
-      Nodes = nodes,
-      Orphans = orphans,
-      ReloadsPerSec = reloadsPerSec,
-      RefreshesPerSec = refreshesPerSec,
-      ReusedPerSec = reusedPerSec,
-      TotalAttaches = totalAttaches,
-      TotalDetaches = totalDetaches,
-      TotalReused = totalReused,
-      AliveCount = alive,
-      VisibleCount = visible,
-      OnScreenCount = onScreen,
-      KindSummary = kindSummary,
-      CombatSummary = BuildCombatSummary(),
-      HostSummary = BuildHostSummary(),
-      PipelineSummary = BuildPipelineSummary()
-    };
-  }
-
-  private static void AppendEnvironment(StringBuilder sb)
-  {
-    sb.AppendLine("--- ENVIRONMENT ---");
-    try
-    {
-      var loaded = ModHelper.GetLoadedMods();
-      var modVersion = loaded.FirstOrDefault(m => m.Id == ModId)?.Version ?? "unknown";
-      sb.AppendLine($"mod_version: {modVersion}");
-      sb.AppendLine($"game_version: {ModHelper.GetGameVersion() ?? "unknown"}");
-    }
-    catch (Exception e)
-    {
-      sb.AppendLine($"version_read_error: {e.Message}");
-    }
-    try
-    {
-      sb.AppendLine($"os: {OS.GetName()} ({OS.GetProcessorName()}, cores={OS.GetProcessorCount()})");
-      sb.AppendLine($"godot: {Engine.GetVersionInfo()["string"]}");
-      sb.AppendLine($"gpu: {RenderingServer.GetVideoAdapterName()}");
-      sb.AppendLine($"driver: {RenderingServer.GetCurrentRenderingDriverName()}");
-      var vp = (Engine.GetMainLoop() as SceneTree)?.Root;
-      if (vp != null)
-        sb.AppendLine($"viewport: {vp.Size.X}x{vp.Size.Y} scale={vp.ContentScaleFactor:F2} window={DisplayServer.WindowGetSize().X}x{DisplayServer.WindowGetSize().Y}");
-      sb.AppendLine($"vsync: {DisplayServer.WindowGetVsyncMode()} max_fps={Engine.MaxFps}");
-    }
-    catch (Exception e)
-    {
-      sb.AppendLine($"render_info_error: {e.Message}");
-    }
-    try
-    {
-      sb.AppendLine($"fast_mode: {SaveManager.Instance.PrefsSave.FastMode}");
-    }
-    catch
-    {
-      sb.AppendLine("fast_mode: unavailable");
-    }
-    sb.AppendLine();
-  }
-
-  private static void AppendLoadedMods(StringBuilder sb)
-  {
-    sb.AppendLine("--- LOADED MODS ---");
-    try
-    {
-      var mods = ModHelper.GetLoadedMods();
-      foreach (var mod in mods)
-      {
-        var flag = mod.Id == ModId && mod.Source == ModSource.ModsDirectory ? " [LOCAL_OVERRIDE_CHECK]" : "";
-        sb.AppendLine($"- {mod.Id} | {mod.Version ?? "?"} | {mod.Source} | {mod.Name ?? ""}{flag}");
-      }
-      sb.AppendLine($"total_loaded_mods: {mods.Count}");
-    }
-    catch (Exception e)
-    {
-      sb.AppendLine($"loaded_mods_error: {e.Message}");
-    }
-    sb.AppendLine();
-  }
-
-  private static void AppendOptions(StringBuilder sb)
-  {
-    sb.AppendLine("--- CARD OPTIONS ---");
-    var opt = CardOptions.Current;
-    sb.AppendLine($"enabled: {opt.Enabled}, global: {opt.Global}");
-    if (opt.Overrides.Count == 0)
-    {
-      sb.AppendLine("overrides: none");
-    }
-    else
-    {
-      foreach (var (id, layers) in opt.Overrides.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-        sb.AppendLine($"override.{id}: {layers}");
-    }
-    sb.AppendLine();
-  }
-
-  private static void AppendHarmonyMap(StringBuilder sb)
-  {
-    sb.AppendLine("--- HARMONY CONFLICT MAP ---");
-    try
-    {
-      var targets = new (Type Type, string Method)[]
-      {
-        (typeof(NCard), "Reload"),
-        (typeof(NCard), nameof(NCard.UpdateVisuals)),
-        (typeof(NCard), nameof(NCard.OnFreedToPool)),
-        (typeof(NCard), nameof(NCard._Ready)),
-        (typeof(NCard), "OnAfflictionChanged"),
-        (typeof(NPlayerHand), nameof(NPlayerHand.Add)),
-        (typeof(NPlayerHand), "RefreshLayout"),
-        (typeof(NPlayerHand), nameof(NPlayerHand.RemoveCardHolder)),
-        (typeof(NPlayerHand), "OnCombatStateChanged"),
-        (typeof(NCombatUi), nameof(NCombatUi.AddToPlayContainer)),
-        (typeof(NCardFlyVfx), nameof(NCardFlyVfx.Create)),
-        (typeof(NCardExhaustQuickVfx), nameof(NCardExhaustQuickVfx.Create)),
-        (typeof(NCardExhaustVfx), nameof(NCardExhaustVfx.Create)),
-        (typeof(CardModel), nameof(CardModel.OnPlayWrapper)),
-        (typeof(CardModel), nameof(CardModel.OnTurnEndInHandWrapper))
-      };
-
-      var reported = new HashSet<MethodBase>();
-      const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-      foreach (var (type, name) in targets)
-      {
-        foreach (var method in type.GetMethods(flags).Where(m => m.Name == name))
-        {
-          var info = Harmony.GetPatchInfo(method);
-          if (info == null) continue;
-          reported.Add(method);
-          AppendPatchEntry(sb, method, info);
-        }
-      }
-
-      var extra = new List<(MethodBase Method, Patches Info)>();
-      foreach (var method in Harmony.GetAllPatchedMethods())
-      {
-        if (reported.Contains(method)) continue;
-        var ns = method.DeclaringType?.Namespace;
-        if (ns == null || !InspectedNamespaces.Any(prefix => ns.StartsWith(prefix, StringComparison.Ordinal))) continue;
-        var info = Harmony.GetPatchInfo(method);
-        if (info == null || !info.Owners.Any(o => o != HarmonyId)) continue;
-        extra.Add((method, info));
-      }
-
-      if (extra.Count > 0)
-      {
-        sb.AppendLine("[additional third-party patches in Cards/Combat/Vfx namespaces]");
-        foreach (var (method, info) in extra.OrderBy(e => e.Method.DeclaringType?.FullName).ThenBy(e => e.Method.Name))
-          AppendPatchEntry(sb, method, info);
-      }
-    }
-    catch (Exception e)
-    {
-      sb.AppendLine($"harmony_scan_error: {e.Message}");
-    }
-    sb.AppendLine();
-  }
-
-  private static void AppendPatchEntry(StringBuilder sb, MethodBase method, Patches info)
-  {
-    var owners = new HashSet<string>(info.Owners, StringComparer.Ordinal);
-    var others = owners.Where(o => o != HarmonyId).OrderBy(o => o, StringComparer.Ordinal).ToList();
-    var marker = others.Count > 0 ? " [SHARED]" : "";
-    var byOwner = owners.OrderBy(o => o, StringComparer.Ordinal).Select(owner =>
-    {
-      var pre = info.Prefixes.Count(p => p.owner == owner);
-      var post = info.Postfixes.Count(p => p.owner == owner);
-      var tr = info.Transpilers.Count(p => p.owner == owner);
-      var fin = info.Finalizers.Count(p => p.owner == owner);
-      return $"{owner}(P:{pre}/Po:{post}/T:{tr}/F:{fin})";
-    });
-    sb.AppendLine($"- {method.DeclaringType?.Name}.{method.Name}{marker}: {string.Join(", ", byOwner)}");
   }
 
   private static string BuildCombatLine()
@@ -630,10 +825,10 @@ internal static partial class Diagnostics
       var me = LocalContext.GetMe(state);
       var pcs = me?.PlayerCombatState;
       if (pcs == null) return $"{encounter} round={state.RoundNumber} side={state.CurrentSide}";
-      var dazedHand = pcs.Hand.Cards.Count(c => DynamicCards.Kind(c) == "dazed");
-      var dazedDraw = pcs.DrawPile.Cards.Count(c => DynamicCards.Kind(c) == "dazed");
-      var dazedDiscard = pcs.DiscardPile.Cards.Count(c => DynamicCards.Kind(c) == "dazed");
-      return $"{encounter} r={state.RoundNumber} dazed(H:{dazedHand}/D:{dazedDraw}/Di:{dazedDiscard})";
+      var dynHand = pcs.Hand.Cards.Count(c => DynamicCards.Kind(c) != null);
+      var dynDraw = pcs.DrawPile.Cards.Count(c => DynamicCards.Kind(c) != null);
+      var dynDiscard = pcs.DiscardPile.Cards.Count(c => DynamicCards.Kind(c) != null);
+      return $"{encounter} r={state.RoundNumber} dyn(H:{dynHand}/D:{dynDraw}/Di:{dynDiscard})";
     }
     catch (Exception e)
     {
@@ -641,291 +836,33 @@ internal static partial class Diagnostics
     }
   }
 
-  private static string BuildCombatSummary()
-  {
-    var sb = new StringBuilder();
-    try
-    {
-      var inProgress = CombatManager.Instance.IsInProgress;
-      sb.AppendLine($"in_combat: {inProgress}");
-      if (!inProgress) return sb.ToString().TrimEnd();
-      try
-      {
-        sb.AppendLine($"singleplayer_or_fake_mp: {RunManager.Instance.IsSingleplayerOrFakeMultiplayer}");
-      }
-      catch
-      {
-        sb.AppendLine("singleplayer_or_fake_mp: unavailable");
-      }
-      var state = CombatManager.Instance.DebugOnlyGetState();
-      if (state == null)
-      {
-        sb.AppendLine("combat_state: null");
-        return sb.ToString().TrimEnd();
-      }
-      sb.AppendLine($"encounter: {state.Encounter?.Id.Entry ?? "unknown"} | round: {state.RoundNumber} | side: {state.CurrentSide}");
-      foreach (var enemy in state.Enemies)
-      {
-        var powers = enemy.Powers.Select(p => $"{p.Id.Entry}:{p.Amount}");
-        sb.AppendLine($"enemy: {enemy.Monster?.Id.Entry ?? enemy.Name} hp={enemy.CurrentHp}/{enemy.MaxHp} powers=[{string.Join(", ", powers)}]");
-      }
-      var me = LocalContext.GetMe(state);
-      var pcs = me?.PlayerCombatState;
-      if (pcs != null)
-      {
-        AppendPile(sb, "hand", pcs.Hand);
-        AppendPile(sb, "draw", pcs.DrawPile);
-        AppendPile(sb, "discard", pcs.DiscardPile);
-        AppendPile(sb, "exhaust", pcs.ExhaustPile);
-      }
-    }
-    catch (Exception e)
-    {
-      sb.AppendLine($"combat_read_error: {e.Message}");
-    }
-    return sb.ToString().TrimEnd();
-  }
-
-  private static void AppendPile(StringBuilder sb, string label, CardPile pile)
-  {
-    var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-    foreach (var card in pile.Cards)
-    {
-      var kind = DynamicCards.Kind(card);
-      if (kind != null) counts[kind] = counts.GetValueOrDefault(kind) + 1;
-    }
-    var detail = counts.Count == 0
-      ? "none"
-      : string.Join(", ", counts.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value}"));
-    sb.AppendLine($"pile.{label}: total={pile.Cards.Count} supported=[{detail}]");
-  }
-
-  private static string BuildHostSummary()
-  {
-    var buckets = new Dictionary<string, int>(StringComparer.Ordinal);
-    var kindByBucket = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
-    int zeroAlpha = 0, tinyScale = 0, offTree = 0;
-
-    foreach (var entry in Active.Values)
-    {
-      if (!entry.Card.TryGetTarget(out var card) || !GodotObject.IsInstanceValid(card) ||
-          !entry.Frame.TryGetTarget(out var frame) || !GodotObject.IsInstanceValid(frame) ||
-          frame.IsQueuedForDeletion()) continue;
-
-      if (!card.IsInsideTree()) offTree++;
-      if (card.Modulate.A < 0.01f || (GodotObject.IsInstanceValid(card.Body) && card.Body.Modulate.A < 0.01f))
-        zeroAlpha++;
-      if (MathF.Abs(card.Scale.X) < 0.25f || (GodotObject.IsInstanceValid(card.Body) && MathF.Abs(card.Body.Scale.X) < 0.25f))
-        tinyScale++;
-
-      var host = ClassifyHost(card);
-      buckets[host] = buckets.GetValueOrDefault(host) + 1;
-      if (!kindByBucket.TryGetValue(host, out var perKind))
-      {
-        perKind = new Dictionary<string, int>(StringComparer.Ordinal);
-        kindByBucket[host] = perKind;
-      }
-      perKind[entry.Kind] = perKind.GetValueOrDefault(entry.Kind) + 1;
-    }
-
-    var sb = new StringBuilder();
-    sb.AppendLine($"off_tree={offTree} zero_alpha={zeroAlpha} tiny_scale(<0.25)={tinyScale}");
-    foreach (var (host, count) in buckets.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal))
-    {
-      var detail = string.Join(", ", kindByBucket[host].OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key}={kv.Value}"));
-      sb.AppendLine($"- {host}: {count} ({detail})");
-    }
-    if (buckets.Count == 0) sb.AppendLine("- none");
-    return sb.ToString().TrimEnd();
-  }
-
-  private static string ClassifyHost(NCard card)
-  {
-    if (!card.IsInsideTree()) return "off_tree";
-    Node? cursor = card.GetParent();
-    int depth = 0;
-    while (cursor != null && depth < 10)
-    {
-      var name = cursor.Name.ToString();
-      var type = cursor.GetType().Name;
-      if (cursor is NPlayerHand) return "NPlayerHand";
-      if (name.Contains("MessyCardPreviewContainer", StringComparison.Ordinal) || type == "NMessyCardPreviewContainer")
-        return "MessyCardPreviewContainer";
-      if (name.Contains("CardPreviewContainer", StringComparison.Ordinal) || type == "NCardPreviewContainer")
-        return "CardPreviewContainer";
-      if (type == "NCardGrid" || name.Contains("CardGrid", StringComparison.Ordinal))
-        return "NCardGrid";
-      if (type == "NHoverTipCardContainer" || name.Contains("HoverTip", StringComparison.Ordinal))
-        return "NHoverTipCardContainer";
-      if (name == "DynamicCardSettings") return "DynamicCardSettings";
-      if (type == "SubViewport") return $"SubViewport({name})";
-      cursor = cursor.GetParent();
-      depth++;
-    }
-    var parent = card.GetParent();
-    return parent != null ? $"other:{parent.GetType().Name}:{parent.Name}" : "unknown";
-  }
-
-  private static string BuildPipelineSummary()
-  {
-    var seenNodes = new HashSet<ulong>();
-    var findings = new List<string>();
-    try
-    {
-      if (GodotObject.IsInstanceValid(NPlayerHand.Instance))
-        ScanAncestors(NPlayerHand.Instance, "NPlayerHand", seenNodes, findings);
-
-      int inspectedCards = 0;
-      foreach (var entry in Active.Values)
-      {
-        if (inspectedCards >= 60) break;
-        if (!entry.Card.TryGetTarget(out var card) || !GodotObject.IsInstanceValid(card) ||
-            !entry.Frame.TryGetTarget(out var frame) || !GodotObject.IsInstanceValid(frame)) continue;
-        inspectedCards++;
-        ScanAncestors(card, $"NCard({entry.Kind})", seenNodes, findings);
-        ScanCardChildren(card, frame, entry.Kind, findings);
-      }
-    }
-    catch (Exception e)
-    {
-      findings.Add($"pipeline_scan_error: {e.Message}");
-    }
-    if (findings.Count == 0) return "no CanvasGroup/BackBufferCopy/SubViewport or foreign portrait/overlay nodes detected";
-    return string.Join("\n", findings.Take(40).Select(f => "- " + f)) +
-      (findings.Count > 40 ? $"\n- ... (+{findings.Count - 40} more)" : "");
-  }
-
-  private static void ScanAncestors(Node start, string label, HashSet<ulong> seen, List<string> findings)
-  {
-    Node? cursor = start.GetParent();
-    int depth = 0;
-    while (cursor != null && depth < 12)
-    {
-      if (cursor is CanvasGroup or BackBufferCopy or SubViewport && seen.Add(cursor.GetInstanceId()))
-        findings.Add($"ancestor {cursor.GetType().Name} '{cursor.Name}' above {label}");
-      cursor = cursor.GetParent();
-      depth++;
-    }
-  }
-
-  private static void ScanCardChildren(NCard card, Node2D frame, string kind, List<string> findings)
-  {
-    if (card.GetNodeOrNull<TextureRect>("%Portrait") is { } portrait)
-    {
-      if (portrait.Material is ShaderMaterial pMat)
-        findings.Add($"foreign portrait shader on {kind}: {pMat.Shader?.ResourcePath ?? "unnamed"}");
-      foreach (var child in portrait.GetChildren())
-      {
-        if (child is CanvasItem { Material: ShaderMaterial sm } &&
-            sm.Shader?.ResourcePath?.StartsWith("res://Sts2DynamicCards/", StringComparison.Ordinal) == true)
-          continue;
-        findings.Add($"extra %Portrait child on {kind}: {child.GetType().Name} '{child.Name}'");
-      }
-    }
-    if (GodotObject.IsInstanceValid(card.OverlayContainer))
-    {
-      foreach (var child in card.OverlayContainer.GetChildren())
-      {
-        if (ReferenceEquals(child, frame)) continue;
-        var scenePath = child.SceneFilePath ?? "";
-        if (scenePath.StartsWith("res://Sts2DynamicCards/", StringComparison.Ordinal)) continue;
-        if (scenePath.StartsWith("res://scenes/", StringComparison.Ordinal)) continue;
-        var extra = child is CanvasItem { Material: ShaderMaterial sm }
-          ? $" shader={sm.Shader?.ResourcePath ?? "unnamed"}"
-          : "";
-        findings.Add($"foreign OverlayContainer child on {kind}: {child.GetType().Name} '{child.Name}' scene='{scenePath}'{extra}");
-      }
-    }
-  }
-
-  private static void AppendSnapshot(StringBuilder sb, string title, Snapshot snap)
-  {
-    sb.AppendLine($"--- {title} ({snap.Reason}) ---");
-    sb.AppendLine($"time_utc: {snap.Timestamp} | uptime_s: {snap.ElapsedSeconds:F1}");
-    sb.AppendLine($"perf: fps={snap.Fps:F1} process_ms={snap.ProcessMs:F2} dc={snap.DrawCalls:F0} prim={snap.Primitives:F0} obj={snap.Objects:F0} nodes={snap.Nodes:F0} orphans={snap.Orphans:F0}");
-    sb.AppendLine($"rates: reload={snap.ReloadsPerSec:F1}/s refresh={snap.RefreshesPerSec:F1}/s reused={snap.ReusedPerSec:F1}/s attach={snap.TotalAttaches} detach={snap.TotalDetaches} reused={snap.TotalReused} balance={snap.TotalAttaches - snap.TotalDetaches}");
-    sb.AppendLine($"frames: alive={snap.AliveCount} visible={snap.VisibleCount} on_screen={snap.OnScreenCount} [{snap.KindSummary}]");
-    sb.AppendLine("combat:");
-    sb.AppendLine(snap.CombatSummary);
-    sb.AppendLine("hosts:");
-    sb.AppendLine(snap.HostSummary);
-    sb.AppendLine("pipeline:");
-    sb.AppendLine(snap.PipelineSummary);
-    sb.AppendLine();
-  }
-
-  private static void AppendTimeline(StringBuilder sb)
-  {
-    sb.AppendLine("--- RECENT TIMELINE (0.5s interval, up to 60s) ---");
-    sb.AppendLine("uptime_s | fps   | proc_ms | dc   | prim   | nodes | orph | a/v/on | rld/s | ref/s | rsu/s | kinds");
-    int start = (ringHead - ringCount + RingCapacity) % RingCapacity;
-    for (int i = 0; i < ringCount; i++)
-    {
-      var s = Ring[(start + i) % RingCapacity];
-      sb.AppendLine($"{s.TimeSeconds,8:F1} | {s.Fps,5:F1} | {s.ProcessMs,7:F2} | {s.DrawCalls,4:F0} | {s.Primitives,6:F0} | {s.Nodes,5:F0} | {s.Orphans,4:F0} | {s.Alive}/{s.Visible}/{s.OnScreen} | {s.ReloadsPerSec,5:F1} | {s.RefreshesPerSec,5:F1} | {s.ReusedPerSec,5:F1} | {s.Kinds}");
-    }
-    sb.AppendLine();
-  }
-
-  private static void AppendLogTail(StringBuilder sb)
-  {
-    sb.AppendLine("--- GAME LOG SUMMARY & TAIL (sanitized) ---");
-    try
-    {
-      var raw = ModHelper.GetLogText();
-      if (string.IsNullOrEmpty(raw))
-      {
-        sb.AppendLine("log_unavailable");
-        return;
-      }
-      var lines = raw.Replace("\r\n", "\n").Split('\n');
-      int errors = 0, warns = 0;
-      var alerts = new Queue<string>(32);
-      foreach (var line in lines)
-      {
-        if (line.Contains("[ERROR]", StringComparison.OrdinalIgnoreCase) || line.Contains("SCRIPT ERROR:", StringComparison.Ordinal))
-        {
-          errors++;
-          if (alerts.Count >= 30) alerts.Dequeue();
-          alerts.Enqueue(line);
-        }
-        else if (line.Contains("[WARN]", StringComparison.OrdinalIgnoreCase) || line.Contains("WARNING:", StringComparison.Ordinal))
-        {
-          warns++;
-          if (alerts.Count >= 30) alerts.Dequeue();
-          alerts.Enqueue(line);
-        }
-      }
-      sb.AppendLine($"error_lines: {errors}, warn_lines: {warns}");
-      if (alerts.Count > 0)
-      {
-        sb.AppendLine("[last 30 warn/error lines]");
-        foreach (var line in alerts) sb.AppendLine(line);
-      }
-      sb.AppendLine("[last 100 log lines]");
-      var tailStart = Math.Max(0, lines.Length - 100);
-      for (int i = tailStart; i < lines.Length; i++)
-      {
-        if (lines[i].Length > 0) sb.AppendLine(lines[i]);
-      }
-    }
-    catch (Exception e)
-    {
-      sb.AppendLine($"log_read_error: {e.Message}");
-    }
-  }
-
   private sealed partial class DiagnosticsSampler : Node
   {
     private double accumulated;
+    private double windowMaxDeltaMs;
 
     public override void _Process(double delta)
     {
+      var deltaMs = delta * 1000.0;
+      if (deltaMs > windowMaxDeltaMs) windowMaxDeltaMs = deltaMs;
       accumulated += delta;
       if (accumulated < SampleIntervalSeconds) return;
       var elapsed = accumulated;
+      var peakDelta = windowMaxDeltaMs;
       accumulated = 0;
-      SampleTick(elapsed);
+      windowMaxDeltaMs = 0;
+      SampleTick(elapsed, peakDelta);
+    }
+
+    public override void _Notification(int what)
+    {
+      if (what == NotificationWMCloseRequest || what == NotificationPredelete)
+        FlushOnShutdown();
+    }
+
+    public override void _ExitTree()
+    {
+      FlushOnShutdown();
     }
   }
 }
@@ -934,7 +871,7 @@ public sealed class DynamicCardsConsoleCmd : AbstractConsoleCmd
 {
   public override string CmdName => "dc";
   public override string Args => "<status|export|open|help>";
-  public override string Description => "Show or export STS2 Dynamic Cards performance and mod-conflict diagnostics.";
+  public override string Description => "Show or export STS2 Dynamic Cards diagnostics bundle (.zip).";
   public override bool IsNetworked => false;
   public override bool DebugOnly => false;
 
@@ -962,7 +899,7 @@ public sealed class DynamicCardsConsoleCmd : AbstractConsoleCmd
         try
         {
           ModStorage.For("Sts2DynamicCards").ShowFolder();
-          return new CmdResult(true, "Opened STS2 Dynamic Cards data folder (reports: data/diagnostics/).");
+          return new CmdResult(true, "Opened STS2 Dynamic Cards data folder (open 'data' inside for diagnostics-*.zip and sessions/).");
         }
         catch (Exception e)
         {
@@ -972,9 +909,9 @@ public sealed class DynamicCardsConsoleCmd : AbstractConsoleCmd
       case "--help":
       case "-h":
         return new CmdResult(true,
-          "dc status  - show live FPS, draw calls, active frames and combat counts\n" +
-          "dc export  - write sanitized data/diagnostics/<timestamp>_<scene>.log (keeps latest 10) and open folder\n" +
-          "dc open    - open the STS2DynamicCards data folder");
+          "dc status  - show live FPS, frame spike, draw calls, active frames and anomaly counts\n" +
+          "dc export  - write sanitized data/diagnostics-<timestamp>_<scene>.zip (report + last 7 days of sessions & Godot logs) and open folder\n" +
+          "dc open    - open the STS2DynamicCards folder (bundles live in data/)");
       default:
         return new CmdResult(false, "Usage: dc <status|export|open|help>");
     }
