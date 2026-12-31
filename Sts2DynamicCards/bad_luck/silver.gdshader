@@ -76,24 +76,31 @@ vec3 image_at(vec2 uv, float crack_age, bool bevel_view) {
   float hair = 1.-smoothstep(.16,.415,uv.x);
   q.x += hair*.009*sin(t*1.92+uv.y*6.4);
   vec3 paint = texture(portrait,q).rgb;
-  float catchlight = length((q-vec2(.416,.376))*vec2(250.,190.));
-  paint += white*exp(-catchlight*.72)*(.19+.56*glint(sheet_age-.412,.163));
+  vec2 cd = (q-vec2(.416,.376))*vec2(250.,190.);
+  float cd2 = dot(cd,cd);
+  if (cd2 < 256.) {
+    paint += white*exp(-sqrt(cd2)*.72)*(.19+.56*glint(sheet_age-.412,.163));
+  }
   // The hand in the glass holds its pose when the real hand recoils.
   vec4 reflected = vec4(t,mix(motion.y,1.,step(.0,motion.z)),min(motion.z,.0),motion.w);
   float gap = (1.-motion.y)*(1.-smoothstep(-.05,.0,motion.z));
   vec4 twin = sample_hand(uv+.029*gap*vec2(1.,.78),reflected);
-  float hold = smoothstep(.0,.19,motion.z);
-  float value = dot(twin.rgb,vec3(.32,.59,.09));
-  vec3 reflection = mix(twin.rgb*vec3(.43,.81,.84),vec3(.22,1.08,.87)*value,hold);
-  float strength = bevel_view ? .88 : .42*gap+.87*hold;
-  paint = mix(paint,reflection,twin.a*strength);
+  if (twin.a > .0) {
+    float hold = smoothstep(.0,.19,motion.z);
+    float value = dot(twin.rgb,vec3(.32,.59,.09));
+    vec3 reflection = mix(twin.rgb*vec3(.43,.81,.84),vec3(.22,1.08,.87)*value,hold);
+    float strength = bevel_view ? .88 : .42*gap+.87*hold;
+    paint = mix(paint,reflection,twin.a*strength);
+  }
   paint = etch(paint,uv,crack_age);
   // The contact leaves one small, irregular chip. It remains attached to
   // the moving reflection and fades into the cut as the glass turns.
-  vec2 r = uv*vec2(250.,190.)-vec2(125.,168.)-tip;
-  float chip = max(abs(r.y+.17*r.x),abs(.92*r.x-.34*r.y)+.36*abs(r.y));
-  float tap = smoothstep(.0,.058,crack_age);
-  paint = mix(paint,mix(vec3(.28,.69,.73),white,glint(chip-2.4,.95)),tap*glint(max(.0,chip-2.25),.85));
+  if (crack_age > .0) {
+    vec2 r = uv*vec2(250.,190.)-vec2(125.,168.)-tip;
+    float chip = max(abs(r.y+.17*r.x),abs(.92*r.x-.34*r.y)+.36*abs(r.y));
+    float tap = smoothstep(.0,.058,crack_age);
+    paint = mix(paint,mix(vec3(.28,.69,.73),white,glint(chip-2.4,.95)),tap*glint(max(.0,chip-2.25),.85));
+  }
   return paint;
 }
 
@@ -139,56 +146,75 @@ vec3 bevel(vec2 p, float depth, vec2 n, vec3 base) {
   silver += white*glint(depth-2.56,1.09)*(.4+1.36*light);
   silver += green*glint(depth-.73,.68)*(.24+.52*light);
   silver += white*glint(depth-4.26,.44)*(.26+.29*light);
-  float stain = smoothstep(.88,.998,grain(floor(p*1.48))) * glint(depth-15.,3.);
-  return mix(silver,ink,stain*.39);
+  if (depth > 12. && depth < 18.) {
+    float stain = smoothstep(.88,.998,grain(floor(p*1.48))) * glint(depth-15.,3.);
+    silver = mix(silver,ink,stain*.39);
+  }
+  return silver;
 }
 
 void fragment() {
   vec2 p = (UV-.5)*vec2(300.,422.);
   vec2 corner = abs(p)-vec2(125.,186.);
   float depth = 24.-length(max(corner,vec2(0.)))-min(max(corner.x,corner.y),.0);
-  vec2 n = sign(p)*normalize(max(corner,vec2(.0001)));
-  float t = motion.x;
-  vec2 uv = (p+vec2(125.,168.))/vec2(250.,190.);
-  vec2 sky = vec2(.5)+p/vec2(440.,513.)+.11*look;
-  vec3 room_light = environment(sky);
-  float side = smoothstep(47.,151.,abs(p.x));
-  float bottom = smoothstep(123.,205.,p.y);
-  vec3 base = mix(vec3(.025,.066,.094),vec3(.063,.192,.205),side*.63+bottom*.46);
-  base += room_light*(.12+.25*side+.27*bottom);
-  vec2 hem = vec2(.5+p.x/305.,.97-.22*(p.y-22.)/190.)+look*.025;
-  base += texture(portrait,hem).rgb*(.057+.16*side+.14*bottom);
-  float cut = max(abs(p.x)-124.,p.y-19.);
-  cut = max(cut,-p.y-168.);
-  if (cut < 0.) {
-    vec3 face = image_at(uv,motion.z,false);
-    base = mix(face,room_light,.052);
-    base += green*.07*motion.w;
+  if (depth <= -.3) {
+    COLOR = vec4(0.);
+  } else {
+    vec3 base = vec3(0.);
+    if (depth > 16.9) {
+      float t = motion.x;
+      vec2 sky = vec2(.5)+p/vec2(440.,513.)+.11*look;
+      vec3 room_light = environment(sky);
+      float side = smoothstep(47.,151.,abs(p.x));
+      float bottom = smoothstep(123.,205.,p.y);
+      float cut = max(abs(p.x)-124.,p.y-19.);
+      cut = max(cut,-p.y-168.);
+      if (cut < 0.) {
+        vec2 uv = (p+vec2(125.,168.))/vec2(250.,190.);
+        vec3 face = image_at(uv,motion.z,false);
+        base = mix(face,room_light,.052);
+        base += green*.07*motion.w;
+      } else {
+        base = mix(vec3(.025,.066,.094),vec3(.063,.192,.205),side*.63+bottom*.46);
+        base += room_light*(.12+.25*side+.27*bottom);
+        vec2 hem = vec2(.5+p.x/305.,.97-.22*(p.y-22.)/190.)+look*.025;
+        base += texture(portrait,hem).rgb*(.057+.16*side+.14*bottom);
+      }
+      // A very narrow silver return replaces the opaque portrait surround.
+      if (cut > -.56 && cut < 4.26) {
+        base = mix(base,ink,glint(cut-1.85,2.4)*.8);
+        float edge = glint(p.x+.42*p.y+look.y*132.,133.);
+        base += mix(green,white,.85)*glint(cut-.34,.88)*(.35+.64*edge);
+        base += green*glint(cut-3.06,.55)*.24*edge;
+      }
+      float axis = p.x+.48*p.y+look.x*113.+look.y*37.+sin(t*.61)*42.;
+      float wash = .142*glint(axis,67.)+.081*glint(axis+59.,15.)+.057*glint(axis-120.,51.);
+      wash += .06*glint(axis-22.,5.7)+.026*glint(axis+81.,4.);
+      base += vec3(.86,.97,1.)*wash*(.51+.66*side+.27*bottom);
+    }
+    if (depth < 18.8) {
+      vec2 n = sign(p)*normalize(max(corner,vec2(.0001)));
+      base = bevel(p,depth,n,base);
+    }
+    if (motion.z > -.024 && motion.z < .11) {
+      float flash = smoothstep(-.024,.018,motion.z)*(1.-smoothstep(.018,.11,motion.z));
+      base += vec3(.72,.89,.81)*flash*exp(-length(p-tip)*.21);
+      base += white*flash*glint(p.y-tip.y,.85)*glint(p.x-tip.x,8.)*.54;
+    }
+    // A short flake missing at two open faults exposes a second silver edge.
+    if (depth < 10.) {
+      float y = p.x > .0 ? p.y+62. : p.y-170.;
+      float chip = max(.0,min(6.+y*.74,6.-y*1.28));
+      chip += max(.0,2.-abs(y-6.)*.91);
+      if (chip > .0) {
+        float lip = depth-chip;
+        float patch = smoothstep(.0,2.,chip)*(1.-smoothstep(.0,3.2,lip));
+        vec3 slice = mix(ink,vec3(.41,.80,.81),step(y,.0));
+        slice += white*(glint(lip-.72,.62)+.63*glint(lip-2.1,.59));
+        base = mix(base,slice,patch);
+        depth = lip;
+      }
+    }
+    COLOR = vec4(base,smoothstep(-.3,.33,depth));
   }
-  // A very narrow silver return replaces the opaque portrait surround.
-  base = mix(base,ink,glint(cut-1.85,2.4)*.8);
-  float edge = glint(p.x+.42*p.y+look.y*132.,133.);
-  base += mix(green,white,.85)*glint(cut-.34,.88)*(.35+.64*edge);
-  base += green*glint(cut-3.06,.55)*.24*edge;
-  float axis = p.x+.48*p.y+look.x*113.+look.y*37.+sin(t*.61)*42.;
-  float wash = .142*glint(axis,67.)+.081*glint(axis+59.,15.)+.057*glint(axis-120.,51.);
-  wash += .06*glint(axis-22.,5.7)+.026*glint(axis+81.,4.);
-  base += vec3(.86,.97,1.)*wash*(.51+.66*side+.27*bottom);
-  if (depth < 18.8) base = bevel(p,depth,n,base);
-  float flash = smoothstep(-.024,.018,motion.z)*(1.-smoothstep(.018,.11,motion.z));
-  base += vec3(.72,.89,.81)*flash*exp(-length(p-tip)*.21);
-  base += white*flash*glint(p.y-tip.y,.85)*glint(p.x-tip.x,8.)*.54;
-  // A short flake missing at two open faults exposes a second silver edge.
-  float y = p.x > .0 ? p.y+62. : p.y-170.;
-  float chip = max(.0,min(6.+y*.74,6.-y*1.28));
-  chip += max(.0,2.-abs(y-6.)*.91);
-  if (chip>.0 && depth<10.) {
-    float lip = depth-chip;
-    float patch = smoothstep(.0,2.,chip)*(1.-smoothstep(.0,3.2,lip));
-    vec3 slice = mix(ink,vec3(.41,.80,.81),step(y,.0));
-    slice += white*(glint(lip-.72,.62)+.63*glint(lip-2.1,.59));
-    base = mix(base,slice,patch);
-    depth = lip;
-  }
-  COLOR = vec4(base,smoothstep(-.3,.33,depth));
 }

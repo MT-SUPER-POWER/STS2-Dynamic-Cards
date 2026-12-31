@@ -14,6 +14,7 @@ const BOUNDS := AABB(Vector3(-180.0, -225.0, -1.0), Vector3(360.0, 450.0, 2.0))
 
 static var _shared_network
 static var _shared_mesh: ArrayMesh
+static var _shared_idle_mesh: ArrayMesh
 
 var pieces: Array[PackedVector2Array] = []
 var cuts: Array[PackedVector2Array] = []
@@ -29,8 +30,13 @@ static func network():
 
 static func mesh() -> ArrayMesh:
   if _shared_mesh == null:
-    _shared_mesh = network()._build_mesh()
+    _shared_mesh = network()._build_mesh(false)
   return _shared_mesh
+
+static func idle_mesh() -> ArrayMesh:
+  if _shared_idle_mesh == null:
+    _shared_idle_mesh = network()._build_mesh(true)
+  return _shared_idle_mesh
 
 func prepare() -> void:
   pieces.append(_points([-168,-214, 168,-214, 168,214, -168,214]))
@@ -170,7 +176,7 @@ func _cut(xy: Array) -> void:
     return
   assert(false, "Disconnected fracture: %s" % [xy])
 
-func _build_mesh() -> ArrayMesh:
+func _build_mesh(only_old: bool) -> ArrayMesh:
   var verts := PackedVector2Array()
   var uvs := PackedVector2Array()
   var custom0 := PackedFloat32Array()
@@ -184,6 +190,8 @@ func _build_mesh() -> ArrayMesh:
       var b := line[k]
       var old := (i == 0 and minf(a.x, b.x) > 117.) or (i == 1 and maxf(a.x, b.x) < -114.)
       old = old or (i == corner_cut and maxf(a.x, b.x) < -124.)
+      if only_old and not old:
+        continue
       var ra := _rim(a)
       var rb := _rim(b)
       if ra.is_equal_approx(rb):

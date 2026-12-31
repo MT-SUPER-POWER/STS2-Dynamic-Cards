@@ -5,8 +5,9 @@ uniform sampler2D guides : filter_linear, repeat_disable;
 // The wrist remains at the rim while each joint bends on its own rhythm.
 // At contact the nail (625,283) meets the original white point (520,230).
 vec4 sample_hand(vec2 p, vec4 pose) {
-  float t = pose.x;
   vec2 xy = p*vec2(1000.,760.);
+  if (xy.x < 440. || xy.y < 190.) return vec4(0.);
+  float t = pose.x;
   float reach = pose.y;
   float off = 1.-smoothstep(-.25,-.008,pose.z);
   float recovery = smoothstep(.115,.41,pose.z);
@@ -27,9 +28,12 @@ vec4 sample_hand(vec2 p, vec4 pose) {
   q -= (q-xy)*smoothstep(765.,995.,xy.x);
   q.y -= (q.y-xy.y)*smoothstep(642.,753.,xy.y);
   vec2 uv = q/vec2(1000.,760.);
-  vec3 c = texture(painting,uv).rgb;
   float a = texture(guides,uv).g;
-  float heat = 1.-smoothstep(.0,65.,abs(distance(q,vec2(625.,283.))-max(.0,pose.z)*1070.));
-  c += vec3(.50,.21,.16)*heat*smoothstep(-.021,.03,pose.z)*(1.-smoothstep(.09,.26,pose.z));
+  if (a < .001) return vec4(0.);
+  vec3 c = texture(painting,uv).rgb;
+  if (pose.z > -.021 && pose.z < .26) {
+    float heat = 1.-smoothstep(.0,65.,abs(distance(q,vec2(625.,283.))-max(.0,pose.z)*1070.));
+    c += vec3(.50,.21,.16)*heat*smoothstep(-.021,.03,pose.z)*(1.-smoothstep(.09,.26,pose.z));
+  }
   return vec4(c,a);
 }
