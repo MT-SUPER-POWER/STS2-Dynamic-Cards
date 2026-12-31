@@ -262,11 +262,24 @@ internal partial class CardSettingsScreen : NSubmenu
 
   private void ExportDiagnostics()
   {
-    var ok = Diagnostics.ExportReport(openFolder: true, out _, out var fileName);
+    var outcome = Diagnostics.ExportBundle(openFolder: true);
     warning.Hide();
-    exportStatus.Text = ok
-      ? T($"已导出 {fileName}", $"Exported {fileName}")
-      : T("诊断报告导出失败", "Diagnostics export failed");
+    if (!outcome.Success)
+    {
+      exportStatus.Text = T("诊断报告导出失败", "Diagnostics export failed");
+    }
+    else if (outcome.TotalCombats == 0 && outcome.TotalAnomalies == 0)
+    {
+      exportStatus.Text = T(
+        $"已导出 {outcome.FileName}（尚无战斗记录，建议战后再导）",
+        $"Exported {outcome.FileName} (no combat data yet)");
+    }
+    else
+    {
+      exportStatus.Text = T(
+        $"已导出 {outcome.FileName}（含 {outcome.SessionCount} 次启动）",
+        $"Exported {outcome.FileName} ({outcome.SessionCount} sessions)");
+    }
     exportStatus.Show();
   }
 
@@ -283,6 +296,7 @@ internal partial class CardSettingsScreen : NSubmenu
     warning.Visible = !saved;
     if (!saved) exportStatus.Hide();
     if (preview != null) DynamicCards.Refresh(preview);
+    Diagnostics.RecordSettingsChanged();
   }
 
   private void Put(Control node, int x, int y, int width, int height)

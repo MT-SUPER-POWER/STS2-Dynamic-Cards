@@ -32,7 +32,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
 - **Per card** — Click **Frame** or **Artwork** on a card's row to override the global settings. Clear both to turn off that card's effects.
 - **Use global** — Check this to remove the override. The **Enable effects** switch preserves your choices.
-- **Diagnostics** — If you hit frame drops or suspected mod conflicts, click **Export Diagnostics** in the lower-left of Card Effects, or run `dc status`, `dc export`, `dc open`, or `dc help` in the built-in console. Reports save as sanitized `data/diagnostics/<timestamp>_<scene>.log` (keeping the latest 10); sampling stays in memory without affecting gameplay, RNG, saves, or networking. See [diagnostics guide](docs/diagnostics.md).
+- **Diagnostics** — If you hit frame drops or suspected mod conflicts, click **Export Diagnostics** in the lower-left of Card Effects, or run `dc status`, `dc export`, `dc open`, or `dc help` in the built-in console. The mod records rotating per-launch session flight logs and mirrored sanitized `godot.log` snapshots (keeping the latest 5 launches) and exports a single sanitized `data/diagnostics/<timestamp>_<scene>.zip` bundle (keeping the latest 10), without affecting gameplay, RNG, saves, or networking. See [diagnostics guide](docs/diagnostics.md).
 
 ## Card animations
 
