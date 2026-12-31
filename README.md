@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.8.0](CHANGELOG.md#v080) · 新增「碎屑」「霉运」、诊断系统升级与二阶段 GPU 优化**
+**[v0.8.1](CHANGELOG.md#v081) · 「霉运」运行时热修（镜面文字同步、防原牌闪回与碎裂飞入弃牌堆锁轨）**
 
-现已支持 **14 张**原版卡牌：新增[碎屑](workshop/asset/Debris.gif)与迫降联动、[霉运](workshop/asset/BadLuck.gif)银镜反射及碎裂/消耗演出；升级分片黑匣子与 `.zip` 一键诊断导出（[#24](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)）；同步完成碎屑与霉运二阶段 GPU/CPU 优化（详见[性能报告](docs/reports/performance-report.md)）。上个版本：[v0.7.3 狂乱逃离沙虫战性能优化](CHANGELOG.md#v073)。
+修复[霉运](workshop/asset/BadLuck.gif)图鉴错字、大图 `Broken Card` 与底部「永恒。」截断，消除回合末碎裂时原版紫框闪回，并同步 `NCardFlyVfx` 解析贝塞尔轨迹让碎镜与弃牌动画严丝合缝飞入弃牌堆；同时将仅碎裂期懒创建的 3D 舞台恢复为 `1400×1440` 超采样（常态零开销）。上个版本：[v0.8.0 新增碎屑/霉运、诊断升级与二阶段 GPU 优化](CHANGELOG.md#v080)。
 
 [在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 

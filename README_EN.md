@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.8.0](CHANGELOG.md#v080) · Debris, Bad Luck, Diagnostics v2 & Stage-2 GPU Optimization**
+**[v0.8.1](CHANGELOG.md#v081) · Bad Luck Runtime Hotfix (Mirror Text Sync, Reparent Fix & Discard Flight Lockstep)**
 
-Now supports **14 original cards**: added [Debris](workshop/asset/Debris.gif) with Crash Landing and [Bad Luck](workshop/asset/BadLuck.gif) with mirror reflection, turn-end shatter, and glass exhaust; upgraded Diagnostics to rotating flight logs with single `.zip` export ([#24](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)); and shipped Stage-2 GPU/CPU optimizations for Debris and Bad Luck (see [performance report](docs/reports/performance-report.md)). Previous release: [v0.7.3 Frantic Escape Sandworm Hotfix](CHANGELOG.md#v073).
+Fixed [Bad Luck](workshop/asset/BadLuck.gif) stale compendium text, `Broken Card` placeholder text in inspect view, and clipped bottom keyword text; removed `_exit_tree()` vanilla restore so the purple card frame no longer flashes back mid-shatter; synced `NCardFlyVfx` with a clean `reparent(_card) + top_level` analytical Bezier trajectory; and restored the lazy shatter-only 3D stage to `1400×1440` supersampling (zero idle cost). Previous release: [v0.8.0 Debris, Bad Luck, Diagnostics v2 & Stage-2 GPU Optimization](CHANGELOG.md#v080).
 
 [Watch the trailer on YouTube](https://youtu.be/y16M1RB35yc) · [Bilibili](https://www.bilibili.com/video/BV1yW2jz9Egf/)
 
