@@ -85,6 +85,14 @@ test('scene options follow the Godot user argument separator', () => {
   assert.throws(() => previewArgs(['toxic', '--combat']), /Unsupported/);
   assert.throws(() => previewArgs(['soot', '--exhaust']), /Unsupported/);
   assert.deepEqual(previewArgs(['wither', '--wither=38']).slice(1), ['--', '--wither=38']);
+  assert.deepEqual(previewScenes(['wound', '--art']), [
+    ['res://preview/wound.tscn', '--', '--art'],
+  ]);
+  assert.deepEqual(previewScenes(['wound', '--art', '--compare', '--clean']), [
+    ['res://preview/wound.tscn', '--', '--art', '--compare', '--clean'],
+  ]);
+  assert.throws(() => previewArgs(['wound', '--stitches', '--art']), /Choose/);
+  assert.throws(() => previewArgs(['wither', '--art']), /Unsupported/);
   assert.deepEqual(previewScenes(['wound', '--stitches', '--compare', '--clean']), [
     ['res://preview/wound.tscn', '--', '--stitches', '--compare', '--clean'],
   ]);

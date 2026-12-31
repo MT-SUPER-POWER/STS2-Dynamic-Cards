@@ -40,6 +40,7 @@ func run() -> void:
     demo.free()
   check_escape_comparison()
   check_wither_comparison()
+  check_wound_art()
   check_wound_comparison()
   check_stitched_wound()
   check_beckon_styles()
@@ -295,6 +296,36 @@ func check_beckon(frame) -> void:
     frame._process(maxf(0.05, travel))
     assert(fx.wave < 0.0 and fx.warmth > 0.0 and fx.aperture == 1.0)
     frame._process(0.5)
+
+func check_wound_art() -> void:
+  var demo = load("res://preview/wound.tscn").instantiate()
+  demo.art_review = true
+  root.add_child(demo)
+  var review = demo.get_node("PortraitReview")
+  assert(demo.frame == null and demo.wounds.is_empty())
+  assert(not demo.is_processing() and not review.is_processing())
+  assert(review.plates.size() == 3 and review.cards.size() == 3)
+  assert(review.plates[0].texture.resource_path.ends_with("/status/wound.png"))
+  for i in 3:
+    var card = review.cards[i]
+    var art = review.plates[i]
+    assert(card.visible and art.visible and art.texture != null)
+    assert(card.get_node("%Portrait").texture == art.texture)
+    assert(card.get_node("%OverlayContainer").get_child_count() == 0)
+    assert(absf(art.texture.get_size().aspect() - 250./190.) < .002)
+    assert(art.texture != review.plates[(i+1)%3].texture)
+  review._unhandled_key_input(key_event(KEY_TAB))
+  assert(review.framed and review.cards[0].scale.x > 1.)
+  for i in 3:
+    review._unhandled_key_input(key_event([KEY_1, KEY_2, KEY_3][i]))
+    for j in 3:
+      assert(not review.cards[j].visible and review.plates[j].visible == (i == j))
+      assert(review.labels[j].visible == (i == j))
+  review._unhandled_key_input(key_event(KEY_ESCAPE))
+  assert(review.focus == -1 and review.framed and not review.plates[0].visible)
+  review._unhandled_key_input(key_event(KEY_TAB))
+  assert(review.plates[0].visible and review.cards[0].scale.x < 1.)
+  demo.free()
 
 func check_wound_comparison() -> void:
   var demo = load("res://preview/wound.tscn").instantiate()

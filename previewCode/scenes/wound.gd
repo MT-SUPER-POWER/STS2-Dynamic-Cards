@@ -1,5 +1,6 @@
 extends "res://previewCode/shared/single_card.gd"
 
+const PortraitReview := preload("res://previewCode/wound/portrait_review.gd")
 const Wound := preload("res://Sts2DynamicCardsCode/wound/wound_frame.gd")
 const Stitched := preload("res://previewCode/wound/stitched_wound.gd")
 const SEWN_STAGES := ["初次抽到 · 三针", "第二次 · 两针", "第三次 · 一针", "第四次起 · 全断"]
@@ -8,6 +9,7 @@ const STAGES := ["初次抽到", "第二次抽到", "第三次及以后"]
 const SEQUENCE := [KEY_G, KEY_D, KEY_T, KEY_D, KEY_J, KEY_D, KEY_F, KEY_X]
 @export var compare := false
 @export var stitches := false
+@export var art_review := false
 var frame: Node2D
 var stages := STAGES
 var sequence := SEQUENCE
@@ -25,10 +27,20 @@ func _make_frame() -> Node2D:
   return Stitched.new() if stitches else Wound.new()
 
 func _ready() -> void:
-  if not mount_game():
-    return
   var options := OS.get_cmdline_user_args()
   compare = compare or options.has("--compare")
+  if art_review or options.has("--art"):
+    set_process(false)
+    set_process_input(false)
+    set_process_unhandled_key_input(false)
+    var review := PortraitReview.new()
+    review.name = "PortraitReview"
+    review.framed = compare
+    add_child(review)
+    review.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+    return
+  if not mount_game():
+    return
   stitches = stitches or options.has("--stitches")
   if stitches:
     stages = SEWN_STAGES

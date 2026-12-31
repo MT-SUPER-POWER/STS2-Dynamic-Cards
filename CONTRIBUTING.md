@@ -63,6 +63,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
 | `pnpm preview wound --stitches` | [wound.tscn](preview/wound.tscn) | 缝合试稿。按 D 复抽，1～4 直达各档，T 触碰，F 受击，X 或回车缝合，Shift + 回车慢放。加 `--compare` 查看四档。 |
+| `pnpm preview wound --art` | [wound.tscn](preview/wound.tscn) | 原画、实验体「多次爪击」、墨影幻灵「肢解」三张静态卡图与手牌同屏。Tab 切换大卡，1～3 放大单张，Esc 返回。加 `--compare` 直接看大卡，F6 勾选 Art Review。 |
 | `pnpm preview wound` | [wound.tscn](preview/wound.tscn) | 1、2、3 直达抽牌阶段，G 模拟塞牌预览，D 再抽一次。鼠标划过刀口或按 T 模拟触碰，左键或 J 晃牌，右键或 F 模拟受伤，X 消耗，S 四分之一慢放。加 `--compare` 查看三档同屏。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |

@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- **[伤口卡图对照](preview/wound.tscn)**　`pnpm preview wound --art` 并排展示原版斜切、实验体「多次爪击」与墨影幻灵「肢解」。两张新图只用于静态预览，游戏内表现不变。
+
 - **[伤口缝合试稿](preview/wound.tscn)**　`pnpm preview wound --stitches` 演示三针收紧、复抽时逐针崩断、绷带渗血和消耗时收线愈合。加 `--compare` 查看四档。仅供独立预览，游戏内动效不变。
 
 - **[伤口（Wound）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/28)**　塞牌预览和抽牌时刀光斜穿卡框。每张伤口按本场战斗的实际抽牌次数独立变化，弃牌保留阶段。第二次上半张错开，第三次起右侧的裂隙透出背景，血珠沿边框滑落。划过刀口会牵出血珠，晃动时两滴血先后回摆。受到未格挡伤害时手里的伤口一起抽痛，消耗时血滴缩回、断面合拢。卡框和卡图可单独开关，同时开启可见整牌错位。运行 `pnpm preview wound --compare` 对比三档。

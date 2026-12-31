@@ -8,6 +8,7 @@
  * pnpm preview bad_luck --exhaust       从手牌消耗开始演示
  * pnpm preview beckon --compare         并排打开 A2 游魂和 B4 火苗（也支持 --soul=a2 / --soul=b4）
  * pnpm preview wither --wither=38       从指定强化层数启动（不能与 --compare 同时使用）
+ * pnpm preview wound --art              普通、实验体爪击、墨影幻灵肢解三张静态卡图
  * pnpm preview wound --stitches         缝合预览，叠加 --compare 查看四档断线
  * pnpm preview regret --compare         同屏对比，亦支持 frantic_escape、wither 和 wound
  * pnpm preview normality --hand --compare  对比五张手牌的铁索连环和绷紧抽链（亦支持 --chain=a / --chain=b）
@@ -119,8 +120,10 @@ export function previewArgs([name, ...args]) {
   ) {
     throw new Error('Choose --compare or a single --wither=LEVEL.');
   }
+  if (card === 'wound' && args.includes('--art') && args.includes('--stitches'))
+    throw new Error('Choose --art or --stitches.');
   for (const arg of args) {
-    if (card === 'wound' && arg === '--stitches') continue;
+    if (card === 'wound' && ['--art', '--stitches'].includes(arg)) continue;
     if (card === 'bad_luck' && ['--combat', '--exhaust'].includes(arg)) continue;
     if (['regret', 'frantic_escape', 'wither', 'wound'].includes(card) && arg === '--compare')
       continue;
@@ -167,7 +170,7 @@ async function preview(args) {
     console.log('pnpm preview    ↑↓ 移动，回车单开，空格勾选多张后回车启动，Esc 取消');
     console.log('Cards:', cards.join(', '));
     console.log(
-      'Examples: pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview wound --stitches --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
+      'Examples: pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview wound --art | pnpm preview wound --stitches --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
     );
     return;
   }
