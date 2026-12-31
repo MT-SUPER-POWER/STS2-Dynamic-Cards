@@ -6,7 +6,7 @@
  * pnpm preview beckon --clean           直接预览一张牌，隐藏操作提示
  * pnpm preview bad_luck --combat        五张手牌，轮播普通弃牌、快速弃牌、消耗碎落
  * pnpm preview bad_luck --exhaust       从手牌消耗开始演示
- * pnpm preview debris --hand            模拟十张碎屑入手，可逐张提起、晃动、放回或打出
+ * pnpm preview debris --hand            模拟迫降填满手牌，可逐张提起、晃动、放回或打出
  * pnpm preview beckon --compare         并排打开 A2 游魂和 B4 火苗（也支持 --soul=a2 / --soul=b4）
  * pnpm preview wither --wither=38       从指定强化层数启动（不能与 --compare 同时使用）
  * pnpm preview regret --compare         同屏对比，亦支持 frantic_escape 和 wither

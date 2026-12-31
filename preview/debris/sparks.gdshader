@@ -6,6 +6,8 @@ uniform float flight;
 uniform vec2 heading;
 uniform vec4 hits[6]; // location, time, magnitude
 uniform float variant;
+uniform float heat;
+uniform vec4 fragments[8];
 uniform bool frame;
 uniform bool art;
 
@@ -46,27 +48,24 @@ void vertex() {
       extent *= vec2(2.,9.);
       alpha *= .48;
     }
-  } else if (i>=48. && frame) {
-    // A narrow wisp of mineral dust skims the rim.
-    float side = mod(i,2.)<1. ? -1. : 1.;
-    t = fract(phase*(.12+.18*c)+a);
-    float wave = sin(i+phase*.84);
-    vec2 q = vec2(9.*wave,6.*cos(i+phase*.67));
-    p = vec2(side*(143.+(b-.32)*17.),-112.+310.*a-33.*t)+q*.67;
-    if (i>=142.) p = vec2(248.*a-124.,201.+12.*b-24.*t)+q*.47;
-    if (i>=178.) p = vec2(side*(67.+43.*b),134.+41.*a-28.*t)+q;
-    dust = step(.29,b);
-    shade = .74+.2*wave;
-    ray = vec2(cos(i+phase),sin(i+phase));
-    extent = vec2(.58+.67*c,.43+.62*b);
-    alpha = sin(3.14159*t)*(.28+.49*c);
-    if (mod(i,5.)<1.) {
-      halo = 1.;
-      extent *= 3.9;
-      alpha *= .55;
-    }
+  } else if (i>=48.) {
+    // Let only a few flecks escape the moving fragments. Keep the rest
+    // of the shared batch dormant until the card is actually played.
+    int slot = INSTANCE_ID%8;
+    vec4 source = fragments[slot];
+    t = fract(phase*(.39+.26*b)+a);
+    float hot = smoothstep(.26,1.20,heat);
+    vec2 up = source.y < -211. ? vec2(.0,-1.) : vec2(sign(source.x),.0);
+    vec2 arc = normalize(up*.73+vec2(.68*sin(i*2.),-.95));
+    p = source.xy+arc*(source.w*.76+t*(10.+13.*c+12.*hot));
+    p.y += 6.*t*t;
+    ray = arc;
+    extent = vec2(1.1+hot*1.45,.57+.49*a);
+    shade = .98-.45*t;
+    alpha = sin(3.14159*t)*(.56+.37*hot);
+    if (!frame || i>=54.+15.*hot || source.w<.5) alpha = .0;
   } else {
-    int slot = min(5,INSTANCE_ID/8);
+    int slot = INSTANCE_ID/8;
     vec4 hit = hits[slot];
     t = (phase-hit.z)/(.23+.25*b);
     vec2 unit = vec2(cos(6.283*a),sin(6.283*a));
@@ -76,7 +75,6 @@ void vertex() {
     shade = .95-.94*t;
     alpha = (1.-smoothstep(.13,1.,t))*min(1.,hit.w*1.48);
     dust = step(.76,c);
-    if (i>=48.) t = 2.;
     if (INSTANCE_ID%8==0) {
       halo = 1.;
       p = hit.xy;
@@ -86,6 +84,10 @@ void vertex() {
     }
   }
   if (flight<.0 && ((!frame && abs(p.y+73.)>85.) || (!art && abs(p.x)<130. && abs(p.y)<180.))) alpha = .0;
+  if (flight<.0) {
+    float rail = max(abs(p.x)-124.,max(22.-p.y,p.y-181.));
+    alpha *= smoothstep(.0,max(extent.x,extent.y),rail);
+  }
   if (t<.0 || t>=1.) alpha = .0;
   VERTEX = alpha < .002 ? vec2(.0) : p+mat2(ray,vec2(-ray.y,ray.x))*(VERTEX*extent);
 }

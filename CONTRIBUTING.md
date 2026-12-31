@@ -100,10 +100,12 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 `pnpm preview debris` 和 Godot F6 运行同一个[单卡场景](preview/debris.tscn)。默认手动操作。鼠标划过卡图，观察螺丝和碎岩的回转。按住左键左右晃动，轻拉松手或按右键、Esc 放回。向上拖到提示「松开打出」时松手，模拟花 1 点能量打出。小碎片先烧尽，岩块与管件跟着解体，最后大螺丝烧红消散。
 
 - **回车** 演示一次提牌和打出，**空格** 循环演示晃动、撤回和打出，**S** 切换慢放。
-- **H** 切换十张手牌。也可用 `pnpm preview debris --hand` 或勾选根节点的 Hand。十张碎屑依次入手。移动鼠标看邻牌避让，打出一张看剩余手牌收拢。**D** 重新发牌。
+- **H** 切换十张手牌。也可用 `pnpm preview debris --hand` 或勾选根节点的 Hand。预览会演示迫降陨石撞击抽牌堆、火光依次扫过十张碎屑。移动鼠标看邻牌避让，打出一张看剩余手牌收拢。**D** 重播。
 - **A / F** 分别切换卡图和卡框，**V** 对照原版，**R** 恢复当前模式的默认动效。加 `--clean` 隐藏提示。
 
-预览只读取本机卡图和界面素材。入手、出牌和费用均为模拟。碎屑未接入游戏，也不随 Mod 导出。
+预览用本机素材模拟入手、出牌和费用。局内和预览共用岩体网格、撞击和烧蚀着色器。四种岩体通过 Blender 切面制作，源几何在 `Sts2DynamicCardsCode/debris/rock_shapes.gd`。如需重做几何，可运行 `blender --background --factory-startup --python scripts/debris-rocks.py`。普通构建无需 Blender。
+
+在 `pnpm play` 的离线单人战斗中，手牌有空位时用控制台 `card CRASH_LANDING` 加入迫降。确认它只把碎屑补进空位，抽牌堆图标只作为落点。也可用 `card COLLISION_COURSE` 检查单张入手。轻拉松手应回弹，主动花 1 点能量打出后应只消耗选中的那一张。分别检查卡框、卡图开关，自动打出、其他来源消耗和回合末弃牌仍沿用原版演出。
 
 ### 霉运回合末模拟
 
@@ -162,7 +164,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 运行时代码和资产分别在 [Sts2DynamicCardsCode/](Sts2DynamicCardsCode/) 和 [Sts2DynamicCards/](Sts2DynamicCards/)。只改视觉表现，保持玩法、随机数、存档和网络状态不变。游戏 PCK 挂载和替身脚本仅供独立预览，`preview/` 与 `previewCode/` 不参与 Mod 导出。
 - 先运行 `dotnet build` 编译并导出到 `dist/Sts2DynamicCards/`，再运行 `pnpm test` 检查命令参数、导出包、场景和模拟状态。Godot 冒烟测试日志在 `dist/smoke.log`。
 - 关闭游戏，把 `dist/Sts2DynamicCards/` 整个目录复制到游戏的 `mods/` 下，重启后启用。v0.115.0 对同 ID、同版本的包优先加载本地包。测试后将本地包移出 `mods/` 即可恢复订阅版。
-- 执行 `pnpm benchmark` 对已导出的 PCK 跑图形化同屏测试。需要本机游戏资源和 GPU，数据保存到 `dist/benchmark.json`。场景与统计口径见[性能报告](docs/reports/benchmark-v0.4.0.md)。项目整体分层与模块边界见[架构说明](docs/architecture.md)。
+- 执行 `pnpm benchmark` 对已导出的 PCK 跑图形化同屏测试。需要本机游戏资源和 GPU，数据保存到 `dist/benchmark.json`。场景与统计口径见[性能报告](docs/reports/performance-report.md)。项目整体分层与模块边界见[架构说明](docs/architecture.md)。
 - 实机检查 Harmony 加载、未解锁卡面、节点复用、回合重置和呼唤结算。抽牌和直接加入手牌都应触发晕眩。多张灼伤应随各自的结算逐张爆燃。
 - 手牌中放两张凡庸，第三次出牌后再抽一张普通牌。检查新增手牌也会上锁，弃掉一张凡庸时其他牌保持锁定。分别弃掉或消耗最后一张，确认锁链刚松开就能出牌。保留凡庸到下一回合，检查锁扣收回。联动跟随凡庸的设置，「卡框」控制跨牌传锁和四角链，「卡图」控制交叉链与锁扣。
 - 女王战中先打出一张魂缚牌，再打出两张普通牌。解除凡庸后，已用完魂缚额度的牌应保留绿色锁链和原版出牌限制。只开卡框时，魂缚牌的凡庸锁扣在牌名上方。v0.115.0 会在入手后附加魂缚，更新游戏后核对 `NCard.OnAfflictionChanged`、`NPlayerHand.OnCombatStateChanged` 和 `RemoveCardHolder` 的时机。

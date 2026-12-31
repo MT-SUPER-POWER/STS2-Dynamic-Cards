@@ -1,16 +1,16 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="黏液、凋萎、晕眩、呼唤、灼伤、凡庸和虚空的卡图与卡框" />
   <h2>动态卡牌 · STS2 Dynamic Cards</h2>
-  <p>让《杀戮尖塔 2》的 12 张原版卡牌随战斗变化。仅改变外观。</p>
+  <p>让《杀戮尖塔 2》的原版卡牌随战斗变化。仅改变外观。</p>
   <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.3](CHANGELOG.md#v073) · [狂乱逃离](assets/FranticEscape.mp4)沙虫战性能优化（热修）**
+**[v0.8.0](CHANGELOG.md#v080) · 新增「碎屑」「霉运」、诊断系统升级与二阶段 GPU 优化**
 
-将狂乱逃离的洞口边缘沙粒（原 185 次逐帧 `draw_circle`）、540 段落沙流、卡框碎石/漩涡与 420 粒子打出飞沙迁至共享静态 GPU 网格（视觉逐像素无损）：单张提牌额外绘制调用 `-92.0%`、渲染对象 `-98.7%`，6 张同屏全提 `34.75 → 4.86–7.06 ms`，沙虫 Boss 战实机联调稳锁 `60.0 FPS`（详见[优化报告](docs/reports/frantic-escape-optimization.md)）。上个版本：[v0.7.2 凋萎全面翻新](CHANGELOG.md#v072)。
+现已支持 **14 张**原版卡牌：新增[碎屑](workshop/asset/Debris.gif)与迫降联动、[霉运](workshop/asset/BadLuck.gif)银镜反射及碎裂/消耗演出；升级分片黑匣子与 `.zip` 一键诊断导出（[#24](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)）；同步完成碎屑与霉运二阶段 GPU/CPU 优化（详见[性能报告](docs/reports/performance-report.md)）。上个版本：[v0.7.3 狂乱逃离沙虫战性能优化](CHANGELOG.md#v073)。
 
 [在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 
@@ -26,7 +26,7 @@
 在主菜单打开「设置 → 游戏设置」，向下滚动到「动态卡牌 → 动效设置」。无需 BaseLib。把鼠标移到卡名上即可预览，修改会自动保存。
 
 <p align="center">
-  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览煤灰，右侧是全局与 12 张卡牌的卡框、卡图开关" /></a>
+  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览煤灰，右侧是全局与 14 张卡牌的卡框、卡图开关" /></a>
 </p>
 
 - **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。
@@ -36,51 +36,108 @@
 
 ## 卡牌动效
 
-同时开启卡框和卡图，即可看到煤灰整张烧穿的效果。
+现已支持 **14 张**原版卡牌，均可独立开关卡框与卡图。同时开启卡框和卡图，即可看到煤灰整张烧穿的效果。
 
-<p align="center">
-  <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="640" alt="煤灰抽入时余烬闪红，展开时复燃，消耗后余烟升起" /></a>
-</p>
+<div align="center">
+<table align="center">
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Soot.gif"><img src="workshop/asset/Soot.gif" width="100%" alt="煤灰抽入时余烬闪红，展开时复燃，消耗后余烟升起" /></a><br />
+      <b>煤灰</b> · 抽入闪红、展开复燃与消耗烧穿
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="100%" alt="狂乱逃离四张同屏，前三张对比沙坑计数 4、2、1 时的费用图标，第四张提起后露出沙虫洞口和触肢" /></a><br />
+      <b>狂乱逃离</b> · 沙坑三档与沙虫洞口
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-Showcase.gif" width="100%" alt="悔恨三档同屏对比，手牌 1 张时拖拽脚踝，2～3 张时拉扯肩腰，4 张及以上时撕裂立绘" /></a><br />
+      <b>悔恨</b> · 手牌三档同屏对比
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="100%" alt="毒素在回合末整牌沸腾，主动打出时收成一滴" /></a><br />
+      <b>毒素 · 0.5 倍速</b>　① 回合末留手　② 主动打出
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Wither.gif"><img src="workshop/asset/Wither.gif" width="100%" alt="凋萎抽入时双手先后抓住边框，强化时逐步露骨长爪，回合末从浅抓痕、凹陷细裂到边框崩碎" /></a><br />
+      <b>凋萎</b> · 入手、蜕变与回合末压裂 · <a href="workshop/asset/Wither-stages.gif">三档对比</a>
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="100%" alt="凡庸锁住整手牌，弃掉时锁链脱落，消耗时锁扣裂开" /></a><br />
+      <b>凡庸</b> · 铁索连环、弃牌与消耗 · <a href="workshop/asset/Normality-chains.gif">慢放传锁与魂缚</a> · <a href="workshop/asset/Normality.gif">单卡动图</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="100%" alt="进阶之灾" /></a><br />
+      <b>进阶之灾</b> · 薄云流转与虚无消耗
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Beckon.gif"><img src="workshop/asset/Beckon.gif" width="100%" alt="呼唤在手牌中追视鼠标，提牌时水光收向眼侧，打出时闭眼散火，回合末睁亮泛金" /></a><br />
+      <b>呼唤</b> · 追视鼠标、提牌收光与回合末泛金
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="100%" alt="黏液" /></a><br />
+      <b>黏液</b> · 提牌拉丝、回弹与断丝
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Void.mp4"><img src="workshop/asset/Void.gif" width="100%" alt="虚空" /></a><br />
+      <b>虚空</b> · 抽入漩涡与红光闪现
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Burn.mp4"><img src="workshop/asset/Burn.gif" width="100%" alt="灼伤" /></a><br />
+      <b>灼伤</b> · 熔泡火星与回合末爆燃
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="100%" alt="晕眩" /></a><br />
+      <b>晕眩</b> · 头盔光带与蓝蝶加速
+    </td>
+  </tr>
+</table>
+</div>
 
-<p align="center">
-  <a href="assets/FranticEscape.mp4"><img src="workshop/asset/FranticEscape.gif" width="640" alt="狂乱逃离四张同屏，前三张对比沙坑计数 4、2、1 时的费用图标，第四张提起后露出沙虫洞口和触肢" /></a>
-</p>
-<p align="center">
-  <a href="assets/Regret-stages.mp4"><img src="workshop/asset/Regret-Showcase.gif" width="640" alt="悔恨三档同屏对比，手牌 1 张时拖拽脚踝，2～3 张时拉扯肩腰，4 张及以上时撕裂立绘" /></a>
-</p>
-<p align="center">
-  <a href="assets/Toxic.mp4"><img src="workshop/asset/Toxic.gif" width="640" alt="毒素在回合末整牌沸腾，主动打出时收成一滴" /></a><br />
-  <b>毒素 · 0.5 倍速</b>　① 回合结束时仍在手中　② 主动打出
-</p>
-<p align="center">
-  <a href="workshop/asset/Wither.gif"><img src="workshop/asset/Wither.gif" width="640" alt="凋萎抽入时双手先后抓住边框，强化时逐步露骨长爪，回合末从浅抓痕、凹陷细裂到边框崩碎" /></a><br />
-  凋萎 · 入手、蜕变与回合末压裂　<a href="workshop/asset/Wither-stages.gif">三档同屏对比</a>
-</p>
-<p align="center">
-  <a href="workshop/asset/Normality-hand.gif"><img src="workshop/asset/Normality-hand.gif" width="640" alt="凡庸锁住整手牌，弃掉时锁链脱落，消耗时锁扣裂开" /></a><br />
-  凡庸 · 铁索连环、弃牌与消耗　[慢放传锁与魂缚](workshop/asset/Normality-chains.gif) · [单卡动图](workshop/asset/Normality.gif)
-</p>
-<p align="center">
-  <a href="assets/AscendersBane.mp4"><img src="workshop/asset/AscendersBane.gif" width="640" alt="进阶之灾" /></a>
-</p>
-<p align="center">
-  <a href="workshop/asset/Beckon.gif"><img src="workshop/asset/Beckon.gif" width="640" alt="呼唤在手牌中追视鼠标，提牌时水光收向眼侧，打出时闭眼散火，回合末睁亮泛金" /></a>
-</p>
-<p align="center">
-  <a href="assets/Slimed.mp4"><img src="workshop/asset/Slimed.gif" width="640" alt="黏液" /></a>
-</p>
-<p align="center">
-  <a href="assets/Void.mp4"><img src="workshop/asset/Void.gif" width="640" alt="虚空" /></a>
-</p>
-<p align="center">
-  <a href="assets/Burn.mp4"><img src="workshop/asset/Burn.gif" width="640" alt="灼伤" /></a>
-</p>
-<p align="center">
-  <a href="assets/Dazed.mp4"><img src="workshop/asset/Dazed.gif" width="640" alt="晕眩" /></a>
-</p>
+### 最新接入卡牌（碎屑与霉运）
+
+<div align="center">
+<table align="center">
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="100%" alt="碎屑迫降十张手牌演示，陨石从远处加速砸向抽牌堆并依次点亮十张碎屑，悬停抬牌后打出一张高速烧蚀" /></a><br />
+      <b>碎屑</b> · 迫降陨石、十张入手与打出烧蚀
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="100%" alt="碎屑单卡特写，碎岩与金属片独立翻滚环绕，提牌晃动时压力表转红，上拖打出后大螺丝最后烧红解体" /></a><br />
+      <b>碎屑</b> · 失重拨动、提牌晃动与大螺丝最后解体
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="100%" alt="霉运五张手牌回合末模拟，依次演示普通弃牌、快速弃牌时整面碎镜飞向弃牌堆，以及手牌消耗时镜片翻转坠落" /></a><br />
+      <b>霉运</b> · 回合末碎镜弃牌与手牌消耗坠落
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="100%" alt="霉运单卡特写，银镜随视角映出倒影，悬停时指尖靠近，触镜后裂纹蔓延并碎成镜片坠落" /></a><br />
+      <b>霉运</b> · 银镜倒影、触镜裂纹与镜片坠落
+    </td>
+  </tr>
+</table>
+</div>
+
+**碎屑（Debris）**　现已接入局内运行时。打出迫降时，远处的亮点迅速放大成陨石，砸向抽牌堆，火光依次点亮新生成的碎屑。岩块与金属片沿卡框前后环绕，各自按不同的节奏翻滚；提牌晃动时压力表转红，花 1 点能量主动打出后，卡框和碎岩先烧尽，大螺丝最后解体。开发者可运行 `pnpm preview debris --hand` 模拟十张入手。[操作说明](CONTRIBUTING.md#碎屑独立预览)
+
+**霉运（Bad Luck）**　现已接入局内运行时，支持卡框与卡图独立开关。24 片碎玻璃贴近银镜边缘浮动，悬停时指尖缓缓靠近；回合末留在手牌时抬起并触镜裂纹蔓延，扣血瞬间整面银镜碎开并连同碎片沿弧线飞入弃牌堆；在手牌中被消耗时则以镜片自然翻转坠落替代原版烧牌。开发者可运行 `pnpm preview bad_luck --combat` 或打开[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)
 
 | 卡牌 · [更新记录](CHANGELOG.md) | 动效 |
 | --- | --- |
+| [霉运](workshop/asset/BadLuck.gif) | 银镜随视角映出倒影，24 片碎玻璃环绕镜边浮动，悬停时指尖逼近。回合末抬起触镜后裂纹蔓延，扣血时整面银镜碎裂并沿弧线飞入弃牌堆；手牌消耗时镜片翻转坠落。支持卡框与卡图独立开关。[实战模拟动图](workshop/asset/BadLuck-combat.gif) · [交互预览](CONTRIBUTING.md#霉运回合末模拟) |
+| [碎屑](workshop/asset/Debris.gif) | 迫降陨石砸向抽牌堆并依次点亮新生成的碎屑，岩块与金属片独立翻滚环绕卡框。提牌晃动时压力表转红，主动花 1 费打出后卡框与碎岩先烧蚀解体，大螺丝最后烧尽。[十张手牌动图](workshop/asset/Debris-hand.gif) · [交互预览](CONTRIBUTING.md#碎屑独立预览) |
 | [凋萎](workshop/asset/Wither.gif) | 抽入手牌时双手先后抓住边框，悬停时停稳。+1 露出掌骨，+2 长出尖爪。回合末逐张扣紧，从浅抓痕、凹陷与细裂到边框崩碎，松手后复原。[三档同屏对比](workshop/asset/Wither-stages.gif) · [三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [凡庸](workshop/asset/Normality-hand.gif) | 四角锁链错落飘荡，前两次出牌各收紧一条。第三次，锁链和朱紫色光晕从凡庸向两边逐张传开。锁扣合上后，底端的链节仍轻轻摇摆。随后入手的牌也会上锁。弃掉最后一张凡庸，锁链松开落下。消耗它，锁扣裂开，链节飞散。女王的绿色魂缚独立保留。新回合凡庸解锁。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [悔恨](assets/Regret-stages.mp4) | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
@@ -98,22 +155,8 @@
 
 [离线战斗录像](demo/)　[狂乱逃离提牌与打出](demo/#frantic-escape) · [毒素留手](demo/#toxic-turn-end) · [主动打出毒素](demo/#toxic-play) · [进阶之灾消耗](demo/#ascenders-bane) · [黏液提牌断丝](demo/#黏液--slimed) · [连续抽到两张虚空](demo/#虚空--void) · [两张灼伤依次爆燃](demo/#灼伤--burn) · [晕眩入手时蓝蝶加速](demo/#晕眩--dazed)
 
+**[愧疚独立预览](preview/guilty.tscn)**　运行 `pnpm preview guilty`。光影取自原画左下角的手形。按 **M** 在「光影与框边手雾」「只看光影」「上一版」间切换，**V** 对照原版，**A** 开关卡图动效。按 **空格** 暂停后用 **↓ / ↑** 切换剩余场次（5 到 1 场），可对照手影退开、金手抬高和雾气消散。**Tab** 切换单卡、五张和十张手牌。场次只在预览中模拟。
+
 ---
 
 [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
-
-**[愧疚独立预览](preview/guilty.tscn)**　运行 `pnpm preview guilty`。光影取自原画左下角的手形。按 **M** 在「光影与框边手雾」「只看光影」「上一版」间切换，**V** 对照原版，**A** 开关卡图动效。按 **空格** 暂停后用 **↓ / ↑** 切换剩余场次（5 到 1 场），可对照手影退开、金手抬高和雾气消散。**Tab** 切换单卡、五张和十张手牌。场次只在预览中模拟。
-
-**[碎屑独立预览](preview/debris.tscn)**　运行 `pnpm preview debris`。岩尘沿卡边飘动。用鼠标拨动残骸，轻拉松手看回弹，上拖打出看大螺丝最后烧红解体。按 **V** 对照原版，**H** 查看十张手牌模拟。[操作说明](CONTRIBUTING.md#碎屑独立预览)
-
-**霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。游戏内仍支持 12 张牌。
-
-<p align="center">
-  <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="640" alt="霉运五张手牌回合末模拟，依次演示普通弃牌、快速弃牌时整面碎镜飞向弃牌堆，以及手牌消耗时镜片翻转坠落" /></a><br />
-  霉运（独立预览）· 回合末弃牌与手牌消耗　<a href="workshop/asset/BadLuck.gif">单卡特写动图</a>
-</p>
-
-<p align="center">
-  <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="640" alt="霉运单卡特写，银镜随视角映出倒影，悬停时指尖靠近，触镜后裂纹蔓延并碎成镜片坠落" /></a><br />
-  霉运（独立预览）· 银镜倒影、触镜裂纹与镜片坠落
-</p>

@@ -1,15 +1,15 @@
 [h1]Slay the Spire 2 · Dynamic Cards[/h1]
 
-Animated artwork and frames for 12 original cards. This mod only changes visuals and requires no BaseLib.
+Animated artwork and frames for 14 original cards. This mod only changes visuals and requires no BaseLib.
 
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
 [hr][/hr]
-[h2]v0.7.3 · Frantic Escape Sandworm Performance Hotfix[/h2]
+[h2]v0.8.0 · Debris, Bad Luck, Diagnostics v2 & Stage-2 GPU Optimization[/h2]
 
-[b]GPU batching fix[/b]  Fixes stuttering when dragging or playing Frantic Escape during The Insatiable boss fight. Migrated 185 burrow lip grains, 540 falling sand streams, rim rocks/whirlpool, and the 420-particle play burst to shared static GPU meshes with identical visuals: single-card drag overhead -92.0% draw calls / -98.7% objects, 6-card drag 34.75 → 4.86–7.06 ms, and locked 60 FPS in live Sandworm boss playtesting.
+[b]New cards & optimization[/b]  Now supports 14 original cards: added Debris (with Crash Landing impact) and Bad Luck (silver mirror reflection, turn-end shatter into discard pile, and glass exhaust), each with separate Artwork/Frame toggles. Shipped Stage-2 GPU/CPU optimizations (Debris idle overdraw -79.4% and GPU vertex orbit path; Bad Luck frozen post-shatter 2D viewport, 700×720 3D shatter stage, and -49.9% idle crack primitives). Diagnostics now records rotating per-launch logs and exports a single sanitized .zip bundle.
 
-[b]Previous (v0.7.2)[/b]  Wither rework with three-stage animated artwork, clasping frame, turn-end fracture effects, and separate Artwork/Frame toggles.
+[b]Previous (v0.7.3)[/b]  Frantic Escape Sandworm GPU batching hotfix: single-card drag overhead -92.0% draw calls / -98.7% objects, locked 60 FPS in live Sandworm boss playtesting.
 
 [hr][/hr]
 [h2]Card Effects[/h2]
@@ -18,11 +18,13 @@ From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynam
 
 • [b]Frames only[/b]  In the Global row, keep Frame checked and clear Artwork to keep the game's art or a replacement from another mod.
 • [b]Per card[/b]  Change Frame or Artwork on any card's row to override the global settings. Check Use global to restore them.
-• [b]Diagnostics[/b]  If you hit frame drops or mod conflicts, click Export Diagnostics in the lower-left of Card Effects, or run [b]dc status[/b] or [b]dc export[/b] in the console for a sanitized read-only log.
+• [b]Diagnostics[/b]  If you hit frame drops or mod conflicts, click Export Diagnostics in the lower-left of Card Effects, or run [b]dc status[/b] or [b]dc export[/b] in the console to export a sanitized read-only [b]data/diagnostics-*.zip[/b] bundle (keeps the last 7 days / up to 20 launches).
 
 [hr][/hr]
 [h2]Card animations[/h2]
 
+• [b]Debris[/b]  Crash Landing strikes the draw pile and sweeps fire across new copies; 17 tumbling rock and metal shards fly into the reentry trail when played.
+• [b]Bad Luck[/b]  24 loose glass shards float around the mirror edge; hovering pulls a hand back while revealing cracks. Turn end shatters the card into the discard pile; exhaust flips and drops the glass.
 • [b]Soot[/b]  The wick glows on draw, flares on focus and burns through the card on exhaust.
 • [b]Wither[/b]  The hands grip the frame one after the other on draw and steady on hover. Upgrades erode flesh from wrist to fingertips, revealing bone at +1 and claws at +2. At turn end, each copy squeezes in sequence from scratches to dents, fine cracks, and chipped edges before recovering.
 • [b]Normality[/b]  Tightens a chain on each of your first two plays. On the third, the locks spread out from Normality in both directions, and cards drawn afterward lock too. Discard the last copy and the chains fall away; exhaust it and the clasps shatter. The Queen’s green Bound chains stay in place. The chains release at the start of your next turn.

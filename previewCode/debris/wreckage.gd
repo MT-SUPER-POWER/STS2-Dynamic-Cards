@@ -50,7 +50,23 @@ const CUTS := [
   [563,330, 582,325, 585,344, 565,342],
   [72,590, 99,581, 96,608, 71,617]
 ]
-const RIM := [2,10,0,9,8,10,2,10,8]
+# The eight outer fragments are cut from the same print, with uniform
+# scaling about their original pivots. Each group has room for independent
+# drift on the outside of the card. Fields are x, y, radius and contour.
+const RIM := [
+  Vector4(-174, -73, 12.5, 0), Vector4(-196, -99, 5, 10),
+  Vector4(-192, -41, 6.3, 2), Vector4(-164, -34, 3.7, 14),
+  Vector4(111, -231, 8.6, 8), Vector4(80, -237, 5, 13),
+  Vector4(173, 112, 12, 5), Vector4(194, 82, 5.7, 11)
+]
+# Break across existing facets for the four chips. Coordinates are still
+# original pixel positions. The full silhouettes stay in the illustration.
+const RIM_CHIPS := {
+  0: [0,2,3,6,9,10,11],
+  2: [0,2,4,6,7],
+  5: [0,1,3,4,8,12,13,15],
+  8: [0,1,3,5,6]
+}
 const IMAGE := Vector2(1000,760)
 const CORNER := Vector2(-125,-168)
 static var field: ArrayMesh
@@ -115,31 +131,37 @@ func _backdrop() -> ArrayMesh:
 func _build(rim: bool) -> ArrayMesh:
   var homes := positions()
   for i in (RIM.size() if rim else COUNT):
-    var id: int = RIM[i] if rim else i
+    var id := int(RIM[i].w) if rim else i
     var outline := _contour(id)
-    var origin: Vector2 = CENTERS[id]
-    var unit := homes[id].z*4.
+    if rim and id < GOLD:
+      var chip := PackedVector2Array()
+      for index in RIM_CHIPS[id]:
+        chip.append(outline[index])
+      outline = chip
+    var shape := PackedVector2Array()
+    for p in outline:
+      shape.append((p-CENTERS[id])/(homes[id].z*4.))
     var offset := Vector2(2*i,0)
     if not rim and i==SCREW:
       _quad(offset+Vector2(0,8))
     _quad(offset+Vector2(0,2))
     var first := points.size()
-    for p in outline:
-      points.append((p - origin) / unit)
-      uv.append(offset + p / Vector2(1000,760))
+    for j in outline.size():
+      points.append(shape[j])
+      uv.append(offset+outline[j]/IMAGE)
     var triangles := Geometry2D.triangulate_polygon(outline)
     assert(not triangles.is_empty(), "Debris polygon %s" % id)
     for j in triangles:
       indices.append(first + j)
-    # A bevel along each silhouette catches the same light as it turns.
+    # Only rock and metal silhouettes need a thin, sun-facing lip.
     if id < GOLD:
       for j in outline.size():
         var k := (j + 1) % outline.size()
-        var normal := (outline[k] - outline[j]).orthogonal().normalized()
+        var normal := (shape[k]-shape[j]).orthogonal().normalized()
         var base := points.size()
         for v in [j,k]:
           for d in [0,1]:
-            points.append((outline[v] - origin) / unit)
+            points.append(shape[v])
             uv.append(offset + Vector2(.5,4.5 + 2*d) + normal * .45)
         indices.append_array([base,base+1,base+2, base+2,base+1,base+3])
   return _finish()

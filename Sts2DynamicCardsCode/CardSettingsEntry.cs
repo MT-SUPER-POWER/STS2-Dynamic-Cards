@@ -65,8 +65,8 @@ internal static class CardSettingsEntry
 // Godot exporter try to resolve the game's NSubmenu without the game loaded.
 internal partial class CardSettingsScreen : NSubmenu
 {
-  private const int RowHeight = 54;
-  private const int FirstRow = 242;
+  private const int RowHeight = 47;
+  private const int FirstRow = 228;
   private static readonly int[] Columns = [1010, 1220, 1420];
   private static string T(string zh, string en) => CardSettingsEntry.Text(zh, en);
   private readonly CardOptions options = CardOptions.Current;
@@ -75,7 +75,7 @@ internal partial class CardSettingsScreen : NSubmenu
     ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(),
     ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>(),
     ModelDb.Card<Toxic>(), ModelDb.Card<Regret>(), ModelDb.Card<FranticEscape>(),
-    ModelDb.Card<Soot>()
+    ModelDb.Card<Soot>(), ModelDb.Card<Debris>(), ModelDb.Card<BadLuck>()
   ];
   private readonly List<Action> refresh = new();
   private Control content = null!;
@@ -113,13 +113,13 @@ internal partial class CardSettingsScreen : NSubmenu
     Put(title, 610, 50, 380, 90);
     title.Text = T("动态卡牌", "Dynamic Cards");
 
-    LabelAt(T("启用动效", "Enable effects"), 95, 174, 282);
-    master = Check("Enabled", 476, 174, enabled => options.Enabled = enabled);
-    LabelAt(T("卡牌", "Card"), 634, 174, 250);
-    LabelAt(T("跟随全局", "Use global"), Columns[0] - 96, 174, 192, true);
-    LabelAt(T("卡框", "Frame"), Columns[1] - 92, 174, 184, true);
-    LabelAt(T("卡图", "Artwork"), Columns[2] - 92, 174, 184, true);
-    Divider(237);
+    LabelAt(T("启用动效", "Enable effects"), 95, 166, 282);
+    master = Check("Enabled", 476, 166, enabled => options.Enabled = enabled);
+    LabelAt(T("卡牌", "Card"), 634, 166, 250);
+    LabelAt(T("跟随全局", "Use global"), Columns[0] - 96, 166, 192, true);
+    LabelAt(T("卡框", "Frame"), Columns[1] - 92, 166, 184, true);
+    LabelAt(T("卡图", "Artwork"), Columns[2] - 92, 166, 184, true);
+    Divider(223);
     highlight = new ColorRect { Color = new Color(0.85f, 0.92f, 1, 0.085f) };
     Put(highlight, 601, FirstRow, 918, RowHeight - 3);
     for (int i = -1; i < cards.Length; i++) AddRow(i);
@@ -127,9 +127,9 @@ internal partial class CardSettingsScreen : NSubmenu
     ActionButton(source, "ExportDiagnostics", 143, T("导出诊断", "Export Diagnostics"), ExportDiagnostics, save: false);
     ActionButton(source, "RestoreDefaults", 665, T("恢复默认", "Restore Defaults"), options.Reset);
     ActionButton(source, "FollowAll", 1120, T("全部跟随全局", "Use Global for All"), options.Overrides.Clear);
-    warning = LabelAt(T("设置未保存", "Settings not saved"), 136, 890, 380, true);
+    warning = LabelAt(T("设置未保存", "Settings not saved"), 136, 886, 380, true);
     warning.Hide();
-    exportStatus = LabelAt("", 63, 848, 480, true);
+    exportStatus = LabelAt("", 63, 842, 480, true);
     exportStatus.Size = new Vector2(480, 98);
     exportStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
     exportStatus.AddThemeFontSizeOverride("normal_font_size", 18);
@@ -168,7 +168,7 @@ internal partial class CardSettingsScreen : NSubmenu
     if (preview == null) return;
     content.AddChild(preview);
     preview.UpdateVisuals(PileType.None, CardPreviewMode.Normal);
-    preview.Position = new Vector2(303, 561);
+    preview.Position = new Vector2(303, 550);
     preview.Scale = Vector2.One * 1.25f;
     preview.MouseFilter = MouseFilterEnum.Ignore;
   }
@@ -186,7 +186,7 @@ internal partial class CardSettingsScreen : NSubmenu
         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
         StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered
       };
-      Put(icon, 634, y + (RowHeight - 38) / 2, 60, 38);
+      Put(icon, 634, y + (RowHeight - 36) / 2, 60, 36);
       var hit = new Control { Name = model.Id.Entry };
       Put(hit, 608, y, 300, RowHeight);
       hit.MouseFilter = MouseFilterEnum.Stop;
@@ -236,7 +236,7 @@ internal partial class CardSettingsScreen : NSubmenu
     visuals.UniqueNameInOwner = true;
     visuals.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
     // Scale the artwork around its original pivot. Keep the full hit area.
-    visuals.Scale = Vector2.One * .82f;
+    visuals.Scale = Vector2.One * .78f;
     if (index >= 0) box.Focused += _ => SelectCard(index);
     box.Toggled += _ =>
     {
@@ -253,7 +253,7 @@ internal partial class CardSettingsScreen : NSubmenu
     button.UniqueNameInOwner = false;
     button.Name = name;
     button.FocusNeighborTop = button.FocusNeighborLeft = button.FocusNeighborRight = button.FocusNeighborBottom = "";
-    Put(button, x, FirstRow + (cards.Length + 1) * RowHeight + 10, 320, 64);
+    Put(button, x, FirstRow + (cards.Length + 1) * RowHeight + 12, 320, 64);
     button.MouseFilter = MouseFilterEnum.Stop;
     button.Ready += () => button.GetNode<MegaLabel>("Label").SetTextAutoSize(text);
     button.Released += _ =>

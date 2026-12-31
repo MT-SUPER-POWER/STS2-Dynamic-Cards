@@ -2,21 +2,17 @@ extends RefCounted
 
 const Parts := preload("wreckage.gd")
 static var homes := Parts.positions()
-# Small pockets of basalt and dust. Preserve the silhouette of the stock card.
-const BORDER := [
-  Vector3(-138,63,6.5), Vector3(-144,51,1.6), Vector3(-142,75,3.8),
-  Vector3(137,-79,1.9), Vector3(141,-92,4.6), Vector3(144,-98,1.4),
-  Vector3(140,143,6.), Vector3(135,130,1.7), Vector3(143,155,3.)
-]
 const STEP := 1.0/100.0
 const ORIGIN := Vector2(0,-73)
 const LIMIT := Vector2(121,81)
 const SCREW := Parts.SCREW
+const RIM_DRIFT := 7.
 
 var bodies := PackedVector4Array()
 var rim := PackedVector4Array()
 var hits := PackedVector4Array()
-var total := Parts.COUNT + BORDER.size()
+var border := PackedVector3Array()
+var total := Parts.COUNT + Parts.RIM.size()
 var shifts := PackedVector3Array()
 var rates := PackedVector3Array()
 var last_transform: Transform2D
@@ -37,9 +33,11 @@ var hit_index := 0
 var drift := Vector2.ZERO
 
 func _init() -> void:
-  assert(BORDER.size() == Parts.RIM.size() and homes.size() == Parts.COUNT)
+  assert(homes.size() == Parts.COUNT)
+  for piece in Parts.RIM:
+    border.append(Vector3(piece.x,piece.y,piece.z))
   bodies.resize(Parts.COUNT)
-  rim.resize(Parts.COUNT)
+  rim.resize(border.size())
   hits.resize(6)
   shifts.resize(total)
   rates.resize(total)
@@ -62,7 +60,7 @@ func enter(slot: int, from_pile := false) -> void:
   shifts.fill(Vector3.ZERO)
   rates.fill(Vector3.ZERO)
   hits.fill(Vector4(0,0,-10,0))
-  _pose(0.)
+  _pose()
 
 func hit(at: Vector2, force: float) -> void:
   hits[hit_index] = Vector4(at.x,at.y,clock,force)
@@ -150,7 +148,7 @@ func step(delta: float, xform: Transform2D, art: bool, frame: bool, pointer: Vec
       # no integration. The next contact wakes only the affected pieces.
       if coasting and rates[i].length_squared()<.0004 and shifts[i].length_squared()<.0001:
         continue
-      var home: Vector3 = homes[i] if i < Parts.COUNT else BORDER[i-Parts.COUNT]
+      var home: Vector3 = homes[i] if i < Parts.COUNT else border[i-Parts.COUNT]
       var radius := home.z
       var inertia := .6+.38*smoothstep(4.,34.,radius)
       var push := Vector2(impulse.x-home.y*impulse.z,impulse.y+home.x*impulse.z)
@@ -183,9 +181,9 @@ func step(delta: float, xform: Transform2D, art: bool, frame: bool, pointer: Vec
           offset -= Vector3(pos.x-edge.x,pos.y-edge.y,0)
       shifts[i] = offset
       rates[i] = speed
-  _pose(delta,art,frame)
+  _pose(art,frame)
 
-func _pose(dt: float, art := true, frame := true) -> void:
+func _pose(art := true, frame := true) -> void:
   var time := clock + variant
   flare = smoothstep(.03,.19,clock)*(1.-smoothstep(.21,.54,clock))
   heat = minf(1.35,.19+.086*cos(time*2.7)+.76*lift+.95*exp(-maxf(0.,clock-.32)*2.15)+shock)
@@ -210,19 +208,18 @@ func _pose(dt: float, art := true, frame := true) -> void:
       spin += shifts[i].z+entry*1.42*cos(phase)
       bodies[i] = Vector4(pos.x,pos.y,spin,base.z*(1.+depth*lift*.14))
   if frame:
-    for j in BORDER.size():
-      var i := Parts.COUNT+j
-      var base: Vector3 = BORDER[j]
-      var normal := Vector2(signf(base.x),0)
-      var angle := time*(.72+.35*cos(j*1.8)) + j*2.4
-      var reach := sin(angle)
-      var pos := Vector2(base.x,base.y)
-      pos += normal*(absf(reach)*(4.+lift*2.)-2.)
-      pos += normal.orthogonal()*cos(angle)*4.
-      if j%2==0 and reach*sin(angle-dt*(.72+.35*cos(j*1.8))) < 0. and clock>.7:
-        hit(pos,.67)
-      var entry := 1.-smoothstep(.01*(j%9),.49,clock)
-      pos += Vector2(shifts[i].x,shifts[i].y)*.44 + entry_from*.09*entry
-      pos.x = normal.x*clampf(absf(pos.x),129.,148.-base.z)
-      var spin := j*4.2+time*(.49+.54*sin(j*3.6))+shifts[i].z+entry*2.4
-      rim[j] = Vector4(pos.x,pos.y,spin,base.z*(1.-entry))
+    # Each group shifts along its own side, never across the contour.
+    # Bounded local orbits leave air between neighbours even on a hard drag.
+    for j in border.size():
+      var base := border[j]
+      var outward := Vector2.UP if base.y < -211. else Vector2(signf(base.x),0.)
+      var seed := (j+1)*2.399963+variant*.64
+      var angle := seed+variant+clock*(.88+.34*sin(seed))
+      var orbit := Vector2(4.2*cos(angle),5.6*sin(angle*1.23))
+      var shift := shifts[Parts.COUNT+j]
+      var offset := (orbit+Vector2(shift.x,shift.y)*.64).limit_length(RIM_DRIFT)
+      var enter := smoothstep(.0,.44,clock)
+      var pos := Vector2(base.x,base.y)+offset+outward*(6.*lift+10.*(1.-enter))
+      pos += outward.orthogonal()*sin(variant)*26.
+      var spin := .61*sin(seed)+.47*sin(angle*.84)+clock*.14*cos(seed)+shift.z*.8
+      rim[j] = Vector4(pos.x,pos.y,spin,base.z*enter)

@@ -13,8 +13,12 @@ const Burn := preload("burn/burn_frame.gd")
 const Toxic := preload("toxic/toxic_frame.gd")
 const Dazed := preload("dazed/dazed_frame.gd")
 const Soot := preload("soot/soot_frame.gd")
+const Debris := preload("debris/debris_frame.gd")
+const BadLuck := preload("bad_luck/bad_luck_frame.gd")
 const DEFAULT_BOUNDS := Vector2(235.0, 285.0)
 const CARD_BOUNDS := {
+  "debris": Vector2(282.,321.),
+  "bad_luck": Vector2(260.0, 310.0),
   "normality": Vector2(280.0, 320.0),
   "frantic_escape": Vector2(320.0, 340.0),
   "beckon": Vector2(260.0, 310.0),
@@ -39,10 +43,24 @@ var drag_start_y := 0.0
 var last_on_screen := false
 
 func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame := true,
-    show_art := true, sample_focus := Callable()) -> void:
+    show_art := true, sample_focus := Callable(), card: Control = null) -> void:
   read_state = sample
   bounds = CARD_BOUNDS.get(kind, DEFAULT_BOUNDS)
   match kind:
+    "debris":
+      effect = Debris.new()
+      read_focus = sample_focus
+      add_child(effect)
+      effect.bind(card,show_art,show_frame)
+      surface = effect.art
+      return
+    "bad_luck":
+      effect = BadLuck.new()
+      read_focus = sample_focus
+      add_child(effect)
+      effect.bind(card, show_art, show_frame)
+      surface = null
+      return
     "wither": effect = Wither.new()
     "normality": effect = Normality.new()
     "regret": effect = Regret.new()
@@ -94,6 +112,12 @@ func detach() -> void:
   dragging = false
   last_on_screen = false
   hide()
+  if effect is Debris:
+    effect.detach()
+    surface = null
+  if effect is BadLuck:
+    effect.detach()
+    surface = null
   if effect is AscendersBane or effect is Soot:
     effect.cancel_exhaust()
   if effect is Regret:
@@ -120,6 +144,10 @@ func card_drawn() -> void:
     effect.drawn()
 
 func status_triggered(travel := 0.25) -> void:
+  if effect is BadLuck:
+    age = 0.0
+    effect.lift(travel)
+    return
   if effect is Wither:
     effect.lift(clock, travel)
     _present_wither(0., true)
@@ -176,6 +204,15 @@ func wither_returned() -> void:
     effect.returned()
     _present_wither(0., true)
 
+func bad_luck_strike(fast := false, instant := false) -> void:
+  if effect is BadLuck and not is_queued_for_deletion():
+    age = 0.0
+    effect.strike(fast, instant)
+
+func bad_luck_returned() -> void:
+  if effect is BadLuck:
+    effect.returned()
+
 func _present_wither(delta: float, immediate := false) -> void:
   if not effect.is_node_ready() or is_queued_for_deletion():
     return
@@ -215,19 +252,40 @@ func normality_returned() -> void:
     effect.departed = false
     until_sample = 0.0
 
-func exhaust_from_hand(vfx: Node, card: Control = null) -> void:
+func exhaust_from_hand(vfx: Node, card: Control = null, shortened := false) -> void:
   if effect is AscendersBane:
     effect.begin_exhaust(vfx)
   elif effect is Soot:
     age = 0.0
     effect.ignite(card,vfx,true)
+  elif effect is BadLuck and not is_queued_for_deletion():
+    age = 0.0
+    effect.begin_exhaust(vfx, shortened)
 
 func exhaust_status(card: Control = null, vfx: Control = null, shortened := false) -> void:
   if effect is Soot:
     age = 0.0
     effect.ignite(card,vfx,false,shortened)
 
+func debris_arrived(index: int, swarm: bool, delay: float) -> void:
+  if effect is Debris and not is_queued_for_deletion():
+    dragging = false
+    age = 0.
+    effect.enter(index,swarm,delay)
+
+func debris_played() -> void:
+  if effect is Debris and not is_queued_for_deletion():
+    effect.play_confirmed()
+
+func debris_exhaust(vfx: Control, fast: bool) -> void:
+  if effect is Debris and not is_queued_for_deletion():
+    effect.exhaust(vfx,fast)
+
 func begin_drag() -> void:
+  if effect is Debris:
+    dragging = true
+    effect.take()
+    return
   if effect is Beckon:
     dragging = true
     drag_start_y = get_global_transform_with_canvas().origin.y
@@ -240,6 +298,10 @@ func begin_drag() -> void:
   effect.begin_drag()
 
 func finish_play(played: bool) -> void:
+  if effect is Debris and not is_queued_for_deletion():
+    dragging = false
+    effect.release(played)
+    return
   if effect is Beckon and not is_queued_for_deletion():
     dragging = false
     effect.pull(-1.0)
@@ -301,6 +363,13 @@ func _process(delta: float) -> void:
     return
   last_on_screen = _is_on_screen()
   if not last_on_screen:
+    return
+  if effect is Debris:
+    effect.update(delta, dragging or not effect.in_hand or not read_focus.is_valid() or read_focus.call())
+    return
+  if effect is BadLuck:
+    effect.update(clock, delta, read_focus.is_valid() and read_focus.call(),
+      get_viewport().get_mouse_position())
     return
   if effect is Wither:
     _present_wither(delta)

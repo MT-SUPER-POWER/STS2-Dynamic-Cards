@@ -1,13 +1,13 @@
 extends "res://previewCode/shared/single_card.gd"
 
 const Debris := preload("res://previewCode/debris/debris.gd")
-const CAPACITY := 10
-const STEP := .087
+const Landing := preload("res://previewCode/debris/crash_landing.gd")
 const PLAY_LINE := 118.
 const HITBOX := Rect2(-150,-211,300,422)
 
 @export var hand := false
 var frame := Debris.new()
+var landing: Landing
 var copies: Array[Debris] = []
 var slots: Array[Debris] = []
 var hover: Debris
@@ -50,13 +50,19 @@ func deal() -> void:
   demo = 0. if automatic else -1.
   previous = pointer
   if hand and copies.size()==1:
-    for i in range(1,CAPACITY):
+    for i in range(1,Landing.CAPACITY):
       var view := make_card(self,"debris")
       var next := Debris.new()
       view.get_node("%OverlayContainer").add_child(next)
       next.bind(view)
       copies.append(next)
+    landing = Landing.new()
+    add_child(landing)
+    landing.bind(self)
   elif not hand:
+    if landing:
+      landing.free()
+      landing = null
     while copies.size()>1:
       var extra: Debris = copies.pop_back()
       extra.view.free()
@@ -151,19 +157,20 @@ func _demo(dt: float) -> void:
 
 func _layout(dt: float) -> void:
   var center := size * .5
-  var spacing := minf(202.,(size.x-424.)/maxf(1.,slots.size()-1.))
+  if hand:
+    landing.present(clock,size,effects and show_frame)
   var focused := slots.find(hover)
   for i in slots.size():
     var fx := slots[i]
     var view := fx.view
     var slot := copies.find(fx)
-    var age := clock - slot*STEP if hand else clock
+    var age := clock - Landing.FIRST - slot*Landing.STEP if hand else clock
     var dx := i-(slots.size()-1)*.5
     var base := center - Vector2(0,33)
     var scale_to := minf(1.82,(size.y-195.)/450.)
     var turn := 0.
     if hand:
-      base = center + Vector2(dx*spacing,21.+dx*dx*3.6)
+      base = landing.center(i,slots.size())
       turn = dx*.042
       scale_to = .83
       if focused>=0 and i!=focused:
@@ -173,8 +180,11 @@ func _layout(dt: float) -> void:
         turn = 0.
         scale_to = 1.19
     if hand and age<.39:
+      # Card one erupts out of the crater. Each subsequent flash ignites
+      # a new card at the edge of the previous one, with a short overshoot.
       var rise := 1.-pow(1.-clampf(age/.19,0.,1.),2.4)
-      base += Vector2(-88.,55.)*(1.-rise)
+      var from := landing.target if slot==0 else base+Vector2(-127.,45.)
+      base = from.lerp(base,rise)
       base.y -= 27.*sin(rise*PI)
       var recoil := sin(PI*smoothstep(.078,.34,age))
       turn -= (1.-rise)*.53 + .035*recoil
@@ -223,7 +233,7 @@ func _play(dt: float) -> void:
 func _process(delta: float) -> void:
   var dt := delta*(.28 if slow else 1.)
   clock += dt
-  var ready := not hand or clock>=CAPACITY*STEP+.39
+  var ready := not hand or clock>=Landing.SETTLED
   if demo>=0. and ready:
     _demo(dt)
   if hand and ready and not selected and demo<0. and pointer != previous:
@@ -238,8 +248,18 @@ func _process(delta: float) -> void:
     return
   hint.position = Vector2((size.x-hint.size.x)*.5,size.y-72.)
   label.position = Vector2((size.x-label.size.x)*.5,size.y-128.)
-  var status := "%d 张碎屑" % slots.size() if hand else "划过拨动    按住晃动    上拖打出"
-  if selected:
+  var status := "迫降  ·  %d 张碎屑" % slots.size() if hand else "划过拨动    按住晃动    上拖打出"
+  if not ready:
+    if not effects or not (show_art or show_frame):
+      status = "迫降  ·  原版卡面"
+    elif clock<Landing.HIT:
+      status = "打出迫降  ·  陨石坠落"
+    elif clock<Landing.FIRST:
+      status = "迫降  ·  撞击抽牌堆"
+    else:
+      var shown := clampi(floori((clock-Landing.FIRST)/Landing.STEP)+1,0,Landing.CAPACITY)
+      status = "迫降  ·  填充手牌  %d / %d" % [shown,Landing.CAPACITY]
+  elif selected:
     if selected.flight>=0.:
       status = "消耗  ·  高速烧蚀" if effects and (show_art or show_frame) else "消耗"
     else:
@@ -248,14 +268,14 @@ func _process(delta: float) -> void:
     status = "原版" if not effects or not (show_art or show_frame) else ("仅卡图" if show_art else "仅卡框")
   label.text = status
   hint.text = "D  %s     回车  打出     H  %s     A  卡图     F  卡框     V  %s     S  %s     空格  %s" % [
-    "重新发牌" if hand else "入手", "单卡" if hand else "手牌", "原版" if effects else "动效",
+    "重播迫降" if hand else "入手", "单卡" if hand else "迫降", "原版" if effects else "动效",
     "常速" if slow else "慢放", "手动" if automatic else "演示"]
 
 func _input(event: InputEvent) -> void:
   if event is not InputEventMouseMotion and event is not InputEventMouseButton:
     return
   pointer = make_canvas_position_local(event.position)
-  if hand and clock<CAPACITY*STEP+.39:
+  if hand and clock<Landing.SETTLED:
     return
   if selected and selected.flight>=0.:
     return
