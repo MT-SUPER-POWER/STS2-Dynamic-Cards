@@ -62,6 +62,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
+| `pnpm preview wound --stitches` | [wound.tscn](preview/wound.tscn) | 缝合试稿。按 D 复抽，1～4 直达各档，T 触碰，F 受击，X 或回车缝合，Shift + 回车慢放。加 `--compare` 查看四档。 |
 | `pnpm preview wound` | [wound.tscn](preview/wound.tscn) | 1、2、3 直达抽牌阶段，G 模拟塞牌预览，D 再抽一次。鼠标划过刀口或按 T 模拟触碰，左键或 J 晃牌，右键或 F 模拟受伤，X 消耗，S 四分之一慢放。加 `--compare` 查看三档同屏。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |
@@ -78,6 +79,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview dazed` | [dazed.tscn](preview/dazed.tscn) | 左键点击卡牌或按右键，模拟晕眩进入手牌，看蓝蝶加速绕飞。 |
 | `pnpm preview soot` | [soot.tscn](preview/soot.tscn) | D 重播抽牌。鼠标移入、移出或按 →、← 模拟展开与收回。H 切换手牌大小。右键或回车模拟消耗，S 切换四分之一速度。 |
 
+- 伤口缝合试稿仅供独立预览。用 `--stitches` 或在场景根节点勾选 Stitches 后按 F6。初次入手三针收紧，之后按中间、左上、右下的顺序断开。第四次全断，再按 D 只牵动裂口。按空格看完整过程，H 切换手牌尺寸，V 对照原画。勾选 Compare 可同时看四档。关闭 Stitches 即可回到斜斩版。
 - 伤口默认单卡静置。按 G 后第一次按 D 仍是初次抽到，之后每次复抽加深一档，第三次封顶。运行 `pnpm preview wound --compare` 或在场景根节点勾选 Compare，再按 F6。三张牌固定展示不同阶段，数字键重播对应卡牌。T 分别触碰左、中、右三处，F 让手里的伤口同时抽痛，X 看血珠回缩、断面合拢。
 - 卡图和卡框都开启时，第二档的牌名随上半张牌错位，第三档能透过刀口看到后面，说明文字保持原位。只开卡框时保留两端缺口、裂纹和垂落的血珠，单开卡图时只在画内表现。`pnpm benchmark` 在计时前检查切开首帧和卸载后的牌身。
 - 运行 `pnpm preview normality --hand`，或在 [normality.tscn](preview/normality.tscn) 勾选 Hand 后按 F6。第三次出牌时，锁链从凡庸甩向黏液和狂乱逃离，再传到最外侧的灼伤和晕眩。按 D 或 X 分别演示锁链脱落和破碎，预览会自动补回凡庸。[联动动图](workshop/asset/Normality-hand.gif)

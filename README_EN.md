@@ -103,4 +103,6 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
+**[Wound stitching study](preview/wound.tscn)**　Run `pnpm preview wound --stitches` and press Space to watch the stitches tighten, snap one by one on later draws and pull the cut closed on exhaust. Add `--compare` to see all four draws side by side. This variant is exclusive to the standalone preview.
+
 **Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn). Bad Luck is available only in the standalone preview.

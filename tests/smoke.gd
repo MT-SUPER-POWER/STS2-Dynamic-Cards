@@ -41,6 +41,7 @@ func run() -> void:
   check_escape_comparison()
   check_wither_comparison()
   check_wound_comparison()
+  check_stitched_wound()
   check_beckon_styles()
   check_normality_preview()
 
@@ -336,6 +337,78 @@ func check_wound_comparison() -> void:
     assert(not fx.sheet.printing and not fx.rim.visible and not fx.spray.visible)
     assert(fx.sheet.capture.render_target_update_mode == SubViewport.UPDATE_DISABLED)
   demo.free()
+
+func check_stitched_wound() -> void:
+  var entry := load("res://preview/wound.tscn") as PackedScene
+  var demo = entry.instantiate()
+  demo.stitches = true
+  root.add_child(demo)
+  demo.set_process(false)
+  var fx = demo.frame
+  demo._process(.111)
+  assert(demo.wounds.size() == 1 and fx.stage == 1 and fx.gaps == Vector3.ZERO)
+  assert(fx.tension.y > fx.tension.x and fx.tension.y > fx.tension.z)
+  demo._process(.69)
+  demo._input(key_event(KEY_T))
+  demo._process(.015)
+  assert(fx.hurt_by_touch and fx.hurt_age == .0 and fx.tension.x > fx.tension.z)
+  demo._input(key_event(KEY_F))
+  demo._process(.03)
+  assert(not fx.hurt_by_touch and is_equal_approx(fx.hurt_age,.03))
+  var intact := Vector3.ZERO
+  for slot in [1,0,2]:
+    demo._input(key_event(KEY_D))
+    demo._process(.21)
+    assert(fx.gaps == intact and fx.tension[slot] > 1.)
+    var previous: float = fx.stain
+    demo._process(.143)
+    intact[slot] = 1.
+    assert(fx.gaps == intact and fx.tension[slot] == .0)
+    demo._process(.97)
+    assert(fx.stain > previous)
+  # At the cap the open wound can recoil but no thread reappears.
+  demo._input(key_event(KEY_D))
+  demo._process(.18)
+  assert(fx.stage == 4 and fx.gaps == Vector3.ONE and fx.tension == Vector3.ZERO)
+  demo._input(key_event(KEY_J))
+  demo._process(.017)
+  assert(absf(fx.cloth.get_shader_parameter("motion").z) > .1)
+  demo._unhandled_key_input(key_event(KEY_H))
+  demo._process(.01)
+  assert(demo.card.scale.x < 1.)
+  demo._input(key_event(KEY_X))
+  demo._process(.11)
+  assert(fx.healing and fx.scar > .0 and fx.gaps.x > .0 and fx.gaps.x < 1.)
+  demo._process(.28)
+  assert(fx.scar == 1. and fx.stain == .0 and fx.gaps == Vector3.ZERO)
+  demo._unhandled_key_input(key_event(KEY_V))
+  demo._process(.02)
+  assert(not fx.visible and fx.surface.texture == fx.original and fx.surface.material == fx.original_material)
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(.02)
+  assert(fx.visible and fx.stage == 1 and not fx.healing and fx.surface.material == fx.art)
+  demo.free()
+
+  var four = entry.instantiate()
+  four.stitches = true
+  four.compare = true
+  root.add_child(four)
+  four.set_process(false)
+  four._process(.02)
+  assert(four.wounds.size() == 4)
+  for i in 4:
+    var view = four.wounds[i]
+    assert(view.stage == i+1 and view.gaps.dot(Vector3.ONE) == float(i))
+    assert(view.get_child(0).mesh == four.frame.get_child(0).mesh)
+    assert(view.get_child(1).mesh == four.frame.get_child(1).mesh)
+    if i:
+      assert(view.cords != four.frame.cords and view.cloth != four.frame.cloth)
+  four._input(key_event(KEY_4))
+  four._process(.22)
+  assert(four.wounds[3].gaps.z == .0 and four.wounds[2].cut_age == four.frame.QUIET)
+  four._process(.2)
+  assert(four.wounds[3].gaps == Vector3.ONE)
+  four.free()
 
 func check_wound(preview: CardPreview, scene: PackedScene) -> void:
   var a := preview.make_card(preview, "wound")
