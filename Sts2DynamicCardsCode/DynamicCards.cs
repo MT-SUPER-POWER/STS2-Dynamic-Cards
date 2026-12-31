@@ -48,7 +48,7 @@ public static partial class DynamicCards
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
     Diagnostics.Install();
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot, Debris");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot, Debris, BadLuck");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -119,6 +119,7 @@ public static partial class DynamicCards
     Dazed => "dazed",
     Soot => "soot",
     Debris => "debris",
+    BadLuck => "bad_luck",
     AscendersBane => "ascenders_bane",
     _ => null
   };
@@ -176,7 +177,8 @@ public static partial class DynamicCards
       _ => default
     };
     // Wither samples FakeUpgradeLevel separately so hovering never starts a molt.
-    var focus = model is Wither { IsMutable: true } or Debris { IsMutable: true }
+    // Debris and BadLuck also sample the hand's FocusedHolder for hover reactions.
+    var focus = model is Wither { IsMutable: true } or Debris { IsMutable: true } or BadLuck { IsMutable: true }
       ? Callable.From<bool>(Focused) : default;
     frame.Call("bind_card", kind, portrait, sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art), focus, card);
@@ -325,7 +327,7 @@ public static partial class DynamicCards
 
   // v0.115.0: Dazed and AscendersBane have no draw hook. NPlayerHand.Add receives the actual
   // view for both draws and direct additions, including Soul Fysh's extra Beckon.
-  // Clear any previous Toxic, Regret or Wither cue
+  // Clear any previous Toxic, Regret, Wither or BadLuck cue
   // if an effect returns its view to hand. Reset Soot here as well, but
   // only a successful draw should stir the embers.
   // Recheck holder timing and pile insertion order on updates.
@@ -370,6 +372,9 @@ public static partial class DynamicCards
         case Wither:
           frame.Call("wither_returned");
           break;
+        case BadLuck:
+          frame.Call("bad_luck_returned");
+          break;
         case Dazed or AscendersBane:
           frame.Call("status_triggered");
           break;
@@ -392,19 +397,22 @@ public static partial class DynamicCards
     _ => 0.25f
   };
 
-  // v0.115.0: QuickVfx starts on the upright card. Soot captures its
-  // drawing until PlayAnimation moves the VFX to the combat UI and frees
-  // the view. Recheck that order and the two particle paths on updates.
+  // v0.115.0: QuickVfx starts on the upright card. Soot and BadLuck attach
+  // their exhaust visuals until PlayAnimation moves the VFX to the combat UI
+  // and frees the view. Recheck that order and the two particle paths on updates.
   [HarmonyPatch(typeof(NCardExhaustQuickVfx), nameof(NCardExhaustQuickVfx.Create))]
   private static class HandExhaustPatch
   {
     private static void Postfix(NCard cardNode, NCardExhaustQuickVfx? __result)
     {
       if (cardNode.Model is Soot && SkipsExhaustWait) return;
-      if (__result != null && cardNode.Model is AscendersBane or Soot && LocalContext.IsMine(cardNode.Model))
+      if (__result != null && cardNode.Model is AscendersBane or Soot or BadLuck && LocalContext.IsMine(cardNode.Model))
       {
         var t0 = Diagnostics.StartTimer();
-        AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result, cardNode);
+        if (cardNode.Model is BadLuck)
+          AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result, cardNode, SkipsExhaustWait);
+        else
+          AttachedFrame(cardNode)?.Call("exhaust_from_hand", __result, cardNode);
         Diagnostics.RecordCardAction("exhaust", Kind(cardNode.Model));
         Diagnostics.StopTimer(Diagnostics.HookId.Exhaust, t0);
       }
@@ -525,7 +533,7 @@ public static partial class DynamicCards
   {
     private static void Postfix(CardModel card, Task waitTask, Task __result)
     {
-      if (card is Toxic or Regret or Beckon or Wither && LocalContext.IsMine(card) && !__result.IsCompleted)
+      if (card is Toxic or Regret or Beckon or Wither or BadLuck && LocalContext.IsMine(card) && !__result.IsCompleted)
         TurnEndWindows.AddOrUpdate(card, new(waitTask, __result));
     }
   }
@@ -548,7 +556,7 @@ public static partial class DynamicCards
       if (window.Wait.IsCompletedSuccessfully && TurnEndWindows.Remove(model))
       {
         var t0 = Diagnostics.StartTimer();
-        if (model is Beckon or Wither) AttachedFrame(card)?.Call("status_triggered", PlayTravel);
+        if (model is Beckon or Wither or BadLuck) AttachedFrame(card)?.Call("status_triggered", PlayTravel);
         else AttachedFrame(card)?.Call("status_triggered");
         Diagnostics.StopTimer(Diagnostics.HookId.TurnEnd, t0);
       }
@@ -556,8 +564,10 @@ public static partial class DynamicCards
   }
 
   // WARNING: v0.115.0 CardModel.OnTurnEndInHandWrapper delegates to the damage
-  // effect. Burn, Regret, Wither and Beckon are now in Play. The last three wind
-  // up at lift-off, then strike when this copy reaches its own damage step.
+  // effect. Burn, Regret, Wither, Beckon and BadLuck are now in Play. Regret,
+  // Wither, Beckon and BadLuck wind up at lift-off, then strike when this copy
+  // reaches its own turn-end step (BadLuck awaits Cmd.Wait(0.25f) before
+  // CreatureCmd.Damage(13), skipped in Instant mode or when combat is ending).
   // Capture the view before damage can move it. Recheck pile order on updates.
   [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnTurnEndInHandWrapper))]
   private static class HeldPatch
@@ -574,6 +584,11 @@ public static partial class DynamicCards
         AttachedFrame(NCard.FindOnTable(regret))?.Call("regret_strike");
       if (__instance is Wither wither)
         AttachedFrame(NCard.FindOnTable(wither))?.Call("wither_strike");
+      if (__instance is BadLuck badLuck)
+      {
+        var fast = SaveManager.Instance.PrefsSave.FastMode == FastModeType.Fast;
+        AttachedFrame(NCard.FindOnTable(badLuck))?.Call("bad_luck_strike", fast, SkipsExhaustWait);
+      }
       Diagnostics.RecordCardAction("turn_end", kind);
       Diagnostics.StopTimer(Diagnostics.HookId.TurnEnd, t0);
     }

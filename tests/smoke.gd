@@ -15,7 +15,8 @@ const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
 const Beckon := preload("res://Sts2DynamicCardsCode/beckon/beckon_frame.gd")
 const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
-const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot", "debris"]
+const BadLuck := preload("res://Sts2DynamicCardsCode/bad_luck/bad_luck_frame.gd")
+const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot", "debris", "bad_luck"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
@@ -31,8 +32,7 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  # Bad Luck remains a standalone preview.
-  for id in CARDS + ["bad_luck"]:
+  for id in CARDS:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -57,6 +57,7 @@ func run() -> void:
   await check_soot(preview, scene)
   await check_soot_exhaust(preview, scene)
   await check_debris_runtime(preview, scene)
+  await check_bad_luck_runtime(preview, scene)
   await check_escape_runtime(preview, scene)
   await check_regret(preview, scene)
   check_regret_comparison()
@@ -1076,6 +1077,18 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         else:
           assert(not layer.effect.edge and not layer.effect.hardware)
           assert(layer.surface.get_parent()==card.get_node("%PortraitCanvasGroup"))
+      elif id == "bad_luck":
+        assert(layer.effect.show_art != frame_only and layer.effect.show_frame == frame_only)
+        assert(layer.surface == null and portrait.get_child_count() == count)
+        assert(layer.effect.stage == null)
+        if frame_only:
+          assert(layer.effect.sheet == null and layer.effect.surface == null and layer.effect.faults == null)
+          assert(layer.effect.chips.size() == 2)
+          assert(card.get_node("%PortraitCanvasGroup").visible and card.get_node("%Frame").visible)
+        else:
+          assert(layer.effect.sheet != null and layer.effect.surface != null and layer.effect.faults != null)
+          assert(layer.effect.chips.is_empty())
+          assert(not card.get_node("%PortraitCanvasGroup").visible)
       elif id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
         assert(layer.effect.queen.border.is_visible_in_tree() == frame_only)
@@ -1098,6 +1111,8 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         vfx.queue_free()
       assert(portrait.texture == texture and portrait.material == material)
       layer.detach()
+      if id == "bad_luck":
+        assert(card.get_node("%PortraitCanvasGroup").visible and card.get_node("%Frame").visible)
       layer.queue_free()
       await process_frame
       assert(portrait.get_child_count() == count and other.get_parent() == portrait)
@@ -2439,6 +2454,101 @@ func check_debris_runtime(preview: Node, scene: PackedScene) -> void:
   await process_frame
   assert(not is_instance_valid(fire) and canvas.get_child_count()==initial)
   vfx.queue_free()
+
+func check_bad_luck_runtime(preview: Node, scene: PackedScene) -> void:
+  var vanilla_paths := ["CardContainer/Shadow", "%PortraitCanvasGroup", "%Frame",
+    "%PortraitBorder", "%TitleBanner", "%TitleLabel", "%DescriptionLabel", "%TypePlaque"]
+  var cards: Array[Control] = []
+  var views := []
+  var originals := []
+  var focused := [-1]
+  for i in 2:
+    var card: Control = preview.make_card(preview, "bad_luck")
+    card.position = Vector2(360 + i * 360, 420)
+    var saved := {}
+    for path in vanilla_paths:
+      saved[path] = card.get_node(path).visible
+    originals.append(saved)
+    var frame = scene.instantiate()
+    card.get_node("%OverlayContainer").add_child(frame)
+    frame.bind_card("bad_luck", card.get_node("%Portrait"), Callable(), true, true,
+      func(): return focused[0] == i, card)
+    frame.set_process(false)
+    frame._process(0.05)
+    cards.append(card)
+    views.append(frame)
+
+  var f_a = views[0]
+  var f_b = views[1]
+  var fx_a = f_a.effect
+  var fx_b = f_b.effect
+  assert(fx_a.show_art and fx_a.show_frame and fx_b.show_art and fx_b.show_frame)
+  assert(fx_a.active_mode == BadLuck.Mode.IDLE and fx_b.active_mode == BadLuck.Mode.IDLE)
+  assert(fx_a.stage == null and fx_b.stage == null)
+  assert(fx_a.sheet != null and fx_a.sheet.find_children("*", "SubViewport", true, false).is_empty())
+  assert(fx_a.chips.size() == 2 and fx_b.chips.size() == 2)
+  assert(fx_a.chips[0].mesh == fx_a.chips[1].mesh and fx_a.chips[0].mesh == fx_b.chips[0].mesh)
+  assert(fx_a.faults != null and fx_b.faults != null and fx_a.faults.mesh == fx_b.faults.mesh)
+  assert(fx_a.surface != fx_b.surface)
+  assert(fx_a.surface.get_shader_parameter("portrait") == fx_b.surface.get_shader_parameter("portrait"))
+  assert(fx_a.surface.get_shader_parameter("guides") == fx_b.surface.get_shader_parameter("guides"))
+  assert(fx_a.surface.get_shader_parameter("paths") == fx_b.surface.get_shader_parameter("paths"))
+
+  # Hover updates only the focused card without creating the lazy 3D shatter viewport.
+  focused[0] = 0
+  f_a._process(0.15)
+  f_b._process(0.15)
+  assert(fx_a.surface.get_shader_parameter("motion").w > 0.0)
+  assert(fx_b.surface.get_shader_parameter("motion").w == 0.0)
+  assert(fx_a.stage == null and fx_b.stage == null)
+
+  # Turn-end lift & strike (normal + instant) activate lazy 3D shatter with shared static GlassMesh.
+  focused[0] = -1
+  f_a.status_triggered(0.25)
+  assert(fx_a.active_mode == BadLuck.Mode.LIFT and fx_b.active_mode == BadLuck.Mode.IDLE)
+  f_a._process(0.12)
+  f_a.bad_luck_strike(false, false)
+  assert(fx_a.active_mode == BadLuck.Mode.STRIKE)
+  f_a._process(0.30)
+  assert(fx_a.stage != null)
+  f_b.bad_luck_strike(false, true)
+  assert(fx_b.active_mode == BadLuck.Mode.STRIKE)
+  f_b._process(0.05)
+  assert(fx_b.stage != null)
+  var shards_a: Array = fx_a.stage.find_children("*", "MeshInstance3D", true, false)
+  var shards_b: Array = fx_b.stage.find_children("*", "MeshInstance3D", true, false)
+  assert(shards_a.size() == 1 and shards_b.size() == 1)
+  assert(shards_a[0].mesh == shards_b[0].mesh and shards_a[0].mesh == fx_a.glass_mesh)
+
+  # Returning to hand resets active mode and releases/disables the lazy 3D stage.
+  f_a.bad_luck_returned()
+  f_b.bad_luck_returned()
+  assert(fx_a.active_mode == BadLuck.Mode.IDLE and fx_b.active_mode == BadLuck.Mode.IDLE)
+  assert(fx_a.stage == null or fx_a.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+  assert(fx_b.stage == null or fx_b.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+
+  # Hand exhaust hands off falling shards onto the QuickVfx host so they outlive the card.
+  var vfx := Control.new()
+  cards[0].get_node("%CardVfxContainer").add_child(vfx)
+  f_a.exhaust_from_hand(vfx, cards[0], false)
+  assert(fx_a.active_mode == BadLuck.Mode.EXHAUST)
+  f_a._process(0.25)
+  vfx.reparent(preview, false)
+  assert(vfx.get_child_count() > 0 and vfx.get_child(0).released)
+  f_a.detach()
+  f_a.queue_free()
+  cards[0].queue_free()
+  await process_frame
+  assert(vfx.get_child_count() > 0 and is_instance_valid(vfx.get_child(0)))
+  vfx.queue_free()
+
+  # Detach restores every hidden vanilla card node to its recorded visibility.
+  f_b.detach()
+  for path in vanilla_paths:
+    assert(cards[1].get_node(path).visible == originals[1][path])
+  f_b.queue_free()
+  cards[1].queue_free()
+  await process_frame
 
 func check_debris(p: DebrisPreview) -> void:
   var fx := p.frame
