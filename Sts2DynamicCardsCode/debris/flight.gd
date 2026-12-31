@@ -10,6 +10,11 @@ var fire: ColorRect
 var hero: MeshInstance2D
 var field: MeshInstance2D
 var sparks: MultiMeshInstance2D
+var _sheet_mat: ShaderMaterial
+var _fire_mat: ShaderMaterial
+var _hero_mat: ShaderMaterial
+var _field_mat: ShaderMaterial
+var _sparks_mat: ShaderMaterial
 var heading := Vector2.UP
 var origin := Vector2.ZERO
 var start := Vector2.ZERO
@@ -65,31 +70,36 @@ func setup(fx, texture: Texture2D, dimensions: Vector2) -> void:
     fire.position = Vector2(-440,-420)
     fire.size = Vector2(860,1040)
     fire.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    fire.material = ShaderMaterial.new()
-    fire.material.shader = Exhaust
-    fire.material.set_shader_parameter("heading",heading)
-    fire.material.set_shader_parameter("load_jet",1.)
+    _fire_mat = ShaderMaterial.new()
+    _fire_mat.shader = Exhaust
+    _fire_mat.set_shader_parameter("heading",heading)
+    _fire_mat.set_shader_parameter("load_jet",1.)
+    fire.material = _fire_mat
     add_child(fire)
     sheet = Sprite2D.new()
     sheet.texture = texture
     sheet.scale = dimensions/texture.get_size()
-    sheet.material = ShaderMaterial.new()
-    sheet.material.shader = Ablation
-    sheet.material.set_shader_parameter("heading",heading)
-    sheet.material.set_shader_parameter("dimensions",dimensions)
-    sheet.material.set_shader_parameter("load_jet",1.)
+    _sheet_mat = ShaderMaterial.new()
+    _sheet_mat.shader = Ablation
+    _sheet_mat.set_shader_parameter("heading",heading)
+    _sheet_mat.set_shader_parameter("dimensions",dimensions)
+    _sheet_mat.set_shader_parameter("load_jet",1.)
+    sheet.material = _sheet_mat
     add_child(sheet)
   if fx.show_frame:
     field = _copy(fx.edge)
-    field.material.set_shader_parameter("heading",heading)
+    _field_mat = field.material
+    _field_mat.set_shader_parameter("heading",heading)
   if fx.show_art:
     hero = _copy(fx.art)
-    hero.material.set_shader_parameter("heading",heading)
-    hero.material.set_shader_parameter("heat",1.36)
+    _hero_mat = hero.material
+    _hero_mat.set_shader_parameter("heading",heading)
+    _hero_mat.set_shader_parameter("heat",1.36)
   sparks = MultiMeshInstance2D.new()
   sparks.multimesh = fx.sparks.multimesh
-  sparks.material = fx.sparks.material.duplicate()
-  sparks.material.set_shader_parameter("heading",heading)
+  _sparks_mat = fx.sparks.material.duplicate()
+  _sparks_mat.set_shader_parameter("heading",heading)
+  sparks.material = _sparks_mat
   add_child(sparks)
   fx.depart()
   advance(0.)
@@ -103,24 +113,28 @@ func advance(delta: float) -> void:
   elapsed += delta
   var t := elapsed
   if sheet:
-    var core := origin.lerp(Vector2(-8.,21.),smoothstep(.0,.42,t))
-    core += heading*(8.*t+734.*pow(maxf(0.,t-.293),2.))
     sheet.visible = t<.64
-    sheet.material.set_shader_parameter("age",t)
+    if sheet.visible:
+      _sheet_mat.set_shader_parameter("age",t)
     fire.visible = t<.98
-    fire.material.set_shader_parameter("age",t)
-    fire.material.set_shader_parameter("clock",phase+t)
-    fire.material.set_shader_parameter("screw",core)
+    if fire.visible:
+      var core := origin.lerp(Vector2(-8.,21.),smoothstep(.0,.42,t))
+      core += heading*(8.*t+734.*pow(maxf(0.,t-.293),2.))
+      _fire_mat.set_shader_parameter("age",t)
+      _fire_mat.set_shader_parameter("clock",phase+t)
+      _fire_mat.set_shader_parameter("screw",core)
     position = start+heading*scale*(34.*smoothstep(.0,.48,t)+38.*t)
   if hero:
     hero.visible = t<.91
-    hero.material.set_shader_parameter("flight",t)
-    hero.material.set_shader_parameter("phase",phase+t)
+    if hero.visible:
+      _hero_mat.set_shader_parameter("flight",t)
+      _hero_mat.set_shader_parameter("phase",phase+t)
   if field:
     field.visible = t<.73
-    field.material.set_shader_parameter("flight",t)
-  sparks.material.set_shader_parameter("flight",t)
-  sparks.material.set_shader_parameter("phase",phase+t)
+    if field.visible:
+      _field_mat.set_shader_parameter("flight",t)
+  _sparks_mat.set_shader_parameter("flight",t)
+  _sparks_mat.set_shader_parameter("phase",phase+t)
 
 func cancel() -> void:
   if is_instance_valid(_native):

@@ -12,7 +12,16 @@ const PATH := [
   Vector3(158,-117,0),Vector3(201,-25,71),Vector3(149,119,157),
   Vector3(-12,192,196),Vector3(-142,155,89),Vector3(-203,65,-13),
   Vector3(-169,-91,-97),Vector3(-46,-238,-122),Vector3(73,-237,-68)]
+const PATH_LOOP := [
+  Vector3(73,-237,-68),
+  Vector3(158,-117,0),Vector3(201,-25,71),Vector3(149,119,157),
+  Vector3(-12,192,196),Vector3(-142,155,89),Vector3(-203,65,-13),
+  Vector3(-169,-91,-97),Vector3(-46,-238,-122),Vector3(73,-237,-68),
+  Vector3(158,-117,0),Vector3(201,-25,71)]
 const CONTACTS := [Vector2(148,-117),Vector2(-147,147),Vector2(98,200)]
+const OUTWARDS := [Vector2(.93,-.35), Vector2(-1.,.14), Vector2(.11,1.)]
+const FLAKE_SHIFTS := [-.166,.052,.142,-.206,-.064,.074,.031,-.083]
+const FLAKE_PHASES := [0.,.484,.27]
 const HITS := [0.,.23333,.48333]
 const TAILS := [0,2,5,7]
 const LENGTH := 20
@@ -21,6 +30,27 @@ const PERIOD := 4.2
 
 static var formation: ArrayMesh
 static var impact: ArrayMesh
+static var orbit_rate := PackedFloat64Array()
+static var orbit_offset := PackedFloat64Array()
+static var orbit_scale := PackedFloat64Array()
+
+static func ensure_orbit_tables() -> void:
+  if not orbit_rate.is_empty():
+    return
+  orbit_rate.resize(PIECES)
+  orbit_offset.resize(PIECES)
+  orbit_scale.resize(PIECES)
+  for i in BODIES.size():
+    var body: Vector4 = BODIES[i]
+    orbit_rate[i] = 1.
+    orbit_offset[i] = -body.x
+    orbit_scale[i] = 1. + body.z * .005
+  for j in PIECES - BODIES.size():
+    var idx := BODIES.size() + j
+    var source := 0 if j < 4 else (1 if j < 6 else 2)
+    orbit_rate[idx] = 1. + .017 * sin(j * 3.45)
+    orbit_offset[idx] = FLAKE_PHASES[source] - .08 * source + FLAKE_SHIFTS[j]
+    orbit_scale[idx] = 1. + (10. * sin(1.41 * j) + 4.) * .005
 var points := PackedVector2Array()
 var coords := PackedVector2Array()
 var normals := PackedColorArray()
@@ -64,9 +94,9 @@ static func _configure_spin(material: ShaderMaterial, salt: int) -> void:
   material.set_shader_parameter("spin_phases",phases)
 
 static func path(t: float, spread: float) -> Vector3:
-  var u := fposmod(t+.017*sin(t*TAU-.39)+.00647,1.)*PATH.size()
-  var n := floori(u)
-  var p: Vector3 = PATH[n].cubic_interpolate(PATH[(n+1)%9],PATH[posmod(n-1,9)],PATH[(n+2)%9],u-n)
+  var u := fposmod(t+.017*sin(t*TAU-.39)+.00647,1.)*9.
+  var n := mini(floori(u),8)
+  var p: Vector3 = PATH_LOOP[n+1].cubic_interpolate(PATH_LOOP[n+2],PATH_LOOP[n],PATH_LOOP[n+3],u-n)
   return p*(1.+spread*.005)
 
 static func position(index: int, age: float, time: float, variant: float) -> Vector3:
@@ -76,8 +106,8 @@ static func position(index: int, age: float, time: float, variant: float) -> Vec
     var source := 0 if j<4 else (1 if j<6 else 2)
     var site: Vector2 = CONTACTS[source]
     var elapsed: float = maxf(0.,age-HITS[source])
-    var shift: float = [-.166,.052,.142,-.206,-.064,.074,.031,-.083][j]
-    var phase: float = [0.,.484,.27][source]
+    var shift: float = FLAKE_SHIFTS[j]
+    var phase: float = FLAKE_PHASES[source]
     var along := phase+time*(1.+.017*sin(j*3.45))-.08*source+shift*smoothstep(.0,1.4,elapsed)
     var p := path(along,10.*sin(1.41*j)+4.)
     if elapsed > .98:
@@ -103,7 +133,7 @@ static func position(index: int, age: float, time: float, variant: float) -> Vec
     var elapsed: float = age-HITS[source]
     if elapsed < .45:
       var site: Vector2 = CONTACTS[source]
-      var outward: Vector2 = [Vector2(.93,-.35), Vector2(-1.,.14), Vector2(.11,1.)][source]
+      var outward: Vector2 = OUTWARDS[source]
       var contact := site+outward*body.y*.58
       var pos := Vector3(contact.x,contact.y,37.)
       if elapsed < 0.:

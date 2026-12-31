@@ -36,6 +36,25 @@ var burn: Flight
 var pointer := Vector2.ZERO
 var pickup := Vector2.ZERO
 var in_hand := false
+var _sky_mat: ShaderMaterial
+var _art_mat: ShaderMaterial
+var _edge_mat: ShaderMaterial
+var _hardware_mat: ShaderMaterial
+var _steam_mat: ShaderMaterial
+var _damage_mat: ShaderMaterial
+var _glow_mat: ShaderMaterial
+var _flash_mat: ShaderMaterial
+var _sparks_mat: ShaderMaterial
+var _has_xform := false
+var _last_xform := Transform2D.IDENTITY
+var _last_inv := Transform2D.IDENTITY
+var _last_lift := -1.
+var _last_flare := -1.
+var _last_drift := Vector2(INF, INF)
+var _last_sway := INF
+var _last_playing := -1
+var _last_wind := Vector2(INF, INF)
+var _last_pressure := -1.
 
 func _surface(shader: Shader, size: Vector2) -> ColorRect:
   var panel := ColorRect.new()
@@ -64,6 +83,8 @@ func bind(card: Control, artwork := true, frame := true) -> void:
       paint = load("res://images/packed/card_portraits/status/debris.png")
     sky = _paint(canvas,Wreckage.backdrop(),Space)
     art = _paint(canvas,Wreckage.mesh(),Reentry)
+    _sky_mat = sky.material
+    _art_mat = art.material
   if frame:
     steam = _surface(Steam,Vector2(536,620))
     damage = _surface(Scar,Vector2(336,458))
@@ -74,6 +95,12 @@ func bind(card: Control, artwork := true, frame := true) -> void:
     add_child(edge)
     flash = _surface(Ignition,Vector2(430,522))
     flash.hide()
+    _steam_mat = steam.material
+    _damage_mat = damage.material
+    _glow_mat = glow.material
+    _hardware_mat = hardware.material
+    _edge_mat = edge.material
+    _flash_mat = flash.material
   if not spray:
     spray = MultiMesh.new()
     spray.transform_format = MultiMesh.TRANSFORM_2D
@@ -88,12 +115,28 @@ func bind(card: Control, artwork := true, frame := true) -> void:
   sparks.multimesh = spray
   sparks.material = ShaderMaterial.new()
   sparks.material.shader = Sparks
+  _sparks_mat = sparks.material
   add_child(sparks)
 
   motion.enter(0)
   motion.settle((hash(get_instance_id())&1023)*.00613)
   layers(artwork,frame)
   _present()
+
+func _invalidate_uniforms() -> void:
+  _last_lift = -1.
+  _last_flare = -1.
+  _last_drift = Vector2(INF, INF)
+  _last_sway = INF
+  _last_playing = -1
+  _last_wind = Vector2(INF, INF)
+  _last_pressure = -1.
+  motion.traces_dirty = true
+  motion.hits_dirty = true
+  if _art_mat:
+    _art_mat.set_shader_parameter("tint",sin(motion.variant))
+  if _sparks_mat:
+    _sparks_mat.set_shader_parameter("variant",motion.variant)
 
 func layers(artwork: bool, frame: bool) -> void:
   show_art = artwork and art != null
@@ -109,9 +152,12 @@ func layers(artwork: bool, frame: bool) -> void:
     damage.visible = show_frame
     flash.visible = false
   sparks.visible = show_art or show_frame
-  sparks.material.set_shader_parameter("frame",show_frame)
-  sparks.material.set_shader_parameter("art",show_art)
+  _sparks_mat.set_shader_parameter("frame",show_frame)
+  _sparks_mat.set_shader_parameter("art",show_art)
   motion.tracking = false
+  motion._sleeping = false
+  _has_xform = false
+  _invalidate_uniforms()
 
 func enter(index: int, from_pile: bool, wait := 0.) -> void:
   in_hand = true
@@ -119,8 +165,10 @@ func enter(index: int, from_pile: bool, wait := 0.) -> void:
   departed = false
   delayed = maxf(0.,wait)
   motion.enter(index,from_pile)
+  _has_xform = false
+  _invalidate_uniforms()
   if show_art:
-    art.material.set_shader_parameter("incoming",-motion.entry_from.normalized())
+    _art_mat.set_shader_parameter("incoming",-motion.entry_from.normalized())
   if delayed<=0.:
     _reveal()
   else:
@@ -204,58 +252,98 @@ func advance(dt: float, at: Vector2, previous: Vector2) -> void:
     dt = -delayed
     _reveal()
   var xform := view.get_global_transform_with_canvas()
-  if not sparks.visible or absf(xform.determinant())<.0001:
+  if not sparks.visible:
     motion.tracking = false
+    _has_xform = false
     return
-  var inv := xform.affine_inverse()
+  var inv: Transform2D
+  if _has_xform and xform == _last_xform:
+    inv = _last_inv
+  else:
+    if absf(xform.determinant())<.0001:
+      motion.tracking = false
+      _has_xform = false
+      return
+    inv = xform.affine_inverse()
+    _last_xform = xform
+    _last_inv = inv
+    _has_xform = true
   var local := inv*at
-  if dt>0. and motion.tracking and Rect2(-240,-275,480,550).has_point(local):
+  if dt>0. and at != previous and motion.tracking and Rect2(-240,-275,480,550).has_point(local):
     motion.brush(inv*previous,local,dt,show_art,show_frame)
-  motion.step(dt,xform,show_art,show_frame,local)
+  motion.step(dt,xform,show_art,show_frame,local,true,inv)
   _present()
 
 func _present() -> void:
   var time := motion.clock
   var heat := motion.heat
+  var lift := motion.lift
+  var lift_changed := lift != _last_lift
   if show_art:
-    sky.material.set_shader_parameter("phase",time)
-    sky.material.set_shader_parameter("drift",motion.drift)
-    sky.material.set_shader_parameter("heat",heat)
-    sky.material.set_shader_parameter("speed",motion.lift)
-    art.material.set_shader_parameter("pose",motion.bodies)
-    art.material.set_shader_parameter("phase",time)
-    art.material.set_shader_parameter("heat",heat)
-    art.material.set_shader_parameter("entry",motion.flare)
-    art.material.set_shader_parameter("tint",sin(motion.variant))
+    _sky_mat.set_shader_parameter("phase",time)
+    if motion.drift != _last_drift:
+      _sky_mat.set_shader_parameter("drift",motion.drift)
+      _last_drift = motion.drift
+    _sky_mat.set_shader_parameter("heat",heat)
+    if lift_changed:
+      _sky_mat.set_shader_parameter("speed",lift)
+    _art_mat.set_shader_parameter("pose",motion.bodies)
+    _art_mat.set_shader_parameter("phase",time)
+    _art_mat.set_shader_parameter("heat",heat)
+    if motion.flare != _last_flare:
+      _art_mat.set_shader_parameter("entry",motion.flare)
+      _last_flare = motion.flare
   if show_frame:
-    var velocity := Vector2(motion.velocity.x,motion.velocity.y)
-    var wind := Vector2(.3,-1.)+(velocity/1000.).limit_length(1.)
-    var pressure := maxf(motion.shock,absf(velocity.x)*motion.lift/1950.)
+    var vx := motion.velocity.x
+    var vy := motion.velocity.y
+    var pressure := maxf(motion.shock,absf(vx)*lift/1950.)
     var meteor := Vector2(motion.rim[0].x,motion.rim[0].y)
-    var sway := clampf(-velocity.x*.0016,-2.,2.)
-    edge.material.set_shader_parameter("bodies",motion.rim)
-    edge.material.set_shader_parameter("axes",motion.axes)
-    edge.material.set_shader_parameter("traces",motion.traces)
-    edge.material.set_shader_parameter("newest",motion.newest)
-    damage.material.set_shader_parameter("meteor",meteor)
-    damage.material.set_shader_parameter("clock",time)
-    damage.material.set_shader_parameter("lifting",motion.lift)
-    steam.material.set_shader_parameter("stone",meteor)
-    for node in [steam,hardware]:
-      node.material.set_shader_parameter("clock",time)
-      node.material.set_shader_parameter("sway",sway)
-      node.material.set_shader_parameter("jolt",motion.lift)
-      node.material.set_shader_parameter("release",-.085 if playing else -1.)
-    glow.material.set_shader_parameter("heat",heat)
-    glow.material.set_shader_parameter("phase",time+motion.variant)
-    glow.material.set_shader_parameter("flow",wind.normalized())
-    glow.material.set_shader_parameter("gust",pressure)
-    sparks.material.set_shader_parameter("fragments",motion.rim)
-    sparks.material.set_shader_parameter("heat",heat)
-    flash.visible = in_hand and time<.42
-    if flash.visible:
-      flash.material.set_shader_parameter("age",time)
-      flash.material.set_shader_parameter("variant",motion.variant)
-  sparks.material.set_shader_parameter("phase",time)
-  sparks.material.set_shader_parameter("variant",motion.variant)
-  sparks.material.set_shader_parameter("hits",motion.hits)
+    var sway := clampf(-vx*.0016,-2.,2.)
+    _edge_mat.set_shader_parameter("bodies",motion.rim)
+    _edge_mat.set_shader_parameter("axes",motion.axes)
+    if motion.traces_dirty:
+      _edge_mat.set_shader_parameter("traces",motion.traces)
+      _edge_mat.set_shader_parameter("newest",motion.newest)
+      motion.traces_dirty = false
+    _damage_mat.set_shader_parameter("meteor",meteor)
+    _damage_mat.set_shader_parameter("clock",time)
+    if lift_changed:
+      _damage_mat.set_shader_parameter("lifting",lift)
+      _steam_mat.set_shader_parameter("jolt",lift)
+      _hardware_mat.set_shader_parameter("jolt",lift)
+    _steam_mat.set_shader_parameter("stone",meteor)
+    _steam_mat.set_shader_parameter("clock",time)
+    _hardware_mat.set_shader_parameter("clock",time)
+    if sway != _last_sway:
+      _steam_mat.set_shader_parameter("sway",sway)
+      _hardware_mat.set_shader_parameter("sway",sway)
+      _last_sway = sway
+    var play_state := 1 if playing else 0
+    if play_state != _last_playing:
+      var rel := -.085 if playing else -1.
+      _steam_mat.set_shader_parameter("release",rel)
+      _hardware_mat.set_shader_parameter("release",rel)
+      _last_playing = play_state
+    _glow_mat.set_shader_parameter("heat",heat)
+    _glow_mat.set_shader_parameter("phase",time+motion.variant)
+    var vel := Vector2(vx,vy)
+    if vel != _last_wind:
+      var wind := Vector2(.3,-1.)+(vel/1000.).limit_length(1.)
+      _glow_mat.set_shader_parameter("flow",wind.normalized())
+      _last_wind = vel
+    if pressure != _last_pressure:
+      _glow_mat.set_shader_parameter("gust",pressure)
+      _last_pressure = pressure
+    _sparks_mat.set_shader_parameter("fragments",motion.rim)
+    _sparks_mat.set_shader_parameter("heat",heat)
+    var show_flash := in_hand and time<.42
+    flash.visible = show_flash
+    if show_flash:
+      _flash_mat.set_shader_parameter("age",time)
+      _flash_mat.set_shader_parameter("variant",motion.variant)
+  if lift_changed:
+    _last_lift = lift
+  _sparks_mat.set_shader_parameter("phase",time)
+  if motion.hits_dirty:
+    _sparks_mat.set_shader_parameter("hits",motion.hits)
+    motion.hits_dirty = false
