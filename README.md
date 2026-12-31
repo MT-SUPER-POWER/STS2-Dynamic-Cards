@@ -104,6 +104,16 @@
 
 **碎屑 · 局内测试版**　打出迫降，远处的亮点迅速放大成陨石，砸向抽牌堆，火光依次点亮新生成的碎屑。岩块与金属片沿卡框前后环绕，各自按不同的节奏翻滚。提牌时压力表转红，花 1 点能量主动打出后，卡框和碎岩先烧尽，大螺丝最后解体。运行 `pnpm preview debris --hand` 可模拟十张入手。[操作说明](CONTRIBUTING.md#碎屑独立预览)
 
+<p align="center">
+  <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="640" alt="碎屑迫降十张手牌演示，陨石从远处加速砸向抽牌堆并依次点亮十张碎屑，悬停抬牌后打出一张高速烧蚀" /></a><br />
+  碎屑（局内测试版）· 迫降陨石、十张入手与打出烧蚀　<a href="workshop/asset/Debris.gif">单卡特写动图</a>
+</p>
+
+<p align="center">
+  <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="640" alt="碎屑单卡特写，碎岩与金属片独立翻滚环绕，提牌晃动时压力表转红，上拖打出后大螺丝最后烧红解体" /></a><br />
+  碎屑（局内测试版）· 失重拨动、提牌晃动与大螺丝最后解体
+</p>
+
 **霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。
 
 <p align="center">

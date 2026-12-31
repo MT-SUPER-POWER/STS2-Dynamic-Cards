@@ -104,6 +104,16 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 
 **Debris · in-game test build**　Crash Landing starts with a distant spark. It grows into a meteor as it rushes toward the draw pile icon. Each new Debris lights up in turn. Rocks and metal shards tumble at different speeds as they pass in front of and behind the frame. Lifting one pushes the pressure gauge into the red. When you spend 1 Energy to play it, the frame and rocks burn away first and the screw goes last. Run `pnpm preview debris --hand` to simulate a full hand. [Controls](CONTRIBUTING.md#碎屑独立预览)
 
+<p align="center">
+  <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="640" alt="Debris Crash Landing ten-card hand preview showing a distant meteor hitting the draw pile, lighting up ten Debris cards in sequence, hovering, and playing one to burn away" /></a><br />
+  Debris (in-game test build) · Crash Landing meteor, ten-card hand &amp; play ablation · <a href="workshop/asset/Debris.gif">Close-up GIF</a>
+</p>
+
+<p align="center">
+  <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="640" alt="Debris close-up showing independently tumbling rocks and metal shards, red pressure gauge while shaking, and the giant screw burning away last when played" /></a><br />
+  Debris (in-game test build) · Floating debris, shake &amp; screw-last ablation
+</p>
+
 **Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn).
 
 <p align="center">
