@@ -3,6 +3,7 @@ render_mode unshaded;
 
 uniform sampler2D painting : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 pose[18]; // center in card units, angle, radius
+uniform vec4 rim_pose[8];
 uniform bool frame;
 uniform float phase;
 uniform float heat;
@@ -39,7 +40,7 @@ float noise(vec2 p) {
 void vertex() {
   int idx = int(floor(UV.x * .5));
   float id = float(idx);
-  vec4 body = pose[idx];
+  vec4 body = frame ? rim_pose[min(idx,7)] : pose[idx];
   float seed = fract(id*.61803+.26);
   coord = UV - vec2(2.*id,0.);
   kind = coord.y < 1.5 ? 0. : (coord.y < 3.5 ? 1. : 2.);
@@ -69,7 +70,7 @@ void vertex() {
   // Slightly stagger the pitch of the different faces under the top light.
   float pitch = sin(id*3.3+phase*.91+body.z*.84);
   vec2 lean = vec2(1.,1.-(.027+.05*metal+.16*ignite)*pitch*pitch);
-  local = spin * (VERTEX*lean);
+  local = spin * (frame ? VERTEX : VERTEX*lean);
   // Keep the erosion mask on the rotating surface. A hole cannot grow
   // closed just because the face turns away from the leading edge.
   float at_ignition = initial_angle;
@@ -87,25 +88,20 @@ void vertex() {
     float width = body.w*1.73;
     point = body.xy+side*coord.x*width+dir*coord.y*width;
     if (light < .001) point = body.xy;
-  } else if (kind == 1. && frame && flight<.0) {
-    // Warm reflection on the rim nearest the passing screw or rock.
-    kind = 3.;
-    coord = 2.*VERTEX-1.;
-    point = body.xy + coord*(body.w*2.+13.);
-    light = clamp(body.w*.07,.0,1.);
   } else if (kind > 1.5) {
     float edge = step(6.,coord.y);
     vec2 normal = spin*normalize(coord-vec2(.5,4.5+edge*2.));
     light = max(.0,dot(normal,mix(vec2(.37,-.93),dir,ignite)));
     // A fine hot lip on the leading edge, never a uniform outline.
-    point += normal*(edge-.66)*clamp(.074*body.w,.58,2.35)*(1.+heat*.6);
+    float width = frame ? 1.14+.43*heat : clamp(.074*body.w,.58,2.35)*(1.+heat*.6);
+    point += normal*(edge-.66)*width;
     coord = vec2(edge,0.);
   } else if (kind > .5) {
     coord = VERTEX;
     float width = body.w*(metal>.5 ? .66 : .72);
     float len = (1.8+seed*1.6+1.7*ignite)*min(56.,body.w);
     point = body.xy + side*(coord.x-.5)*2.45*width + dir*(.35*width-coord.y*len);
-    if (plume < .001) point = body.xy;
+    if (plume < .001 || (frame && flight<.0)) point = body.xy;
   }
   if (wear >= 1. || body.w < .001) point = vec2(0.);
   VERTEX = point;
@@ -126,11 +122,6 @@ void fragment() {
     float fade = 1.-smoothstep(.29,1.,length(coord));
     vec3 plasma = mix(vec3(1.,.158,.01),vec3(1.,.96,.45),gleam);
     ink = vec4(plasma,power*fade*light*.91);
-  } else if (kind > 2.5) {
-    vec2 edge = abs(point)-vec2(140.,201.);
-    float d = max(edge.x,edge.y);
-    float bounce = (1.-smoothstep(.0,9.,abs(d)))*.65+exp(-.12*abs(d))*.33;
-    ink = vec4(fire,light*bounce*exp(-3.5*dot(coord,coord))*(.36+.56*heat));
   } else if (kind < .5) {
     vec3 base = texture(painting,coord).rgb;
     // Pick up the painted orange ledges without tinting the dark facets.
@@ -139,11 +130,17 @@ void fragment() {
     float spec = 1.-smoothstep(.015,.15,abs(local.x+.35*local.y-.95*sin(phase*1.6)));
     base += vec3(.36,.30,.16)*metal*spec*smoothstep(.28,.84,base.g);
     base += vec3(.13,.032,.002)*hot*max(.0,.5-local.y);
-    if (frame) base = mix(base,vec3(.19,.102,.103),.43);
+    if (frame) base = clamp((base-.23)*1.21+.23,.0,1.);
     ink = vec4(base,1.);
   } else if (kind > 1.5) {
     float bright = light * (1.-.58*coord.x);
-    ink = vec4(mix(vec3(.95,.175,.02),vec3(1.,.93,.57),bright*hot),bright*(.46+.72*heat));
+    if (frame) {
+      // A single sharp sunward edge, with the printed facets left flat.
+      vec3 rim = mix(vec3(1.,.19,.016),vec3(1.,.61,.073),min(1.,bright*heat));
+      ink = vec4(rim,smoothstep(.22,.91,light)*(.78+.22*heat));
+    } else {
+      ink = vec4(mix(vec3(.95,.175,.02),vec3(1.,.93,.57),bright*hot),bright*(.46+.72*heat));
+    }
   } else {
     // Flame tongues are convected down the wake, away from the hot face.
     float t = coord.y;

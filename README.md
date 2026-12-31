@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/banner.png" width="100%" alt="黏液、凋萎、晕眩、呼唤、灼伤、凡庸和虚空的卡图与卡框" />
   <h2>动态卡牌 · STS2 Dynamic Cards</h2>
-  <p>让《杀戮尖塔 2》的 12 张原版卡牌随战斗变化。仅改变外观。</p>
+  <p>让《杀戮尖塔 2》的原版卡牌随战斗变化。仅改变外观。</p>
   <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
@@ -102,9 +102,9 @@
 
 [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
-**[碎屑独立预览](preview/debris.tscn)**　运行 `pnpm preview debris`。岩尘沿卡边飘动。用鼠标拨动残骸，轻拉松手看回弹，上拖打出看大螺丝最后烧红解体。按 **V** 对照原版，**H** 查看十张手牌模拟。[操作说明](CONTRIBUTING.md#碎屑独立预览)
+**碎屑 · 局内测试版**　打出迫降，远处的亮点迅速放大成陨石，砸向抽牌堆，火光依次点亮新生成的碎屑。岩块与金属片沿卡框前后环绕，各自按不同的节奏翻滚。提牌时压力表转红，花 1 点能量主动打出后，卡框和碎岩先烧尽，大螺丝最后解体。运行 `pnpm preview debris --hand` 可模拟十张入手。[操作说明](CONTRIBUTING.md#碎屑独立预览)
 
-**霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。游戏内仍支持 12 张牌。
+**霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。
 
 <p align="center">
   <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="640" alt="霉运五张手牌回合末模拟，依次演示普通弃牌、快速弃牌时整面碎镜飞向弃牌堆，以及手牌消耗时镜片翻转坠落" /></a><br />
