@@ -46,11 +46,16 @@ func make_card(parent: Control, id: String) -> Control:
   var pool := "curse" if is_curse else "status"
   var frame_color := "curse" if is_curse else "colorless"
   var starter := id in ["strike_ironclad", "defend_ironclad"]
-  var shape := "attack" if id == "strike_ironclad" else "skill"
+  var landing := id == "crash_landing"
+  var shape := "attack" if id in ["strike_ironclad","crash_landing"] else "skill"
   if starter:
     pool = "ironclad"
     frame_color = "red"
-  var banner := load("res://materials/cards/banners/card_banner_%s_mat.tres" % ("common" if starter else pool))
+  elif landing:
+    pool = "regent"
+    frame_color = "orange"
+  var rarity := "rare" if landing else ("common" if starter else pool)
+  var banner := load("res://materials/cards/banners/card_banner_%s_mat.tres" % rarity)
   for part in ["AncientBanner", "AncientPortrait", "AncientBorder", "AncientTextBg", "Enchantment", "StarIcon", "Highlight", "Lock"]:
     card.get_node("%" + part).hide()
   for part in ["TypePlaque", "TitleBanner", "PortraitBorder"]:
@@ -71,8 +76,8 @@ func make_card(parent: Control, id: String) -> Control:
   type.add_theme_font_override("font", assets.regular)
   type.text = "诅咒" if is_curse else "状态"
   var cost: TextureRect = card.get_node("%EnergyIcon")
-  cost.visible = starter or id in ["slimed", "beckon", "toxic", "frantic_escape", "debris"]
-  cost.texture = load("res://images/atlases/ui_atlas.sprites/card/energy_%s.tres" % ("ironclad" if starter else "colorless"))
+  cost.visible = starter or landing or id in ["slimed", "beckon", "toxic", "frantic_escape", "debris"]
+  cost.texture = load("res://images/atlases/ui_atlas.sprites/card/energy_%s.tres" % (pool if starter or landing else "colorless"))
   card.get_node("%EnergyLabel").add_theme_color_override("font_color", Color("fff6e2"))
   card.get_node("%EnergyLabel").add_theme_color_override("font_outline_color", Color("5c5440"))
   card.get_node("%EnergyLabel").text = "1"
@@ -81,7 +86,12 @@ func make_card(parent: Control, id: String) -> Control:
   description.add_theme_font_override("bold_font", assets.bold)
   if not is_wither:
     card.get_node("%Portrait").texture = load("res://images/atlases/card_atlas.sprites/%s/%s.tres" % [pool, id])
-  if starter:
+  if landing:
+    type.text = "攻击"
+    card.get_node("%EnergyLabel").add_theme_color_override("font_outline_color", Color("784000"))
+    description.add_theme_font_size_override("normal_font_size",18)
+    set_text(card,strings["CRASH_LANDING.description"].replace("{Damage:diff()}","21"))
+  elif starter:
     type.text = "攻击" if shape == "attack" else "技能"
     var rules: String = strings[id.to_upper()+".description"]
     set_text(card, rules.replace("{Damage:diff()}", "6").replace("{Block:diff()}", "5"))

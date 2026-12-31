@@ -100,10 +100,12 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 `pnpm preview debris` 和 Godot F6 运行同一个[单卡场景](preview/debris.tscn)。默认手动操作。鼠标划过卡图，观察螺丝和碎岩的回转。按住左键左右晃动，轻拉松手或按右键、Esc 放回。向上拖到提示「松开打出」时松手，模拟花 1 点能量打出。小碎片先烧尽，岩块与管件跟着解体，最后大螺丝烧红消散。
 
 - **回车** 演示一次提牌和打出，**空格** 循环演示晃动、撤回和打出，**S** 切换慢放。
-- **H** 切换十张手牌。也可用 `pnpm preview debris --hand` 或勾选根节点的 Hand。十张碎屑依次入手。移动鼠标看邻牌避让，打出一张看剩余手牌收拢。**D** 重新发牌。
+- **H** 切换十张手牌。也可用 `pnpm preview debris --hand` 或勾选根节点的 Hand。预览会演示迫降陨石撞击抽牌堆、火光依次扫过十张碎屑。移动鼠标看邻牌避让，打出一张看剩余手牌收拢。**D** 重播。
 - **A / F** 分别切换卡图和卡框，**V** 对照原版，**R** 恢复当前模式的默认动效。加 `--clean` 隐藏提示。
 
-预览只读取本机卡图和界面素材。入手、出牌和费用均为模拟。碎屑未接入游戏，也不随 Mod 导出。
+预览用本机素材模拟入手、出牌和费用。局内和预览共用岩体网格、撞击和烧蚀着色器。四种岩体通过 Blender 切面制作，源几何在 `Sts2DynamicCardsCode/debris/rock_shapes.gd`。如需重做几何，可运行 `blender --background --factory-startup --python scripts/debris-rocks.py`。普通构建无需 Blender。
+
+在 `pnpm play` 的离线单人战斗中，手牌有空位时用控制台 `card CRASH_LANDING` 加入迫降。确认它只把碎屑补进空位，抽牌堆图标只作为落点。也可用 `card COLLISION_COURSE` 检查单张入手。轻拉松手应回弹，主动花 1 点能量打出后应只消耗选中的那一张。分别检查卡框、卡图开关，自动打出、其他来源消耗和回合末弃牌仍沿用原版演出。
 
 ### 霉运回合末模拟
 

@@ -1,0 +1,59 @@
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform float time;
+
+float hash(vec2 p) {
+  vec3 h = fract(p.xyx * vec3(.109, .1031, .0973));
+  h += dot(h, h.yzx + 33.33);
+  return fract((h.x + h.y) * h.z);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
+
+// The nose is a separate rotating mesh shared with the orbiters.
+void fragment() {
+  // +Y points at the draw pile. Behind the nose the wake splits into
+  // tongues at different speeds, with streaks of escaping molten grit.
+  vec2 p = UV*vec2(6.,15.)-vec2(3.,12.);
+  float back = max(.0,-p.y);
+  vec2 n = vec2(p.x*4.,p.y*.77+time*19.);
+  float f = .58*noise(n)+.31*noise(n*2.6)+.11*noise(n*6.7);
+  float flick = abs(p.x+.12*sin(p.y*1.8+time*12.)+.36*(f-.5));
+  float core = length(vec2(p.x,p.y*.64));
+  float taper = .92+.43*f-back*.113;
+  float flame = taper-flick + (f-.45)*1.65;
+  float side = max(.0,1.-smoothstep(1.,2.8,abs(p.x)));
+  float glow = side*exp(-.97*core);
+  vec3 c = vec3(1.,.138,.014);
+  float a = glow*.92;
+  if (p.y<.21) {
+    float smoke = (1.-smoothstep(.13,1.25,flick-taper))*side*(1.-smoothstep(-.48,.21,p.y));
+    c = mix(c,vec3(.36,.079,.067),.6*back/10.);
+    a += smoke*.44;
+    float tail = smoothstep(-.28,.0,flame)*(1.-smoothstep(-.34,.21,p.y));
+    vec3 fire = mix(vec3(.90,.052,.006),vec3(1.,.51,.012),smoothstep(.01,.56,flame));
+    fire = mix(fire,vec3(1.,.99,.74),smoothstep(.6,.89,flame));
+    c = mix(c,fire,tail);
+    a = max(a,tail);
+    vec2 g = vec2(p.x*10.,p.y*.65+time*17.);
+    float h = hash(floor(g));
+    vec2 s = abs(fract(g)-.5);
+    if (s.x+.16*s.y<.077 && h>.68 && abs(p.x)<2.35 && p.y<-.37) {
+      c = vec3(1.,.91,.44);
+      a = 1.;
+    }
+    a *= 1.-smoothstep(6.,11.9,back);
+  }
+  float bow = p.y-1.01+.51*p.x*p.x;
+  float shell = (.92*exp(-abs(bow)*14.)+.52*exp(-4.*abs(bow)))*side;
+  c = mix(c,vec3(1.,1.,.78),min(1.,shell));
+  a = max(a,shell);
+  float cutoff = smoothstep(-.02,.17,time);
+  float fade = (1.-smoothstep(1.36,2.92,p.y))*(1.-smoothstep(2.31,2.94,abs(p.x)));
+  COLOR = vec4(c,clamp(a,.0,1.)*(1.-cutoff)*fade*COLOR.a);
+}

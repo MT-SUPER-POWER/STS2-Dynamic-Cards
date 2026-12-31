@@ -15,7 +15,7 @@ const Dazed := preload("res://Sts2DynamicCardsCode/dazed/dazed_frame.gd")
 const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_frame.gd")
 const Beckon := preload("res://Sts2DynamicCardsCode/beckon/beckon_frame.gd")
 const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
-const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot"]
+const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot", "debris"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
@@ -31,8 +31,8 @@ func _initialize() -> void:
   run.call_deferred()
 
 func run() -> void:
-  # These two cards are preview-only. CARDS remains the export contract.
-  for id in CARDS + ["bad_luck", "debris"]:
+  # Bad Luck remains a standalone preview.
+  for id in CARDS + ["bad_luck"]:
     var demo = load("res://preview/%s.tscn" % id).instantiate()
     root.add_child(demo)
     demo.set_process(false)
@@ -56,6 +56,7 @@ func run() -> void:
   await check_normality_hand(preview, scene)
   await check_soot(preview, scene)
   await check_soot_exhaust(preview, scene)
+  await check_debris_runtime(preview, scene)
   await check_escape_runtime(preview, scene)
   await check_regret(preview, scene)
   check_regret_comparison()
@@ -938,7 +939,7 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
     for frame_only in [true, false]:
       var layer = scene.instantiate()
       card.get_node("%OverlayContainer").add_child(layer)
-      layer.bind_card(id, portrait, func(): return 4 if id == "regret" else 3, frame_only, not frame_only)
+      layer.bind_card(id, portrait, func(): return 4 if id == "regret" else 3, frame_only, not frame_only, Callable(), card)
       layer.set_process(false)
       layer._process(0.05)
       layer._process(0.5)
@@ -1066,7 +1067,16 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
           assert(glows.multimesh.instance_count == 2)
         else:
           assert(layer.effect.glows_fx == null and layer.effect.flock_fx == null)
-      if id == "normality":
+      if id == "debris":
+        assert(layer.effect.show_art != frame_only and layer.effect.show_frame == frame_only)
+        assert(portrait.get_child_count() == count)
+        if frame_only:
+          assert(not layer.effect.art and not layer.effect.sky)
+          assert(layer.effect.hardware and layer.effect.edge)
+        else:
+          assert(not layer.effect.edge and not layer.effect.hardware)
+          assert(layer.surface.get_parent()==card.get_node("%PortraitCanvasGroup"))
+      elif id == "normality":
         assert(layer.effect.stamp.visible == (not frame_only))
         assert(layer.effect.queen.border.is_visible_in_tree() == frame_only)
       elif frame_only:
@@ -2327,6 +2337,96 @@ func check_bad_luck(preview) -> void:
   preview._input(key_event(KEY_ENTER))
   preview._process(.62)
 
+func check_debris_orbit(motion) -> void:
+  var rim: PackedVector4Array = motion.rim
+  assert(motion.Rocks.BODIES.size()==9 and rim.size()==17)
+  assert(motion.axes.size()==rim.size())
+  var front := false
+  var behind := false
+  for i in rim.size():
+    var piece := rim[i]
+    assert(piece.is_finite() and motion.axes[i].is_finite())
+    assert(piece.w>0. and piece.w<26.)
+    if i<9:
+      assert(absf(piece.x)>110. or absf(piece.y)>150.)
+      front = front or motion.axes[i].z>0.
+      behind = behind or motion.axes[i].z<0.
+  assert(front and behind)
+
+func check_debris_mesh(fx) -> void:
+  # Real mesh depth and flat normals, including the parent meteor.
+  var arrays: Array = fx.edge.mesh.surface_get_arrays(0)
+  var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+  var count := 0
+  for uv in uvs:
+    if uv.y==0. and absf(uv.x)>.1:
+      count += 1
+  assert(count>100)
+  assert(fx.hardware.mesh.get_surface_count()==1)
+  assert(fx.hardware.material.shader.resource_path.ends_with("/debris/instruments.gdshader"))
+  assert(fx.edge.material.shader.resource_path.ends_with("/debris/rocks.gdshader"))
+  assert(fx.motion.Rocks.BODIES[0].w==0.)
+
+func check_debris_runtime(preview: Node, scene: PackedScene) -> void:
+  var card: Control = preview.make_card(preview,"debris")
+  var canvas := card.get_node("%PortraitCanvasGroup")
+  var initial := canvas.get_child_count()
+  var frame = scene.instantiate()
+  card.get_node("%OverlayContainer").add_child(frame)
+  frame.bind_card("debris",card.get_node("%Portrait"),Callable(),true,true,Callable(),card)
+  frame.set_process(false)
+  var fx = frame.effect
+  assert(canvas.get_child_count()==initial+2)
+  assert(fx.motion.arrival==3 and not fx.in_hand)
+  frame.debris_arrived(3,true,.18)
+  frame._process(.1)
+  assert(not fx.visible and card.visible and fx.motion.clock==0.)
+  frame._process(.12)
+  assert(fx.visible and fx.motion.arrival==1 and fx.flash.visible)
+  frame._process(.65)
+  assert(fx.motion.arrival==3 and not fx.flash.visible)
+  var before: int = fx.motion.hit_index
+  frame._process(4.5)
+  assert(fx.motion.arrival==3 and fx.motion.hit_index==before)
+  frame.begin_drag()
+  frame._process(.16)
+  assert(frame.dragging and fx.motion.holding)
+  frame.finish_play(false)
+  assert(fx.motion.rebound>0. and not fx.playing)
+  var vfx := Control.new()
+  preview.add_child(vfx)
+  var output := SubViewportContainer.new()
+  output.name = "SubViewportContainer"
+  var viewport := SubViewport.new()
+  viewport.name = "SubViewport"
+  viewport.size = Vector2i(512,512)
+  var dust := Node2D.new()
+  dust.name = "vfx_container"
+  vfx.add_child(output)
+  output.add_child(viewport)
+  vfx.add_child(dust)
+  card.reparent(viewport,false)
+  frame.exhaust_from_hand(vfx,card)
+  frame.debris_exhaust(vfx,false)
+  assert(not fx.burn and dust.visible and output.modulate.a==1.)
+  frame.debris_played()
+  frame.debris_exhaust(vfx,false)
+  assert(fx.burn and fx.burn.sheet.texture==viewport.get_texture())
+  var fire = fx.burn
+  fire.set_process(false)
+  assert(fire.get_parent()==vfx and card.get_parent()==viewport)
+  assert(not dust.visible and output.modulate.a==0.)
+  fire.advance(.67)
+  assert(not fire.sheet.visible and fire.hero.visible and fire.hero.mesh==fx.art.mesh)
+  fire.advance(.33)
+  assert(not fire.hero.visible and not fire.field.visible)
+  frame.detach()
+  assert(output.modulate.a==1. and dust.visible and not fire.visible)
+  frame.queue_free()
+  await process_frame
+  assert(not is_instance_valid(fire) and canvas.get_child_count()==initial)
+  vfx.queue_free()
+
 func check_debris(p: DebrisPreview) -> void:
   var fx := p.frame
   var motion := fx.motion
@@ -2335,11 +2435,27 @@ func check_debris(p: DebrisPreview) -> void:
   var original := portrait.texture
   assert(p.card.get_node("%EnergyLabel").text == "1")
   assert(p.card.get_node("%DescriptionLabel").get_parsed_text().contains(p.keywords["EXHAUST.title"]))
-  assert(fx.art.visible and fx.edge.visible and motion.heat > .8)
+  assert(fx.art.visible and fx.edge.visible and fx.glow.visible and motion.heat > .8)
+  assert(fx.glow.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+  assert(fx.glow.material.get_shader_parameter("heat")>.8)
+  check_debris_mesh(fx)
   p._process(1.6)
-  assert(motion.heat < .5)
+  assert(motion.heat < .5 and fx.glow.material.get_shader_parameter("heat")<.5)
   assert(Vector2(motion.homes[head].x,motion.homes[head].y)==Vector2(-76.75,-48.))
   assert(fx.sky.material.get_shader_parameter("painting")==fx.art.material.get_shader_parameter("painting"))
+  assert(fx.edge.material.get_shader_parameter("bodies").size()==17)
+  assert(p.card.get_node("%Frame").material.resource_path.ends_with("card_frame_colorless_mat.tres"))
+  var before := motion.rim.duplicate()
+  for step in 24:
+    p._process(1./60.)
+    check_debris_orbit(motion)
+  var moving := 0
+  for i in motion.rim.size():
+    var piece := motion.rim[i]
+    if absf(piece.y-before[i].y)>.25:
+      moving += 1
+    assert(absf(piece.w-motion.border[i].z)<5.)
+  assert(moving>motion.rim.size()/2)
   for i in motion.bodies.size():
     var rest := motion.homes[i]
     var live := motion.bodies[i]
@@ -2355,6 +2471,8 @@ func check_debris(p: DebrisPreview) -> void:
   drag(p,home+Vector2(90,-52),.04)
   drag(p,home+Vector2(-86,-52),.04)
   assert(motion.holding and motion.lift > .25 and motion.shake_at > 0.)
+  assert(fx.glow.material.get_shader_parameter("gust")>.1)
+  check_debris_orbit(motion)
   click(p,home-Vector2(86,52),false)
   assert(not motion.holding and motion.rebound>0. and fx.flight<0.)
   p._process(.16)
@@ -2363,11 +2481,17 @@ func check_debris(p: DebrisPreview) -> void:
   motion.step(.016,Transform2D(.1,Vector2(4500,10)),true,true,Vector2.ZERO)
   assert(motion.velocity.is_zero_approx())
   p._unhandled_key_input(key_event(KEY_A))
-  assert(not fx.art.visible and not fx.sky.visible and fx.edge.visible)
+  assert(not fx.art.visible and not fx.sky.visible and fx.edge.visible and fx.glow.visible)
   assert(portrait.texture==original and portrait.get_child_count()==0)
+  click(p,p.card.position,true)
+  for i in 19:
+    drag(p,home+Vector2(123.*sin(i*.83),-60),1./60.)
+    check_debris_orbit(motion)
+  assert(fx.glow.material.get_shader_parameter("heat")>.8)
+  click(p,home,false)
   p._unhandled_key_input(key_event(KEY_A))
   p._unhandled_key_input(key_event(KEY_F))
-  assert(fx.art.visible and not fx.edge.visible)
+  assert(fx.art.visible and not fx.edge.visible and not fx.glow.visible)
   p._unhandled_key_input(key_event(KEY_V))
   assert(not fx.art.visible and not fx.edge.visible and not fx.sparks.visible)
   p._unhandled_key_input(key_event(KEY_R))
@@ -2379,13 +2503,40 @@ func check_debris(p: DebrisPreview) -> void:
   assert(not p.selected and fx.flight < 0.)
   p._unhandled_key_input(key_event(KEY_H))
   p.pointer = Vector2.ZERO
-  p._process(.13)
+  var cast := p.landing
+  p._process(.38)
+  assert(cast.source.visible and cast.pile.visible and not p.slots.front().view.visible)
+  assert(cast.source.get_node("%TitleLabel").text==p.strings["CRASH_LANDING.title"])
+  assert(cast.source.get_node("%DescriptionLabel").get_parsed_text().contains("21"))
+  p._process(cast.HIT-p.clock-.18)
+  assert(cast.impact.meteor.visible and not cast.impact.crater.visible and not cast.source.visible)
+  assert(cast.impact.nose.mesh==fx.motion.Rocks.impact)
+  assert(cast.impact.nose.material.get_shader_parameter("bolide"))
+  assert((cast.impact.meteor.position+cast.impact.meteor.pivot_offset).y < cast.target.y)
+  p._process(.24)
+  assert(cast.impact.spray.visible and cast.impact.crater.visible and not p.slots[0].view.visible)
+  p._process(cast.FIRST-p.clock+.13)
   assert(p.slots.size()==10 and p.slots[1].view.visible and not p.slots[2].view.visible)
-  for i in 76:
+  assert(cast.impact.relay.visible and p.slots[0].flash.visible)
+  assert(is_equal_approx(p.slots[0].flash.material.get_shader_parameter("age"),.13))
+  assert(p.slots[1].view.scale.x < p.slots[0].view.scale.x)
+  var front := cast.impact.relay.position.x
+  p._process(4.*cast.STEP)
+  assert(cast.impact.relay.position.x>front and not p.slots[0].flash.visible and p.slots[4].flash.visible)
+  assert(is_equal_approx(p.slots[4].flash.material.get_shader_parameter("age"),.13))
+  for i in 126:
     p._process(1./60.)
+  assert(not cast.impact.crater.visible and not cast.impact.relay.visible and cast.pile.visible)
+  assert(not cast.impact.spray.visible and not cast.impact.meteor.visible)
+  for slot in p.slots:
+    assert(not slot.flash.visible)
   var target := p.slots[5]
-  assert(p.slots.back().view.visible and target.art.mesh==fx.art.mesh)
+  for slot in p.slots:
+    check_debris_orbit(slot.motion)
+  assert(p.slots.back().view.visible and target.art.mesh==fx.art.mesh and target.edge.mesh==fx.edge.mesh)
   assert(target.motion.bodies[head]!=motion.bodies[head] and target.art.material!=fx.art.material)
+  assert(target.hardware.mesh==fx.hardware.mesh and target.hardware.material!=fx.hardware.material)
+  assert(target.sparks.multimesh==fx.sparks.multimesh and target.edge.material!=fx.edge.material)
   var center := target.view.position
   drag(p,center,.06)
   assert(p.hover==target and target.view.scale.x>1.)
@@ -2393,16 +2544,17 @@ func check_debris(p: DebrisPreview) -> void:
   drag(p,center+Vector2(56,-169),.08)
   click(p,center+Vector2(56,-169),false)
   p._process(.18)
-  assert(target.capture and target.heading.x>0. and p.slots.size()==9 and fx.flight<0.)
-  assert(target.art.material.get_shader_parameter("flight") > .17)
+  assert(target.capture and not target.glow.visible and target.heading.x>0. and p.slots.size()==9 and fx.flight<0.)
+  assert(target.burn.hero.material.get_shader_parameter("flight") > .17)
   p._process(.54)
-  assert(not target.burning.visible and target.art.visible)
+  assert(not target.burning.visible and target.burn.hero.visible)
   p._process(.65)
   assert(not target.capture and not target.view.visible and not p.selected and p.slots.size()==9)
   p._unhandled_key_input(key_event(KEY_D))
-  assert(p.slots.size()==10 and target.flight<0. and not target.motion.holding)
+  assert(p.slots.size()==10 and target.flight<0. and not target.motion.holding and p.landing.source.visible)
+  p._process(cast.HIT+.32)
   p._unhandled_key_input(key_event(KEY_H))
-  assert(p.slots.size()==1 and p.copies.size()==1 and p.card.visible)
+  assert(not is_instance_valid(cast) and p.slots.size()==1 and p.copies.size()==1 and p.card.visible)
   p._unhandled_key_input(key_event(KEY_ENTER))
   p._process(.36)
   assert(p.selected==fx and motion.holding)
