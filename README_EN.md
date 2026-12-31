@@ -102,7 +102,7 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
-**Debris · in-game test build**　Crash Landing sends a meteor into the draw pile icon. Each newly generated Debris lights up in turn. Lifting one pushes the pressure gauge into the red. When you spend 1 Energy to play it, the frame and rocks burn away first and the screw goes last. Run `pnpm preview debris --hand` to simulate a full hand. [Controls](CONTRIBUTING.md#碎屑独立预览)
+**Debris · in-game test build**　Crash Landing starts with a distant spark. It grows into a meteor as it rushes toward the draw pile icon. Each new Debris lights up in turn. Lifting one pushes the pressure gauge into the red. When you spend 1 Energy to play it, the frame and rocks burn away first and the screw goes last. Run `pnpm preview debris --hand` to simulate a full hand. [Controls](CONTRIBUTING.md#碎屑独立预览)
 
 **Standalone Bad Luck preview**　Run `pnpm preview bad_luck --combat`. Press **1** or **2** for a normal or fast turn ending. Loose glass overshoots the rim as the card comes to a stop. When HP drops, the mirror shatters and all the pieces follow an arc into the discard pile. Press **3** to exhaust the card in hand and watch the glass tumble down. Use `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn).
 

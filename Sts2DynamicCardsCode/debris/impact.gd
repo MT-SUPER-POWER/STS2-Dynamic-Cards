@@ -86,10 +86,7 @@ func _process(delta: float) -> void:
   target = to_local(pile.get_global_rect().get_center())
   visible = pile.is_visible_in_tree()
   var heading := Vector2(-1.08,1.).normalized()
-  # Begin outside the top edge, including at quicker play speeds.
-  var remaining := clampf(-age/descent,.0,1.)
-  var distance := -(target.y+148.)/heading.y*remaining*(1.24-.24*remaining)
-  present(age,target,heading,distance,.81)
+  present(age,target,heading,.81)
   # Reveal the pile count again as soon as the traveling flare passes.
   crater.modulate.a = 1.-smoothstep(.34,1.13,age)
   crater.visible = crater.visible and age<1.13
@@ -128,15 +125,21 @@ func trail(front: Vector2, tangent: Vector2, time: float, fade: float) -> void:
   relay.modulate.a = smoothstep(.0,.076,time)*fade
   relay.material.set_shader_parameter("time",time)
 
-func present(time: float, site: Vector2, direction: Vector2, distance: float, zoom: float) -> void:
-  meteor.visible = time>=-.78 and time<.18
+func present(time: float, site: Vector2, direction: Vector2, zoom: float) -> void:
+  meteor.visible = time>=-descent and time<.18
   if meteor.visible:
+    # Start just below the HUD. Project travel and apparent size together:
+    # the last part covers the most screen space, still hitting at time zero.
+    var u := clampf(1.+time/descent,.0,1.)
+    var approach := .36*u/(1.-.64*u)
+    var distance := -(1.-approach)*site.y*.89/direction.y
     meteor.position = site+direction*distance-meteor.pivot_offset
     meteor.rotation = Vector2.DOWN.angle_to(direction)
-    meteor.scale = Vector2.ONE*zoom*(.61+.60*smoothstep(-.49,.0,time))
+    meteor.scale = Vector2.ONE*zoom*lerpf(.068,1.32,approach)
     meteor.material.set_shader_parameter("time",time)
+    meteor.material.set_shader_parameter("approach",approach)
     nose.material.set_shader_parameter("clock",time)
-    nose.modulate.a = 1.-smoothstep(-.012,.116,time)
+    nose.modulate.a = smoothstep(.015,.22,approach)*(1.-smoothstep(-.012,.116,time))
   crater.visible = time>=0. and time<END
   if crater.visible:
     crater.position = site-crater.pivot_offset

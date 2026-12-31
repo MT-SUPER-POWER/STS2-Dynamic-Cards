@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform float time;
+uniform float approach;
 
 float hash(vec2 p) {
   vec3 h = fract(p.xyx * vec3(.109, .1031, .0973));
@@ -21,6 +22,8 @@ void fragment() {
   // tongues at different speeds, with streaks of escaping molten grit.
   vec2 p = UV*vec2(6.,15.)-vec2(3.,12.);
   float back = max(.0,-p.y);
+  // The distant tail is a thin thread. Its base opens around the rock on entry.
+  p.x *= 1.+.032*back+.47*(1.-smoothstep(.05,.63,approach));
   vec2 n = vec2(p.x*4.,p.y*.77+time*19.);
   float f = .58*noise(n)+.31*noise(n*2.6)+.11*noise(n*6.7);
   float flick = abs(p.x+.12*sin(p.y*1.8+time*12.)+.36*(f-.5));
@@ -53,6 +56,12 @@ void fragment() {
   float shell = (.92*exp(-abs(bow)*14.)+.52*exp(-4.*abs(bow)))*side;
   c = mix(c,vec3(1.,1.,.78),min(1.,shell));
   a = max(a,shell);
+  // Unresolved at the top of the screen, then separate the ember and shell.
+  float distant = 1.-smoothstep(.015,.24,approach);
+  float star = exp(-core*1.62)+.43*exp(-6.*abs(p.x)-.61*abs(p.y));
+  c = mix(c,vec3(1.,.92,.52),distant*smoothstep(.01,.54,star));
+  c += vec3(.37,.39,.65)*distant*star;
+  a = mix(a,max(a*.68,star*2.8),distant);
   float cutoff = smoothstep(-.02,.17,time);
   float fade = (1.-smoothstep(1.36,2.92,p.y))*(1.-smoothstep(2.31,2.94,abs(p.x)));
   COLOR = vec4(c,clamp(a,.0,1.)*(1.-cutoff)*fade*COLOR.a);

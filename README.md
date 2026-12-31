@@ -102,7 +102,7 @@
 
 [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
 
-**碎屑 · 局内测试版**　打出迫降，陨石砸向抽牌堆，火光依次点亮新生成的碎屑。提牌时压力表转红，花 1 点能量主动打出后，卡框和碎岩先烧尽，大螺丝最后解体。运行 `pnpm preview debris --hand` 可模拟十张入手。[操作说明](CONTRIBUTING.md#碎屑独立预览)
+**碎屑 · 局内测试版**　打出迫降，远处的亮点迅速放大成陨石，砸向抽牌堆，火光依次点亮新生成的碎屑。提牌时压力表转红，花 1 点能量主动打出后，卡框和碎岩先烧尽，大螺丝最后解体。运行 `pnpm preview debris --hand` 可模拟十张入手。[操作说明](CONTRIBUTING.md#碎屑独立预览)
 
 **霉运独立预览**　运行 `pnpm preview bad_luck --combat`。按 **1** 或 **2** 看普通或快速回合末结算。霉运升到中央，玻璃片越过镜边再回落。扣血时整面镜子碎开，所有碎片一起飞入弃牌堆。按 **3** 看手牌消耗，镜片从原处翻转坠落。也可直接看[单卡特写](preview/bad_luck.tscn)。[操作和模拟范围](CONTRIBUTING.md#霉运回合末模拟)。
 

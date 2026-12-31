@@ -29,6 +29,7 @@ func bind(stage) -> void:
   caption.size = Vector2(158,44)
   caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
   add_child(impact)
+  impact.descent = .78
   impact.relay.z_index = 16
 
 func center(index: float, count: int) -> Vector2:
@@ -63,8 +64,7 @@ func present(clock: float, area: Vector2, enabled: bool) -> void:
     source.modulate = Color(1.+play,1.+.44*play,1.,1.-play)
   impact.visible = enabled
   if enabled:
-    var distance := minf(.0,age)*(2510.+age*951.)
-    impact.present(age,site,direction,distance,1.)
+    impact.present(age,site,direction,1.)
   _relay(clock,enabled)
 
 func _relay(clock: float, enabled: bool) -> void:

@@ -2508,13 +2508,26 @@ func check_debris(p: DebrisPreview) -> void:
   assert(cast.source.visible and cast.pile.visible and not p.slots.front().view.visible)
   assert(cast.source.get_node("%TitleLabel").text==p.strings["CRASH_LANDING.title"])
   assert(cast.source.get_node("%DescriptionLabel").get_parsed_text().contains("21"))
-  p._process(cast.HIT-p.clock-.18)
+  var meteor := cast.impact.meteor
+  p._process(cast.HIT-p.clock-.70)
+  var far_size := meteor.scale.x
+  var sky := meteor.position+meteor.pivot_offset
+  assert(meteor.visible and far_size<.16 and sky.y>0. and sky.y<cast.target.y*.22)
+  p._process(.26)
+  var middle_size := meteor.scale.x
+  var middle := meteor.position+meteor.pivot_offset
+  p._process(.26)
+  var close := meteor.position+meteor.pivot_offset
+  assert(far_size<middle_size and meteor.scale.x>middle_size*1.7)
+  assert(close.distance_to(middle)>middle.distance_to(sky)*1.25)
   assert(cast.impact.meteor.visible and not cast.impact.crater.visible and not cast.source.visible)
   assert(cast.impact.nose.mesh==fx.motion.Rocks.impact)
   assert(cast.impact.nose.material.get_shader_parameter("bolide"))
   assert((cast.impact.meteor.position+cast.impact.meteor.pivot_offset).y < cast.target.y)
   p._process(.24)
   assert(cast.impact.spray.visible and cast.impact.crater.visible and not p.slots[0].view.visible)
+  assert(meteor.scale.x>far_size*9.)
+  assert((meteor.position+meteor.pivot_offset).is_equal_approx(cast.pile.position-Vector2(0,8)))
   p._process(cast.FIRST-p.clock+.13)
   assert(p.slots.size()==10 and p.slots[1].view.visible and not p.slots[2].view.visible)
   assert(cast.impact.relay.visible and p.slots[0].flash.visible)
