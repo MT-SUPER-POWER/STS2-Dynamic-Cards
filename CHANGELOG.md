@@ -6,6 +6,10 @@
 - **霉运的两种碎裂**　`pnpm preview bad_luck --combat` 轮播普通弃牌、快速弃牌和手牌消耗。回合末霉运升至中央，失去 13 点生命时整面镜子碎开。卡图、字迹和镜边碎片沿同一条弧线飞入弃牌堆。消耗时以玻璃自然坠落代替烧牌，生命和弃牌计数不变。仅供独立预览。
 - **[霉运（Bad Luck）独立预览](preview/bad_luck.tscn)**　24 片碎玻璃贴近镜边浮动，抬牌时稍稍落后，停稳时错开回摆。轻触后，手向右下方撤回，倒影仍贴在镜上。细纹从原画延伸至磨边和说明区，「霉」「运」和数字 1、3 随各自的镜片翻转。Shift + H 查看五张手牌，B 开关环绕。
 
+## v0.7.3
+
+- **狂乱逃离（Frantic Escape）沙虫战性能优化**：针对沙虫最后一回合提牌与打出时洞口前景层逐帧调用 185 次 `draw_circle()` 导致的掉帧问题，将洞口边缘沙粒（`burrow_lip.gdshader`）、540 段落沙流（`burrow_streams.gdshader`）、卡框碎岩/流石/漩涡（`sand_rim.gdshader`）与打出飞沙（`sand_burst.gdshader`）迁至跨实例共享静态 `MultiMesh` / `ArrayMesh` + 着色器，并补入全量基准 `tests/benchmark.gd`。RTX 3050 D3D12 压测：单张提牌额外开销 `dc` `+200 → +16`（`-92.0%`）、图元 `+13,001 → +1,540`（`-88.2%`）、渲染对象 `+1,279 → +16`（`-98.7%`）；6 张同屏全提 `34.75 ms (28.8 FPS) → 4.86–7.06 ms (142–206 FPS)`，`dc` `1,326 → 222`（`-83.3%`）；8 组同帧逐像素比对平均差 `≤ 0.0077 / 255`，200 轮生命周期零泄漏。隔离客户端 `v0.115.0` `THE_INSATIABLE_BOSS` 实机联调（`1280×720`）：`Sandpit = 4 → 2 → 1`、5 张在手提牌/撤回/连打 3 张与弃牌堆 9 张同屏全程稳锁 `60.0 FPS`，`godot.log` 零错误、低帧快照 `0/3`。详见[沙虫狂乱逃离性能优化报告](docs/reports/frantic-escape-optimization.md)与[v0.7.2 基线报告](docs/reports/frantic-escape-sandworm-benchmark.md)。
+
 ## v0.7.2
 
 - **[凋萎（Wither）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/21)**　抽入手牌时双手先后抓住卡框，悬停时停稳。强化时从手腕向指尖逐步露骨，指甲随指节向内弯曲。回合末逐张扣紧，未强化留下浅抓痕，+1 压出凹痕和细裂，+2 及以上沿指印崩裂并飞出碎片，松手后逐渐复原。卡图和卡框可独立开关。[单卡动图](workshop/asset/Wither.gif) · [三档对比](workshop/asset/Wither-stages.gif)

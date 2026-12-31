@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.2](CHANGELOG.md#v072) · [凋萎](workshop/asset/Wither.gif)全面翻新（三阶段卡图、抓握卡框与回合末压裂）**
+**[v0.7.3](CHANGELOG.md#v073) · [狂乱逃离](assets/FranticEscape.mp4)沙虫战性能优化（热修）**
 
-凋萎抽入手牌时双手先后抓住边框、悬停时停稳，强化时从腕部向指尖逐级露骨并长出尖爪，回合末按阶段从浅抓痕、凹陷细裂到边框崩碎飞片，松手后复原；现已支持卡图与卡框独立开关。上个版本：[v0.7.1 性能优化与诊断](CHANGELOG.md#v071)。
+将狂乱逃离的洞口边缘沙粒（原 185 次逐帧 `draw_circle`）、540 段落沙流、卡框碎石/漩涡与 420 粒子打出飞沙迁至共享静态 GPU 网格（视觉逐像素无损）：单张提牌额外绘制调用 `-92.0%`、渲染对象 `-98.7%`，6 张同屏全提 `34.75 → 4.86–7.06 ms`，沙虫 Boss 战实机联调稳锁 `60.0 FPS`（详见[优化报告](docs/reports/frantic-escape-optimization.md)）。上个版本：[v0.7.2 凋萎全面翻新](CHANGELOG.md#v072)。
 
 [在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 

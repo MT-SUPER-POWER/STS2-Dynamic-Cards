@@ -8,9 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
 </div>
 
-**[v0.7.2](CHANGELOG.md#v072) · [Wither](workshop/asset/Wither.gif) Rework (Three-Stage Artwork, Clasping Frame & Turn-End Fractures)**
+**[v0.7.3](CHANGELOG.md#v073) · [Frantic Escape](assets/FranticEscape.mp4) Sandworm Performance Hotfix**
 
-Wither's hands now grip the frame one after the other on draw, steady on hover, progressively expose bone and grow claws as it upgrades, and squeeze the border at turn end—from light scratches to dents, fine cracks, and flying shards before recovering. Artwork and Frame can now be toggled independently. Previous release: [v0.7.1 Performance & Diagnostics](CHANGELOG.md#v071).
+Migrated Frantic Escape's burrow lip grains (previously 185 per-frame `draw_circle` calls), 540 falling sand streams, rim rocks/whirlpool, and 420-particle play burst to shared static GPU meshes with pixel-verified visual parity: single-card drag overhead `-92.0%` draw calls / `-98.7%` objects, 6-card drag `34.75 → 4.86–7.06 ms`, verified at a locked `60.0 FPS` in live `THE_INSATIABLE_BOSS` playtesting (see [optimization report](docs/reports/frantic-escape-optimization.md)). Previous release: [v0.7.2 Wither Rework](CHANGELOG.md#v072).
 
 [Watch the trailer on YouTube](https://youtu.be/y16M1RB35yc) · [Bilibili](https://www.bilibili.com/video/BV1yW2jz9Egf/)
 
