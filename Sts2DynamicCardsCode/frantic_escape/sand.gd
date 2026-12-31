@@ -4,6 +4,8 @@ const Portrait := preload("portrait.gd")
 const Gusts := preload("gusts.gd")
 const Dunes := preload("res://Sts2DynamicCards/frantic_escape/dunes.gdshader")
 const Grains := preload("res://Sts2DynamicCards/frantic_escape/grains.gdshader")
+const RimShader := preload("res://Sts2DynamicCards/frantic_escape/sand_rim.gdshader")
+const BurstShader := preload("res://Sts2DynamicCards/frantic_escape/sand_burst.gdshader")
 const Worm := preload("res://Sts2DynamicCardsCode/frantic_escape/sandworm.gd")
 const Burst := preload("res://Sts2DynamicCards/frantic_escape/breakout.gdshader")
 const DURATION := 1.0
@@ -13,14 +15,11 @@ const CONTACT := Vector2(80, -17)
 const STRIKE := 0.044
 const STREAM_COUNT := 530
 const ROCK_STEP := 34
-const INK := Color("351424")
-const OCHRE := Color("d58029")
-const SAND := Color("f3b547")
-const SUN := Color("ffe193")
-const SHALE := Color("1d3655")
-const SLATE := Color("5786ab")
 const SHOULDER_LENGTHS := [39, 33, 29]
 const SHOULDER_WIDTHS := [12, 16, 11]
+const BURST_COUNT := 420
+const WHIRLPOOL_COUNT := 56
+const MESH_BOUNDS := AABB(Vector3(-450.0, -450.0, -1.0), Vector3(900.0, 900.0, 2.0))
 # Signed distance around the lower corners, radius, period and start phase.
 # The two banks have different groupings and never turn over in unison.
 const RUBBLE := [
@@ -35,8 +34,14 @@ const RUBBLE := [
 var wind := Portrait.new()
 var gusts := Gusts.new()
 var dunes := ShaderMaterial.new()
+var rim_fx := ShaderMaterial.new()
+var burst_fx := ShaderMaterial.new()
 static var shared_grains: MultiMesh
+static var shared_rim: ArrayMesh
+static var shared_burst: ArrayMesh
 var grains: MultiMeshInstance2D
+var rim_mesh: MeshInstance2D
+var burst_mesh: MeshInstance2D
 var rocks := PackedVector4Array()
 var banks := PackedFloat32Array()
 static var shared_worm: Worm
@@ -56,9 +61,89 @@ var gape := 0.0
 var fangs := 0.0
 var bite := 0.0
 var vanish := 0.0
-var points := PackedVector2Array()
-var colors := PackedColorArray()
-var indices := PackedInt32Array()
+
+static func _append_quad(
+  verts: PackedVector2Array, uvs: PackedVector2Array,
+  custom: PackedFloat32Array, indices: PackedInt32Array,
+  v: Vector2, uv: Vector2, kind: float, id: float, q_idx: float
+) -> void:
+  var base := verts.size()
+  for c in 4:
+    verts.append(v)
+    uvs.append(uv)
+    custom.append_array(PackedFloat32Array([kind, id, q_idx, float(c)]))
+  indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+
+static func make_rim_mesh() -> ArrayMesh:
+  var verts := PackedVector2Array()
+  var uvs := PackedVector2Array()
+  var custom := PackedFloat32Array()
+  var indices := PackedInt32Array()
+
+  # Kind 0: 3 fixed shoulder stones, 6 quads each.
+  var start := 113.0
+  for i in SHOULDER_LENGTHS.size():
+    var seed := (i + 2) * 2.71 + 1.0
+    var length: float = SHOULDER_LENGTHS[i] * (0.95 + 0.06 * sin(seed)) * 0.88
+    var v := Vector2(seed, SHOULDER_WIDTHS[i])
+    var uv := Vector2(start, length)
+    for q in 6:
+      _append_quad(verts, uvs, custom, indices, v, uv, 0.0, float(i), float(q))
+    start += length * 0.69
+
+  # Kind 1: stream rocks (every 34th slot), 3 quads each.
+  for i in range(0, STREAM_COUNT, ROCK_STEP):
+    var d := drift(i)
+    var v := Vector2(d.x, d.y)
+    var uv := Vector2(d.z, d.w)
+    for q in 3:
+      _append_quad(verts, uvs, custom, indices, v, uv, 1.0, float(i), float(q))
+
+  # Kind 2: whirlpool particles around the energy medallion.
+  for i in WHIRLPOOL_COUNT:
+    var seed := i * 2.39996
+    var v := Vector2(seed, fposmod(i * 0.2943, 1.0))
+    var uv := Vector2(0.38 + 0.09 * sin(seed), 0.55 + 0.65 * cos(seed) * cos(seed))
+    var quads := 3 if i % 16 == 0 else 1
+    for q in quads:
+      _append_quad(verts, uvs, custom, indices, v, uv, 2.0, float(i), float(q))
+
+  var data := []
+  data.resize(Mesh.ARRAY_MAX)
+  data[Mesh.ARRAY_VERTEX] = verts
+  data[Mesh.ARRAY_TEX_UV] = uvs
+  data[Mesh.ARRAY_CUSTOM0] = custom
+  data[Mesh.ARRAY_INDEX] = indices
+  var mesh := ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {},
+    Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+  mesh.custom_aabb = MESH_BOUNDS
+  return mesh
+
+static func make_burst_mesh() -> ArrayMesh:
+  var verts := PackedVector2Array()
+  var custom := PackedFloat32Array()
+  var indices := PackedInt32Array()
+  for i in BURST_COUNT:
+    var mist := i % 4 == 0
+    var rock := i % 17 == 1 and not mist
+    var quads := 3 if rock else 1
+    for q in quads:
+      var base := verts.size()
+      for c in 4:
+        verts.append(Vector2.ZERO)
+        custom.append_array(PackedFloat32Array([float(i), 1.0 if rock else 0.0, float(q), float(c)]))
+      indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+  var data := []
+  data.resize(Mesh.ARRAY_MAX)
+  data[Mesh.ARRAY_VERTEX] = verts
+  data[Mesh.ARRAY_CUSTOM0] = custom
+  data[Mesh.ARRAY_INDEX] = indices
+  var mesh := ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {},
+    Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+  mesh.custom_aabb = MESH_BOUNDS
+  return mesh
 
 func bind(icon: TextureRect, use_art := true) -> void:
   if use_art:
@@ -99,6 +184,21 @@ func bind(icon: TextureRect, use_art := true) -> void:
   cloud.show_behind_parent = true
   cloud.hide()
   add_child(cloud)
+  if not shared_rim:
+    shared_rim = make_rim_mesh()
+  rim_fx.shader = RimShader
+  rim_mesh = MeshInstance2D.new()
+  rim_mesh.mesh = shared_rim
+  rim_mesh.material = rim_fx
+  add_child(rim_mesh)
+  if not shared_burst:
+    shared_burst = make_burst_mesh()
+  burst_fx.shader = BurstShader
+  burst_mesh = MeshInstance2D.new()
+  burst_mesh.mesh = shared_burst
+  burst_mesh.material = burst_fx
+  burst_mesh.hide()
+  add_child(burst_mesh)
   texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
   socket = Node2D.new()
   socket.texture_filter = texture_filter
@@ -109,6 +209,7 @@ func bind(icon: TextureRect, use_art := true) -> void:
   pit = to_local(icon.get_global_transform() * (icon.size * 0.5))
   dunes.set_shader_parameter("medallion", pit)
   grains.material.set_shader_parameter("medallion", pit)
+  rim_fx.set_shader_parameter("medallion", pit)
 
 func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D) -> void:
   if phase == time and danger == pressure and tension == lift and age == release and trail == spray:
@@ -137,59 +238,20 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
   gusts.sample(phase)
   gusts.apply(dunes)
   gusts.apply(grains.material)
+  gusts.apply(rim_fx)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
   roll_stones()
   grains.material.set_shader_parameter("phase", phase)
   grains.material.set_shader_parameter("danger", danger)
-  queue_redraw()
-
-func _draw() -> void:
-  points.clear()
-  colors.clear()
-  indices.clear()
-  shoulder()
-  stream()
-  if danger > 0.18 and vanish < 1.0:
-    whirlpool()
-  if age > STRIKE and age < DURATION:
-    release_sand()
-  RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors)
-
-# The stonework, loose rocks and play effects share a single canvas batch.
-func quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, top: Color, bottom: Color) -> void:
-  var start := points.size()
-  points.append(a)
-  points.append(b)
-  points.append(c)
-  points.append(d)
-  colors.append(top)
-  colors.append(top)
-  colors.append(bottom)
-  colors.append(bottom)
-  indices.append(start)
-  indices.append(start + 1)
-  indices.append(start + 2)
-  indices.append(start)
-  indices.append(start + 2)
-  indices.append(start + 3)
-
-func speck(p: Vector2, radius: float, angle: float, color: Color, stretch := 1.0) -> void:
-  var axis := Vector2.from_angle(angle) * radius
-  var cross := axis.orthogonal() * stretch
-  quad(p - axis, p - cross, p + axis, p + cross, color, color.darkened(0.28))
-
-func chip(p: Vector2, radius: float, angle: float, fade: float) -> void:
-  var x := Vector2.from_angle(angle) * radius
-  var y := x.orthogonal()
-  var a := p - x - y * 0.23
-  var b := p + x * 0.2 - y
-  var c := p + x - y * 0.44
-  var d := p + x * 0.69 + y * 0.58
-  var e := p - x * 0.67 + y
-  quad(a, c, d, e, Color(SHALE, fade), Color(INK, fade))
-  quad(a, b, c, p + y * 0.12, Color(SLATE, fade), Color(SHALE, fade))
-  quad(b, c, c - x * 0.08 + y * 0.36, p - y * 0.77, Color(SUN, fade), Color(OCHRE, fade))
+  rim_fx.set_shader_parameter("phase", phase)
+  rim_fx.set_shader_parameter("danger", danger)
+  rim_fx.set_shader_parameter("vanish", vanish)
+  var bursting := age > STRIKE and age < DURATION
+  burst_mesh.visible = bursting
+  if bursting:
+    burst_mesh.transform = trail
+    burst_fx.set_shader_parameter("age", age)
 
 # The coordinate increases along the bottom to the right, then up the
 # right edge. Offset along its normal so debris follows rounded corners.
@@ -210,36 +272,6 @@ func clearance(p: Vector2) -> float:
     return 1.0
   var banner := smoothstep(115, 137, -p.y) * (1 - smoothstep(190, 207, -p.y)) * (1 - smoothstep(159, 173, absf(p.x)))
   return (1 - banner) * smoothstep(30, 39, p.distance_to(pit))
-
-# Keep the three fixed chips opposite the energy medallion.
-func shoulder() -> void:
-  var first := points.size()
-  var start := 113.0
-  for i in SHOULDER_LENGTHS.size():
-    var seed := (i + 2) * 2.71 + 1.0
-    var wave := sin(phase * 1.88 - 0.032 * start + 1.0)
-    var size := 0.72 + 0.38*danger + 0.12*wave
-    var length: float = SHOULDER_LENGTHS[i] * (0.95 + 0.06*sin(seed)) * 0.88
-    var w: float = SHOULDER_WIDTHS[i] * size * 0.85
-    var d := 1.9 * sin(seed) + wave * 1.3
-    var end := start + length
-    var s := start + length * 0.41
-    var heel := edge_point(start - 4, d - w * 0.55)
-    var root := edge_point(s + 3, d - w * 0.89)
-    var point := edge_point(end, d - w * 0.05)
-    var crown := edge_point(s + 3, d + w * 1.08)
-    var edge := edge_point(start + 3, d + w * 0.56)
-    var ridge := edge_point(s + 5, d + w * 0.30)
-    quad(heel, root, point, ridge, INK, SHALE)
-    quad(heel, ridge, crown, edge, SHALE, INK)
-    quad(ridge, point, crown, crown, SLATE, SHALE)
-    quad(edge, crown, point, crown.lerp(ridge, 0.31), OCHRE, SUN)
-    quad(heel, edge, crown.lerp(ridge, 0.31), edge.lerp(ridge, 0.35), INK, OCHRE)
-    var tip := root.lerp(ridge, 0.45)
-    quad(heel, tip, ridge, heel.lerp(ridge, 0.27), SLATE, SHALE)
-    start += length * 0.69
-  for j in range(first, points.size()):
-    points[j].y *= -1.0
 
 # Larger stones lag behind the current. A short slip rolls a new face
 # into the light before the next ridge overtakes it. Reset under cover.
@@ -297,68 +329,6 @@ static func make_grains() -> MultiMesh:
     var v := drift(i)
     mesh.set_instance_transform_2d(index, Transform2D.IDENTITY)
     mesh.set_instance_custom_data(index, Color(v.x, v.y, v.z, v.w))
-    mesh.set_instance_color(index, SUN if i % 3 else OCHRE)
+    mesh.set_instance_color(index, Color("ffe193") if i % 3 else Color("d58029"))
     index += 1
   return mesh
-
-func stream() -> void:
-  var clock := lerpf(phase, gusts.travel, 0.72)
-  for i in range(0, STREAM_COUNT, ROCK_STEP):
-    var v := drift(i)
-    var seed := v.x
-    var s := v.y + clock * v.z + gusts.offset
-    var u := s * TAU / 1380.0
-    var grain := v.w
-    var spray := smoothstep(0.25, 1.0, grain) * (0.53 + 0.47 * sin(clock * 1.8 + 4*u + seed))
-    var layer := gusts.layer_at(s)
-    var r := -4 + 5*layer.y + 8*grain + spray * (16 + 13*danger) * (0.36 + 1.2*layer.x)
-    r += (4 + 16*grain) * gusts.at_edge(s)
-    var p := edge_point(s, r)
-    var opacity := clearance(p) * (0.68 + 0.32*cos(seed + phase*2.2))
-    opacity *= 1 - smoothstep(205, 224, absf(p.x))
-    if opacity >= 0.01:
-      chip(p, 2.5 + 2.2 * grain + danger, seed + clock * 1.17, opacity)
-
-func whirlpool() -> void:
-  var opacity := smoothstep(0.18, 0.62, danger) * (1 - vanish)
-  for i in 56:
-    var seed := i * 2.39996
-    var life := fposmod(i * 0.2943 + phase * (0.38 + 0.09*sin(seed)), 1.0)
-    var angle := seed + 3.7*life + phase
-    var p := pit + Vector2.from_angle(angle) * lerpf(50, 27, life)
-    var fade := opacity * sin(PI * life) * clearance(p)
-    if i % 16 == 0:
-      chip(p, 3.3 * (1-life), angle*2, fade)
-    else:
-      speck(p, 0.55 + 0.65 * cos(seed)*cos(seed), angle, Color(SAND, fade))
-
-func release_sand() -> void:
-  # The first grains skim the card from the centre towards the heel.
-  # Stones leave the tread in a narrower, heavier arc and overtake them.
-  var first := points.size()
-  for i in 420:
-    var seed := i * 2.399963
-    var mist := i % 4 == 0
-    var rock := i % 17 == 1 and not mist
-    var delay := STRIKE + (0.07 if mist else 0.031) * (0.5 + 0.5 * sin(seed*3.872))
-    var t := (age - delay) / (0.56 + 0.23 * sin(seed*5.19))
-    if t <= 0.0 or t >= 1.0:
-      continue
-    var angle := 0.30 + (0.49 if rock else 0.74) * sin(seed) + 0.16*cos(i*4.73)
-    var direction := Vector2.from_angle(angle)
-    var reach := 140 + 137 * (0.5 + 0.5 * sin(i*9.53)) + 16*cos(seed*6)
-    var start := Vector2(15 + 31*cos(seed*2.7), -15 + 12*sin(seed*3)) if mist else CONTACT
-    var distance := reach * (1.0 - exp(-5.7*t))
-    var p := start + direction * distance
-    p.y += (134 if rock else 79)*t*t - 37*t
-    var alpha := smoothstep(0, 0.06, t) * (1 - smoothstep(0.27, 0.94, t))
-    var width := 0.9 + 0.66 * sin(seed*1.37)
-    if rock:
-      chip(p, 2.7 + 2.6 * width, seed + t * 8, alpha)
-    else:
-      var stretch := 1.0 + 7.5 * exp(-8.0*t)
-      speck(p, width, angle - PI/2, Color(SUN if i % 3 else OCHRE, alpha * (0.54 if mist else 1.0)), stretch)
-  # Transform only the airborne geometry. The rim stays on the card.
-  if trail != Transform2D.IDENTITY:
-    for j in range(first, points.size()):
-      points[j] = trail * points[j]
