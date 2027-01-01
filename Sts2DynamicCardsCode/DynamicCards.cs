@@ -49,7 +49,7 @@ public static partial class DynamicCards
     CardOptions.Load();
     new Harmony("Momo.Sts2DynamicCards").PatchAll(typeof(DynamicCards).Assembly);
     Diagnostics.Install();
-    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot, Debris, BadLuck");
+    GD.Print("[Sts2DynamicCards] Ready: Wither, Normality, Beckon, Slimed, Void, Burn, Dazed, AscendersBane, Toxic, Regret, FranticEscape, Soot, Debris, BadLuck, Guilty");
   }
 
   // WARNING: v0.115.0 stores Wither's upgrade outside UpgradeLevel.
@@ -117,6 +117,13 @@ public static partial class DynamicCards
     {
       if (__instance.Model is BadLuck && AttachedFrame(__instance) is { } frame)
         frame.Call("bad_luck_sync_imprint");
+      // v0.115.0 sets the banner and title colors after Reload. Reapply
+      // the current stage only after the game's visual refresh finishes.
+      else if (__instance.Model is Guilty && AttachedFrame(__instance) is { } guilty)
+      {
+        guilty.Call("guilty_reloaded");
+        DeferGuilty(__instance, guilty);
+      }
     }
   }
 
@@ -191,6 +198,7 @@ public static partial class DynamicCards
     Soot => "soot",
     Debris => "debris",
     BadLuck => "bad_luck",
+    Guilty => "guilty",
     AscendersBane => "ascenders_bane",
     _ => null
   };
@@ -225,6 +233,7 @@ public static partial class DynamicCards
       if (model.Pile?.Type != PileType.Hand) RemoveLock(card);
       if (model is Normality) existing.Frame.Call("normality_bound", model.Affliction is Bound);
       if (model is BadLuck) existing.Frame.Call("bad_luck_reloaded");
+      if (model is Guilty) existing.Frame.Call("guilty_reloaded");
       Diagnostics.RecordReuse();
       Diagnostics.StopTimer(Diagnostics.HookId.Refresh, t0);
       return;
@@ -245,12 +254,13 @@ public static partial class DynamicCards
     {
       Soot or Beckon when model.IsMutable => Callable.From(() => Focused() ? 1 : 0),
       Normality n => Callable.From(() => NormalityCount(n, card)),
+      Guilty guilty => GuiltySample(guilty, card, frame, layers.HasFlag(Layers.Frame)),
       Wither or Regret or FranticEscape => Callable.From(() => ReadState(model)),
       _ => default
     };
     // Wither samples FakeUpgradeLevel separately so hovering never starts a molt.
-    // Debris and BadLuck also sample the hand's FocusedHolder for hover reactions.
-    var focus = model is Wither { IsMutable: true } or Debris { IsMutable: true } or BadLuck { IsMutable: true }
+    // Keep Guilty's grip independent of both the combat count and other copies.
+    var focus = model.IsMutable && model is Wither or Debris or BadLuck or Guilty
       ? Callable.From<bool>(Focused) : default;
     frame.Call("bind_card", kind, portrait, sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art), focus, card);

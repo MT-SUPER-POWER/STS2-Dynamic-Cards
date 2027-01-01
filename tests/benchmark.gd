@@ -6,7 +6,7 @@ const CardPreview := preload("res://previewCode/shared/card_preview.gd")
 const STEP := 1.0 / 60.0
 const WARMUP := 30
 const SAMPLES := 90
-const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "frantic_escape", "void", "burn", "dazed", "ascenders_bane", "toxic", "soot", "debris", "bad_luck"]
+const CARDS := ["wither", "normality", "regret", "beckon", "slimed", "frantic_escape", "void", "burn", "dazed", "ascenders_bane", "toxic", "soot", "debris", "bad_luck", "guilty"]
 const EVENTS := ["toxic_boil", "toxic_play", "bane_exhaust", "regret_tear", "soot_draw", "soot_hover", "soot_exhaust", "frantic_escape_drag", "frantic_escape_play", "debris_drag", "debris_exhaust", "bad_luck_hover", "bad_luck_shatter", "bad_luck_exhaust"]
 const MIX := ["dazed", "dazed", "dazed", "dazed", "dazed", "slimed", "slimed", "burn", "burn", "void"]
 const MIX_NEW := ["regret_tear", "regret", "toxic_boil", "toxic_play", "bane_exhaust", "ascenders_bane", "dazed", "burn", "slimed", "void"]
@@ -71,6 +71,8 @@ func _card_id(kind: String) -> String:
   return kind
 
 func _state_sampler(id: String, kind: String) -> Callable:
+  if id == "guilty":
+    return func(): return 5
   if id == "soot":
     return func(): return soot_focus if kind == "soot_hover" else 0
   return func(): return 5 if id == "regret" else (1 if id == "frantic_escape" else 2)

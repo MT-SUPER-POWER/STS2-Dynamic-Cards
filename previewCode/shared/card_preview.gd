@@ -42,7 +42,7 @@ func make_card(parent: Control, id: String) -> Control:
   var card := deck.instantiate() as Control
   parent.add_child(card)
   var is_wither := id == "wither"
-  var is_curse := id in ["normality", "ascenders_bane", "regret", "bad_luck"]
+  var is_curse := id in ["normality", "ascenders_bane", "regret", "bad_luck", "guilty"]
   var pool := "curse" if is_curse else "status"
   var frame_color := "curse" if is_curse else "colorless"
   var starter := id in ["strike_ironclad", "defend_ironclad"]
@@ -103,6 +103,8 @@ func make_card(parent: Control, id: String) -> Control:
     var loss: String = strings["BAD_LUCK.description"].replace("{HpLoss:diff()}", "13")
     set_text(card, "[gold]%s。\n%s。[/gold]\n%s" % [
       keywords["ETERNAL.title"], keywords["UNPLAYABLE.title"], loss.replace("，", "，\n")])
+  elif id == "guilty":
+    set_guilty_text(card,5)
   elif id == "regret":
     description.add_theme_font_size_override("normal_font_size", 18)
     var text: String = strings["REGRET.description"].replace("如果", "如果\n").replace("失去", "\n失去")
@@ -127,6 +129,10 @@ func make_card(parent: Control, id: String) -> Control:
     var text: String = strings["VOID.description"].replace("{Energy:energyIcons()}", "1点能量").replace("，", "，\n")
     set_text(card, "[gold]" + keywords["UNPLAYABLE.title"] + "。[/gold]\n" + text + "\n[gold]" + keywords["ETHEREAL.title"] + "。[/gold]")
   return card
+
+func set_guilty_text(card: Control, remaining: int) -> void:
+  var rules: String = strings["GUILTY.description"].replace("{Combats:diff()}", str(remaining))
+  set_text(card, "[gold]%s。[/gold]\n%s" % [keywords["UNPLAYABLE.title"], rules.replace("从你的", "\n从你的")])
 
 func set_text(card: Control, text: String) -> void:
   var label: RichTextLabel = card.get_node("%DescriptionLabel")
