@@ -28,7 +28,7 @@ float noise(vec2 p) {
 
 void fragment() {
   vec2 p = UV*vec2(500.,220.) - vec2(250.,135.);
-  vec2 ground = vec2(radius.x, max(radius.y, radius.x*.29));
+  vec2 ground = vec2(radius.x*.88, max(radius.y, radius.x*.276));
   vec2 q = p / ground;
   if (length(q) > 2.1 && abs(p.x) > radius.x) discard;
   float a = atan(q.y,q.x);
@@ -45,10 +45,10 @@ void fragment() {
   float dust = (1.-smoothstep(1.25,1.87,surface)) * smoothstep(.64,.99,grain);
   float rim = smoothstep(.82,.98,surface);
   vec3 color = mix(vec3(.075,.022,.043), vec3(.48,.155,.056), smoothstep(.60,1.,surface));
-  color = mix(color,vec3(.91,.51,.117), rim*(.29+.47*bands+.12*h));
-  color = mix(color,vec3(1.,.82,.37), smoothstep(.78,1.,bands)*rim*grain);
+  color = mix(color,vec3(.74,.52,.32), rim*(.54+.34*bands+.10*h));
+  color = mix(color,vec3(.96,.79,.56), smoothstep(.73,1.,bands)*rim*grain*.64);
   color += .16*(grain-.5) * rim;
-  float alpha = max(body, dust) * (1. - smoothstep(212.,248.,abs(p.x)));
+  float alpha = max(body*.91, dust*.55) * (1. - smoothstep(212.,248.,abs(p.x)));
   // A glimpse of the original blue mantle and its soft underside
   // between the lip and the sand. It sinks back under the near bank.
   vec2 neck = (p-centre)/max(face_size,vec2(1.));
@@ -61,5 +61,7 @@ void fragment() {
     color = mix(color,hide.rgb*(.66+.13*chin),cover*hide.a);
     alpha = max(alpha,cover*hide.a);
   }
+  float haze = (1.-smoothstep(.81,1.65,surface)) * smoothstep(.46,1.1,surface);
+  color = mix(color,vec3(.84,.65,.43),haze*(.27+.36*h));
   COLOR = vec4(color,alpha*strength) * tint;
 }

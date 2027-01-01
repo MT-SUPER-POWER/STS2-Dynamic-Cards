@@ -114,6 +114,14 @@ test('scene options follow the Godot user argument separator', () => {
   ]);
 });
 
+test('Frantic Escape compares three layers in one scene', () => {
+  assert.deepEqual(previewScenes(['frantic_escape', '--layers', '--clean']), [
+    ['res://preview/frantic_escape.tscn', '--', '--layers', '--clean'],
+  ]);
+  assert.throws(() => previewArgs(['frantic_escape', '--layers', '--compare']), /Choose/);
+  assert.throws(() => previewArgs(['debris', '--layers']), /Unsupported/);
+});
+
 test('Beckon compares the same single-card scene in two windows', () => {
   assert.deepEqual(previewScenes(['Beckon', '--compare', '--clean']), [
     ['res://preview/beckon.tscn', '--', '--soul=a2', '--clean'],

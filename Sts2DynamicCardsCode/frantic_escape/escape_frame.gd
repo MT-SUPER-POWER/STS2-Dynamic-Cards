@@ -75,6 +75,7 @@ func update(time: float, delta: float, count: int) -> void:
     pressure = move_toward(pressure, target, delta * 1.5)
   burst_age = minf(DURATION, burst_age + delta)
   hole_age = minf(DURATION, hole_age + delta)
+  var drift := 0.
   if pulling or lift > 0:
     var viewport := get_viewport_rect().size
     anchor = Vector2(slot * viewport.x, viewport.y - Burrow.FLOOR_MARGIN)
@@ -83,6 +84,7 @@ func update(time: float, delta: float, count: int) -> void:
       lift = clampf(-edge.y / 130.0, 0, 1)
     elif hole_age >= 0.22:
       lift = move_toward(lift, 0.0, 5.0 * delta)
+    drift = clampf(edge.x/145.,-1.,1.) * lift
     if burrow:
       # Keep the hole horizontal through the holder's rotation, zoom
       # and reparenting. Coordinates below are in viewport space.
@@ -99,4 +101,4 @@ func update(time: float, delta: float, count: int) -> void:
     launch = canvas
   elif burst_age < DURATION:
     spray = canvas.affine_inverse() * launch
-  pose(time, pressure, lift, burst_age, spray)
+  pose(time, pressure, lift, burst_age, spray, drift)

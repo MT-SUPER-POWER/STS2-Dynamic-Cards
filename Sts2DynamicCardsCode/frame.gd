@@ -130,8 +130,14 @@ func detach() -> void:
     surface.hide()
     surface.queue_free()
 
+func escape_generated(delay: float) -> void:
+  if effect is Escape and not is_queued_for_deletion():
+    effect.arrive(clock, false, delay)
+
 func card_drawn() -> void:
-  if effect is Wither:
+  if effect is Escape:
+    effect.arrive(clock, true)
+  elif effect is Wither:
     effect.drawn(clock)
     _present_wither(0., true)
   elif effect is Beckon:

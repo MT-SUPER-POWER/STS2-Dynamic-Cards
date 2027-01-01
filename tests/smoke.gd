@@ -40,6 +40,7 @@ func run() -> void:
     check_preview(demo, id)
     demo.free()
   check_escape_comparison()
+  check_escape_layers()
   check_wither_comparison()
   check_beckon_styles()
   check_normality_preview()
@@ -511,6 +512,42 @@ func check_escape_comparison() -> void:
   assert(demo.clock == 0.0 and demo.card.position.is_equal_approx(lifted))
   demo.free()
 
+func check_escape_layers() -> void:
+  var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
+  demo.layers = true
+  root.add_child(demo)
+  demo.set_process(false)
+  assert(demo.samples.size() == 3)
+  demo._unhandled_key_input(key_event(KEY_B))
+  assert(demo.arena.visible and demo.arena.get_index() < demo.card.get_index())
+  demo._unhandled_key_input(key_event(KEY_B))
+  assert(not demo.arena.visible and demo.clock == 0.)
+  var art := demo.samples[0]
+  var trim := demo.samples[1]
+  var both := demo.samples[2]
+  assert(art.fx.grains == null and art.pit == null and art.fx.artwork != null)
+  assert(trim.fx.artwork == null and trim.pit != null and not trim.view.get_node("%Portrait").material)
+  assert(both.fx.grains.material.get_shader_parameter("join_art"))
+  assert(not trim.fx.grains.material.get_shader_parameter("join_art"))
+  demo._process(.25)
+  assert(trim.fx.pulse == both.fx.pulse and both.fx.pulse.z > .95)
+  assert(trim.fx.pulse.x == 0. and trim.fx.pulse.y > 0.)
+  assert(art.fx.wind.get_shader_parameter("stride_cue") == both.fx.wind.get_shader_parameter("stride_cue"))
+  demo._process(3.25)
+  assert(art.view.position.y == both.view.position.y and trim.pit.visible and both.pit.visible)
+  assert(trim.fx.gusts.layers == both.fx.gusts.layers)
+  assert(trim.fx.lean == both.fx.lean and not is_zero_approx(both.fx.lean))
+  demo._process(1.55)
+  assert(trim.fx.cloud.visible and both.fx.cloud.visible and art.fx.cloud == null)
+  assert(both.fx.pulse.x == 362. and both.fx.pulse.z > .95)
+  assert(art.fx.wind.extension > .8 and trim.fx.wind.extension == 0.)
+  demo._process(1.79)
+  assert(both.fx.from_draw and both.fx.pulse.x < 0. and not both.pit.visible)
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(0.)
+  assert(not both.fx.from_draw and both.fx.arrival_start == 0.)
+  demo.free()
+
 func check_escape_gusts() -> void:
   # Fix only the test key. Every part of the rim should be able to
   # accumulate sand and then clear, including the corners and the foot.
@@ -644,6 +681,14 @@ func check_escape_preview(demo: EscapePreview) -> void:
     demo._unhandled_key_input(key_event(KEY_DOWN))
   demo._process(1.0)
   assert(demo.count == 1 and frame.danger == 1.0)
+  demo._unhandled_key_input(key_event(KEY_G))
+  demo._process(.27)
+  assert(frame.pulse.x == 0. and frame.pulse.z > .99)
+  demo._unhandled_key_input(key_event(KEY_J))
+  demo._process(.21)
+  assert(frame.pulse.x < 0. and frame.pulse.z > .99)
+  demo._process(.8)
+  assert(frame.pulse.z == 0. and demo.cost == 1 and demo.count == 1)
   var home := demo.card.position
   var motion := InputEventMouseMotion.new()
   # Moving the pointer around an idle card must not push the rim away.
@@ -809,6 +854,18 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
+  first.escape_generated(.12)
+  first._process(.06)
+  assert(fx.pulse.z == 0.)
+  first._process(.31)
+  assert(fx.pulse.x == 0. and fx.pulse.z > .99 and other.pulse.z == 0.)
+  for mat in [fx.dunes, fx.grains.material, fx.front_orbit.material, fx.rear_orbit.material]:
+    assert(mat.get_shader_parameter("pulse") == fx.pulse)
+  first.card_drawn()
+  first._process(.18)
+  assert(fx.pulse.x < 0. and fx.pulse.z > .99 and not fx.cloud.visible)
+  first._process(.59)
+  assert(fx.pulse.z == 0.)
   first.begin_drag()
   cards[0].position.y -= 315
   first._process(0.15)
@@ -828,6 +885,9 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   cards[0].rotation = 0.1
   first._process(0.05)
   assert(fx.burrow.visible and not other.burrow.visible)
+  assert(fx.lean > .4 and other.lean == 0.)
+  assert(is_equal_approx(fx.dunes.get_shader_parameter("pull").y, fx.lean))
+  assert(is_equal_approx(fx.wind.get_shader_parameter("stride_cue").z, fx.lean))
   first.hide()
   assert(not fx.socket.visible and not fx.rear_orbit.visible and not fx.burrow.visible)
   first.show()
@@ -839,6 +899,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   first.finish_play(false)
   first._process(0.3)
   assert(not fx.burrow.visible and not fx.cloud.visible)
+  assert(fx.lean == 0. and fx.pulse.z == 0.)
   first.begin_drag()
   first._process(0.05)
   first.finish_play(true)
@@ -846,6 +907,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   cards[0].position.y -= 190
   first._process(0.12)
   assert(fx.cloud.visible and not other.cloud.visible)
+  assert(fx.pulse.x == 362. and fx.pulse.z > .95 and other.pulse.z == 0.)
   assert(fx.wind.extension > 0.9 and fx.wind.recovery > 0)
   assert(other.wind.extension == 0 and other.wind.stones == idle)
   assert(fx.trail == Transform2D.IDENTITY)

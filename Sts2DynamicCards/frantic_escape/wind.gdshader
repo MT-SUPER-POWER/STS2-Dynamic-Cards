@@ -10,6 +10,7 @@ uniform float flight;
 uniform float dispersion;
 uniform float release_age;
 uniform vec4 stones[7];
+uniform vec4 stride_cue; // heel beat, arrival, lateral pull, danger
 varying vec4 tint;
 
 #include "res://Sts2DynamicCards/frantic_escape/shale.gdshaderinc"
@@ -101,7 +102,7 @@ vec4 painting(vec2 p, vec2 dx, vec2 dy) {
   float end = smoothstep(625., 892., p.x);
   float tie = end * smoothstep(147., 179., p.y) * (1. - smoothstep(244., 264., p.y));
   float wave = sin(phase * 2.6 - p.x * .018) + .4 * sin(phase * 4.8 - p.x * .032);
-  uv.y += tie * (8.0 * wave + tension * 5. + kick * (9. + 3. * wave)) / size.y;
+  uv.y += tie * ((11.+5.*stride_cue.w)*wave + 12.*stride_cue.z + tension * 5. + kick * (9. + 3. * wave)) / size.y;
   // The packed painting has no mipmaps. Filter the footprint of a card
   // pixel when zoomed out, keeping the one-to-one preview unfiltered.
   vec4 ink;
@@ -133,7 +134,10 @@ void fragment() {
   vec2 dx = dFdx(UV);
   vec2 dy = dFdy(UV);
   vec4 ink = painting(p,dx,dy);
-  float action = smoothstep(0.,.06,tension+push+flight);
+  float entry = stride_cue.y;
+  float gust = smoothstep(.0,.23,entry)*(1.-smoothstep(.46,.95,entry));
+  float footfall = stride_cue.x;
+  float action = smoothstep(0.,.06,tension+push+flight+footfall+gust);
   if (action > 0. && p.x > 316. && p.y > 35.) {
     vec2 q = clamp(stride(p),vec2(2.),size-vec2(4.));
     vec3 moving = painting(q,dx,dy).rgb;
@@ -148,6 +152,21 @@ void fragment() {
     dust = wake(dust,p - vec2(780.,612.),phase+1.84,309.);
     ink.rgb = mix(ink.rgb,dust,soil);
   }
+  // While the two fronts climb the bevel, a sheet of dust crossing the
+  // slope catches the light under the raised heel. Do not tint the ink.
+  if (gust > .0) {
+    float line = p.y-.24*p.x+20.*sin(p.x*.009+phase*2.);
+    float band_y = mix(652.,-180.,entry);
+    float flecks = noise(p*vec2(.012,.059)+vec2(-5.,7.)*entry);
+    float sheet = 1.-smoothstep(0.,52.+139.*flecks,abs(line-band_y));
+    ink.rgb = mix(ink.rgb,vec3(.99,.60,.205),sheet*soil*gust*(.21+.55*flecks));
+  }
+  if (footfall > 0. && p.x > 628. && p.y > 490.) {
+    float wake_y = p.y-605.-(p.x-820.)*.28;
+    float scuff = 1.-smoothstep(.0,39.,abs(wake_y));
+    scuff *= smoothstep(647.,821.,p.x)*soil;
+    ink.rgb = mix(ink.rgb,vec3(1.,.57,.09),scuff*footfall*(.63+.31*stride_cue.w));
+  }
   // Let a narrow glint run down the lit tread between gusts.
   float glint = (p.y + .45*p.x) - (608.+mod(phase - 2.5,7.2)*376.);
   float enamel = smoothstep(.48,.68,ink.g-ink.b) * smoothstep(.8,.97,ink.r);
@@ -158,7 +177,7 @@ void fragment() {
   // The tread lights from heel to toe as it strikes, before the sand flies.
   float gold = smoothstep(.22, .55, ink.g - ink.b) * smoothstep(.58, .92, ink.r);
   float band = 1. - smoothstep(0., 131., abs(p.y + .45*p.x - (704. + 339. * smoothstep(.023,.145,release_age))));
-  ink.rgb = mix(ink.rgb, vec3(1., .96, .71), gold * sole * (.16*tension + .91*band*kick));
+  ink.rgb = mix(ink.rgb, vec3(1., .96, .71), gold * sole * (.18*tension + .33*footfall + .91*band*kick));
   float aa = max(.95, length(dx*size)*.73);
   vec3 base = ink.rgb;
   if (release_age > .045 && release_age < .77) {

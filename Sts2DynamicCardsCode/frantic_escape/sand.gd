@@ -48,6 +48,44 @@ var gape := 0.0
 var fangs := 0.0
 var bite := 0.0
 var vanish := 0.0
+var lean := 0.0
+var arrival_start := -1.0
+var from_draw := false
+var pulse := Vector4.ZERO
+var lap_offset := float(hash(get_instance_id()) & 65535)/65536.
+
+# Triggered by pile preview or a successful draw, never by bind/reload.
+func arrive(time: float, drawn: bool, delay := 0.) -> void:
+  arrival_start = time + delay
+  from_draw = drawn
+  phase = -1.
+
+func reset_arrival() -> void:
+  arrival_start = -1.
+  from_draw = false
+  phase = -1.
+
+# The right edge opposite the heel is 362 px along the rounded bevel.
+# A travelling crest meets the boot once a lap. Entry and kick each send
+# a separate pressure wave out along both sides of that same path.
+func drive() -> void:
+  var lap := fposmod(phase/3.2 + lap_offset, 1.)
+  var stamp := (1.-smoothstep(.0,.083,minf(lap,1.-lap))) * (1.-tension)
+  var elapsed := phase-arrival_start
+  var entry := clampf(elapsed/(.56 if from_draw else .76),0.,1.) if arrival_start >= 0. else 1.
+  var origin := -578. if from_draw else 0.
+  var power := smoothstep(0.,.12,entry) * (1.-smoothstep(.72,1.,entry))
+  var distance := 762.*entry
+  if age < DURATION:
+    entry = 1.
+    origin = 362.
+    var kick := clampf((age-STRIKE)/.38,0.,1.)
+    distance = 760.*kick*(1.72-.72*kick)
+    power = smoothstep(0.,.07,kick)*(1.-smoothstep(.64,1.,kick))
+    stamp = 0.
+  pulse = Vector4(origin,distance,power,362.+1380.*lap)
+  if artwork:
+    wind.set_shader_parameter("stride_cue",Vector4(stamp,entry,lean,danger))
 
 static func _append_quad(
   verts: PackedVector2Array, uvs: PackedVector2Array,
@@ -136,6 +174,7 @@ func bind(icon: TextureRect, use_art := true) -> void:
   grains.multimesh = shared_grains
   grains.material = ShaderMaterial.new()
   grains.material.shader = Grains
+  grains.material.set_shader_parameter("join_art", use_art)
   add_child(grains)
   # Keep the game's label and its outline last. The ring is local to the
   # icon, so it shares the icon's scale at hand size and on inspection.
@@ -169,7 +208,7 @@ func bind(icon: TextureRect, use_art := true) -> void:
   texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
   socket = worm.mount(icon)
   pit = local.affine_inverse() * icon.get_transform() * (icon.size * .5)
-  var offset := float(hash(get_instance_id()) & 65535)/65536.*1380.
+  var offset := lap_offset*1380.
   for orbit in [front_orbit,rear_orbit]:
     orbit.material.set_shader_parameter("medallion", pit)
     orbit.material.set_shader_parameter("orbit_start", offset)
@@ -177,14 +216,16 @@ func bind(icon: TextureRect, use_art := true) -> void:
   grains.material.set_shader_parameter("medallion", pit)
   rim_fx.set_shader_parameter("medallion", pit)
 
-func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D) -> void:
-  if phase == time and danger == pressure and tension == lift and age == release and trail == spray:
+func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D, drift_x := 0.) -> void:
+  if phase == time and danger == pressure and tension == lift and age == release and trail == spray and lean == drift_x:
     return
   phase = time
   danger = pressure
   tension = lift
   age = release
   trail = spray
+  lean = drift_x
+  drive()
   scatter = smoothstep(STRIKE, 0.09, age) * (1.0 - smoothstep(0.18, 0.76, age))
   gape = smoothstep(0.33, 1.0, danger)
   fangs = smoothstep(0.68, 0.97, danger)
@@ -207,6 +248,10 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
   gusts.sample(phase)
   gusts.apply(dunes)
   gusts.apply(grains.material)
+  var pull := Vector2(tension, lean)
+  for mat in [dunes, grains.material, front_orbit.material, rear_orbit.material]:
+    mat.set_shader_parameter("pulse", pulse)
+    mat.set_shader_parameter("pull", pull)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
   var motion := Vector4(gusts.travel, phase, danger, tension)

@@ -28,16 +28,21 @@ func mount(pack: String, extra_scripts: Array) -> bool:
     return false
   # Stock MegaDot behaviours require a live run. Bind inert Control scripts
   # in this preview process only, keeping the original PackedScene nodes.
-  for path in [
+  substitute_controls([
     "res://addons/mega_text/MegaLabel.cs",
     "res://addons/mega_text/MegaRichTextLabel.cs",
-  ] + extra_scripts:
+  ] + extra_scripts)
+
+  regular = load("res://fonts/zhs/SourceHanSerifSC-Medium.otf")
+  bold = load("res://fonts/zhs/SourceHanSerifSC-Bold.otf")
+  return regular != null and bold != null
+
+func substitute_controls(paths: Array) -> void:
+  for path in paths:
+    if ResourceLoader.has_cached(path):
+      continue
     var placeholder := GDScript.new()
     placeholder.source_code = "extends Control"
     placeholder.reload()
     placeholder.take_over_path(path)
     stand_ins.append(placeholder)
-
-  regular = load("res://fonts/zhs/SourceHanSerifSC-Medium.otf")
-  bold = load("res://fonts/zhs/SourceHanSerifSC-Bold.otf")
-  return regular != null and bold != null

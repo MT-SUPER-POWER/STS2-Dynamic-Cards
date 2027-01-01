@@ -2,7 +2,7 @@
 
 ## 未发布
 
-- **[狂乱逃离（#33）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/33)**　提牌时，沙石从卡角落入无厌沙虫口中，前后两对触肢随牌偏转。打出时沙虫扑起，七颗牙合拢后沉回沙里。嘴、牙和触肢沿用游戏原画，Blender 曲面托起口缘和喉咙。16 块碎岩在卡框前后独立翻滚。`pnpm preview frantic_escape --compare` 可对照沙坑三档、打出与撤回。
+- **[狂乱逃离（#33）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/33)**　沙虫造牌时六张牌依次起风，抽牌时沙浪从费用圈绕向四边。平时金靴随沙浪压地，提牌时飘带和砂砾随横拖偏转。打出时金靴蹬地，沙石甩出画框，沙虫扑空。保留游戏原画的嘴、牙和触肢，用 Blender 曲面承托口缘。运行 `pnpm preview frantic_escape --layers` 同步看卡面、卡框和完整效果，按 B 切换沙虫战场。
 
 ## v0.8.1
 

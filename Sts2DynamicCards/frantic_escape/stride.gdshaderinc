@@ -11,11 +11,15 @@ vec2 stride(vec2 p) {
   vec2 knee = vec2(431.,298.);
   vec2 ankle = vec2(737.,400.);
   vec2 shift = tension * vec2(4.,12.) + push * vec2(13.,-5.) - flight * vec2(36.,23.);
+  float entry = stride_cue.y;
+  float step_down = stride_cue.x;
+  float kick_up = smoothstep(.0,.29,entry)*(1.-smoothstep(.29,.69,entry));
+  shift += vec2(13.*stride_cue.z+6.*step_down,11.*step_down-17.*kick_up);
   vec2 q = p - shift * weight;
   float lower = smoothstep(376.,543.,q.x) * smoothstep(216.,293.,q.y);
-  q = turn_about(q,knee,lower*(.051*tension + .011*push - .132*flight));
+  q = turn_about(q,knee,lower*(.051*tension + .011*push - .132*flight + .025*step_down - .047*kick_up));
   float toe = smoothstep(624.,744.,q.x + .34*(q.y - 400.));
-  return turn_about(q,ankle,toe*(.021*tension - .125*push - .14*flight));
+  return turn_about(q,ankle,toe*(.021*tension - .125*push - .14*flight - .055*step_down + .061*kick_up));
 }
 
 // Separate the blue cloth, ink outline and gold heel from red terrain.

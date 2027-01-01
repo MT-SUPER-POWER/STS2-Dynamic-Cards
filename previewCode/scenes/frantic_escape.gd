@@ -2,18 +2,22 @@ extends "res://previewCode/shared/single_card.gd"
 
 const Sand := preload("res://Sts2DynamicCardsCode/frantic_escape/sand.gd")
 const Burrow := preload("res://Sts2DynamicCardsCode/frantic_escape/burrow.gd")
+const ARENA := "res://scenes/backgrounds/the_insatiable_boss/the_insatiable_boss_background.tscn"
 const LIFT := 155.0
 const PLAY_AT := 0.78
 const COUNTS := [4, 2, 1, 1]
 const TITLES := ["沙坑 4   ·   常态", "沙坑 2   ·   流沙", "沙坑 1   ·   露齿", "提牌   ·   扑咬 / 撤回"]
 const COMPARE_PERIOD := 4.8
 const BITE_AT := 3.12
+const LAYER_TITLES := ["仅卡面", "仅卡框", "卡面与卡框"]
 @export var compare := false
+@export var layers := false
 
 class Sample:
   var view: Control
   var fx: Sand
   var label: Label
+  var pit: Burrow
 
   func _init(target: Control, effect: Sand, caption: Label) -> void:
     view = target
@@ -25,6 +29,7 @@ var frame := Sand.new()
 var burrow := Burrow.new()
 var detail: TextureRect
 var surface: TextureRect
+var arena: Control
 var art := false
 var slow := false
 var count := 4
@@ -49,19 +54,34 @@ func _ready() -> void:
   build_backdrop(Color(0.57, 0.22, 0.08))
   add_child(burrow)
   show_card("frantic_escape", frame)
+  layers = layers or OS.get_cmdline_user_args().has("--layers")
+  if layers:
+    sync_flow(frame)
   surface = bind_art(card, frame)
   burrow.bind(frame.worm, self)
-  compare = compare or OS.get_cmdline_user_args().has("--compare")
+  compare = layers or compare or OS.get_cmdline_user_args().has("--compare")
   if compare:
-    for i in range(COUNTS.size() - 1):
+    var titles := LAYER_TITLES if layers else TITLES
+    for i in range(titles.size() - 1):
       var view := make_card(self, "frantic_escape")
       var fx := Sand.new()
       view.get_node("%OverlayContainer").add_child(fx)
-      bind_art(view, fx)
-      samples.append(Sample.new(view, fx, make_label(32, LABEL)))
+      var sample := Sample.new(view, fx, make_label(32, LABEL))
+      if layers:
+        sync_flow(fx)
+        bind_art(view, fx, i == 1, i == 0)
+        if i == 1:
+          sample.pit = Burrow.new()
+          add_child(sample.pit)
+          move_child(sample.pit,view.get_index())
+          sample.pit.bind(fx.worm, self)
+      else:
+        bind_art(view, fx)
+      samples.append(sample)
     samples.append(Sample.new(card, frame, make_label(32, LABEL)))
+    samples.back().pit = burrow
     for i in samples.size():
-      samples[i].label.text = TITLES[i]
+      samples[i].label.text = titles[i]
       samples[i].view.get_node("%EnergyLabel").text = "1"
     _process(0)
     return
@@ -73,24 +93,55 @@ func _ready() -> void:
   get_window().focus_exited.connect(cancel_drag)
   _process(0)
 
-func bind_art(view: Control, fx: Sand) -> TextureRect:
-  fx.bind(view.get_node("%EnergyIcon"))
+# Use identical motion only for the three-way layer comparison.
+func sync_flow(fx: Sand) -> void:
+  fx.lap_offset = .38
+  fx.gusts = Sand.Gusts.new(1535)
+
+func bind_art(view: Control, fx: Sand, use_frame := true, use_art := true) -> TextureRect:
+  fx.bind(view.get_node("%EnergyIcon") if use_frame else null, use_art)
   var portrait: TextureRect = view.get_node("%Portrait")
-  portrait.texture = fx.artwork
-  portrait.material = fx.wind
+  if use_art:
+    portrait.texture = fx.artwork
+    portrait.material = fx.wind
   return portrait
 
+# Render the installed sandfall and floor only. Actors, UI and combat
+# logic require a live run and are not part of this independent scene.
+func toggle_arena() -> void:
+  if arena:
+    arena.visible = not arena.visible
+    return
+  assets.substitute_controls([
+    "res://src/Core/Nodes/Rooms/NCombatBackground.cs",
+    "res://src/Core/Nodes/Rooms/NCombatBackgroundLayer.cs",
+    "res://src/Core/Debug/NBgLayerDebug.cs",
+  ])
+  var scene := load(ARENA) as PackedScene
+  if not scene:
+    return
+  arena = scene.instantiate()
+  add_child(arena)
+  move_child(arena, 1)
+  position_arena()
+  resized.connect(position_arena)
+
+func position_arena() -> void:
+  arena.position = size*.5
+  arena.scale = Vector2.ONE*maxf(size.x/1920.,size.y/1080.)
+
 func compare_states() -> void:
-  # The three reference cards stay at rest. Only the fourth card moves,
-  # leaving its burrow anchored at the original lower edge.
+  # Keep the countdown references still. In layer mode all three
+  # cards share the gesture, but only the two frame samples have pits.
   var height := size.y - (72.0 if hint.visible else 0.0)
   # Leave the outer orbit and the fourth card's lateral reach on screen.
-  var zoom := minf(size.x / 1810., height / 740.)
+  var zoom := minf(size.x / (1460. if layers else 1810.), height / 740.)
   var home := height * 0.5 + 16 * zoom
-  # Start with the hole open so it is visible in a still preview too.
-  var cycle := clock + 1.86
-  var beat := fposmod(cycle, COMPARE_PERIOD)
-  var accepted := floori(cycle / COMPARE_PERIOD) % 2 == 0
+  # The countdown view starts with the hole open. Layer mode starts at creation.
+  var period := COMPARE_PERIOD + (1.8 if layers else 0.)
+  var cycle := clock + (0. if layers else 1.86)
+  var beat := fposmod(cycle, period) - (1.8 if layers else .0)
+  var accepted := floori(cycle / period) % 2 == 0
   release = clampf(beat-BITE_AT, 0., Sand.DURATION) if accepted and beat >= BITE_AT else Sand.DURATION
   var retract := smoothstep(3.43, 4.04, beat) if accepted else smoothstep(3.27, 4.33, beat)
   travel = smoothstep(.32, 1.10, beat) * (1.-retract)
@@ -103,31 +154,40 @@ func compare_states() -> void:
     sample.view.position = Vector2(x, home)
     sample.label.position = Vector2(x, home + 294 * zoom) - sample.label.size * 0.5
     var lift := 0.0
-    var sample_pressure := pressure_for_count(COUNTS[i])
+    var sample_pressure := 1. if layers else pressure_for_count(COUNTS[i])
     var elapsed := Sand.DURATION
     var spray := Transform2D.IDENTITY
-    if sample.view == card:
+    if layers:
+      var start := floorf(cycle / period) * period
+      if not is_equal_approx(sample.fx.arrival_start, start):
+        sample.fx.arrive(start, not accepted)
+    if layers or sample.view == card:
       lift = travel
-      burrow.scale = card.scale
-      burrow.position = card.position + Vector2(0, 207 * zoom)
       elapsed = release
       var kick := 10.*sin(PI*smoothstep(.0,.26,elapsed))
       var offset := Vector2(sway, -106.*lift - kick)
-      card.position += offset * zoom
-      burrow.pose(clock, lift, elapsed, offset, true)
+      if sample.pit:
+        sample.pit.scale = sample.view.scale
+        sample.pit.position = sample.view.position + Vector2(0, 207 * zoom)
+        sample.pit.pose(clock, lift, elapsed, offset, true)
+      sample.view.position += offset * zoom
       if elapsed < Sand.DURATION:
         var x_at_kick := 12.*sin(BITE_AT*3.3)+18.*sin(BITE_AT*1.25)
         spray.origin = Vector2(x_at_kick, -106.) - offset
       var played := accepted and beat >= BITE_AT
-      card.get_node("%EnergyLabel").text = "2" if played else "1"
+      sample.view.get_node("%EnergyLabel").text = "2" if played else "1"
       if played:
         sample_pressure = move_toward(sample_pressure, pressure_for_count(2), maxf(0., elapsed-.31)*1.5)
-    sample.fx.pose(clock, sample_pressure, lift, elapsed, spray)
+    sample.fx.pose(clock, sample_pressure, lift, elapsed, spray, sway/90.*lift)
   hint.position = Vector2((size.x - hint.size.x) * 0.5, size.y - hint.size.y - 18)
-  hint.text = "第四张  %s     S  %s     空格  %s     R  重置" % [
-    "打出" if accepted else "撤回", "常速" if slow else "慢放", "暂停" if automatic else "继续"]
+  var stage := "打出" if accepted else "撤回"
+  if layers and beat < 0.:
+    stage = "生成" if accepted else "抽入"
+  hint.text = "%s  %s     B  战场     S  %s     空格  %s     R  重置" % [
+    "三层同步" if layers else "第四张", stage, "常速" if slow else "慢放", "暂停" if automatic else "继续"]
 
 func reset_demo() -> void:
+  frame.reset_arrival()
   art = false
   slow = false
   count = 4
@@ -215,12 +275,12 @@ func _process(delta: float) -> void:
     var blast := Vector2.ZERO
     if release < Sand.DURATION:
       blast = Vector2(release_x - sway, LIFT * (travel - released_from) + 14 * impulse) / card.scale
-    frame.pose(clock, pressure, travel, release, Transform2D(0, blast))
+    frame.pose(clock, pressure, travel, release, Transform2D(0, blast), sway/115.*travel)
   hint.position = Vector2((size.x - hint.size.x) * 0.5, 18 if hand_size else size.y - hint.size.y - 18)
   var action := "上拖 / D  挣脱"
   if dragging:
     action = "松手挣脱" if travel > PLAY_AT else "继续上拖"
-  hint.text = "1–4 / ↑ ↓  沙坑 %d     %s     S  %s     空格  %s     Tab  %s     H  %s     V  %s     R  重置" % [
+  hint.text = "1–4  沙坑 %d     G  生成     J  抽入     %s     B  战场     S  %s     空格  %s     Tab  %s     H  %s     V  %s     R  重置" % [
     count, action, "常速" if slow else "慢放", "暂停" if automatic else "继续",
     "整牌" if art else "放大立绘", "整牌" if hand_size and not art else "手牌", "原版" if effects else "动效"]
 
@@ -259,6 +319,9 @@ func _input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
   if not event.is_pressed() or event.is_echo():
     return
+  if event.keycode == KEY_B:
+    toggle_arena()
+    return
   if compare:
     if event.keycode == KEY_S:
       slow = not slow
@@ -266,6 +329,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
       super._unhandled_key_input(event)
     return
   match event.keycode:
+    KEY_G, KEY_J when not dragging and demo < 0 and release >= Sand.DURATION:
+      effects = true
+      automatic = true
+      frame.arrive(clock, event.keycode == KEY_J)
     KEY_D when not dragging and demo < 0 and release >= Sand.DURATION:
       demo = 0.0
       automatic = true

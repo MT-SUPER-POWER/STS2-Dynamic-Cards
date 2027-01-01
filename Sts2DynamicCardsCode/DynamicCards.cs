@@ -244,16 +244,19 @@ public static partial class DynamicCards
     frame.Call("bind_card", kind, portrait, sample,
       layers.HasFlag(Layers.Frame), layers.HasFlag(Layers.Art), focus, card);
     if (model is Normality { Affliction: Bound }) frame.Call("normality_bound", true);
-    // v0.115.0: CardCmd.PreviewInternal parents pile previews directly to
-    // these containers. A pooled NCard may reload before it is parented.
-    // Check once after insertion. Never infer a reveal from the pile alone.
-    if (model is Beckon { IsMutable: true } && model.Pile?.Type is PileType.Draw or PileType.Discard)
+    // v0.115.0: LiquifyMove creates three Draw and three Discard cards and
+    // CardCmd.PreviewInternal parents the views after NCard.Create. Match
+    // only local, revealed pile previews. Recheck those parents on updates.
+    if (model is (Beckon or FranticEscape) && model.IsMutable && model.Pile?.Type is PileType.Draw or PileType.Discard)
       Callable.From(() =>
       {
         if (!GodotObject.IsInstanceValid(card) || AttachedFrame(card) != frame ||
             NCombatRoom.Instance?.Ui is not { } ui || !LocalContext.IsMine(model)) return;
         var parent = card.GetParent();
-        if (parent == ui.CardPreviewContainer || parent == ui.MessyCardPreviewContainer)
+        if (parent != ui.CardPreviewContainer && parent != ui.MessyCardPreviewContainer) return;
+        if (model is FranticEscape)
+          frame.Call("escape_generated", Math.Min(card.GetIndex(), 5) * .06f);
+        else
           frame.Call("beckon_revealed");
       }).CallDeferred();
     Diagnostics.StopTimer(Diagnostics.HookId.Attach, tAttach);
@@ -322,14 +325,14 @@ public static partial class DynamicCards
   }
 
   // v0.115.0: DrawInternal records each successful draw after hand insertion,
-  // before AfterCardDrawn. Ignite Soot or close Wither's hands only on
-  // a real draw. Recheck the history call site on updates.
+  // before AfterCardDrawn. Only a real draw ignites Soot, closes Wither's
+  // hands or sweeps sand from the cost icon. Recheck that order on updates.
   [HarmonyPatch(typeof(CombatHistory), nameof(CombatHistory.CardDrawn))]
   private static class StatusDrawPatch
   {
     private static void Postfix(CardModel card)
     {
-      if (card is Soot or Wither && LocalContext.IsMine(card))
+      if (card is Soot or Wither or FranticEscape && LocalContext.IsMine(card))
         AttachedFrame(NPlayerHand.Instance?.GetCard(card))?.Call("card_drawn");
     }
   }

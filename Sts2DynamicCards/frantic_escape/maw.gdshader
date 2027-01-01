@@ -44,7 +44,7 @@ void fragment() {
   // Slide the seven teeth in, then seat the rounded biting surfaces.
   vec4 open_teeth = texture(teeth, face/(1.59-.23*snap+.024*pulse)+.5);
   open_teeth.rgb *= vec3(.93,.81,.69)*(.92+.08*face.y);
-  open_teeth.a *= 1.-smoothstep(.52,.85,snap);
+  open_teeth.a *= smoothstep(.015,.25,snap)*(1.-smoothstep(.52,.85,snap));
   paint = over(paint,open_teeth);
   vec4 bite = texture(shut,face*.609+.5);
   // Start at the roots, then close the last gap at the centre.
@@ -55,5 +55,7 @@ void fragment() {
   vec4 lip = texture(rim,vec2(-face.y,face.x)*.5+.5);
   lip.rgb *= vec3(.94,.84,.76)*(.95+.08*face.y);
   paint = over(paint,lip);
+  float buried = smoothstep(.46,1.,face.y+.14*sin(face.x*6.+phase*1.7));
+  paint.rgb = mix(paint.rgb,vec3(.76,.54,.32)*paint.a,buried*.66);
   COLOR = paint*vec4(COLOR.rgb,1.)*(COLOR.a*strength);
 }
