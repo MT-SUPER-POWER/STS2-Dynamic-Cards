@@ -12,8 +12,11 @@ var burst_age := DURATION
 var launch := Transform2D.IDENTITY
 var lift := 0.0
 var pressure := -1.0
+var displayed_cost := 1
+var _cost_label: Label
 
 func configure(surface: TextureRect, portrait: TextureRect) -> void:
+  _cost_label = portrait.get_node_or_null("%EnergyLabel") as Label
   bind(portrait.get_node("%EnergyIcon") if show_frame else null, surface != null)
   if surface:
     surface.texture = artwork
@@ -48,6 +51,13 @@ func detach() -> void:
     if is_instance_valid(extra):
       extra.hide()
       extra.queue_free()
+
+# v0.115.0 NCard.UpdateEnergyCostVisuals has resolved global and local
+# modifiers already. Never invoke those game hooks a second time here.
+func sample_cost() -> void:
+  var text := _cost_label.text if is_instance_valid(_cost_label) else ""
+  var amount := text.to_int() if text.is_valid_int() else -1
+  displayed_cost = amount if amount >= 0 else 1
 
 func begin_drag() -> void:
   pulling = true
@@ -101,4 +111,4 @@ func update(time: float, delta: float, count: int) -> void:
     launch = canvas
   elif burst_age < DURATION:
     spray = canvas.affine_inverse() * launch
-  pose(time, pressure, lift, burst_age, spray, drift)
+  pose(time, pressure, lift, burst_age, spray, drift, displayed_cost)

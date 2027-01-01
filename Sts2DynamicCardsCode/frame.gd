@@ -429,6 +429,8 @@ func _process(delta: float) -> void:
   until_sample -= delta
   if until_sample <= 0.0:
     var value: int = read_state.call()
+    if effect is Escape:
+      effect.sample_cost()
     if value != state:
       if state >= 0:
         age = 0.0

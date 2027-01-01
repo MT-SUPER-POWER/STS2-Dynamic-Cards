@@ -1,7 +1,6 @@
 #include "res://Sts2DynamicCards/frantic_escape/pressure.gdshaderinc"
 
 uniform float phase;
-uniform float danger;
 uniform vec2 medallion;
 uniform float travel;
 uniform vec4 front;

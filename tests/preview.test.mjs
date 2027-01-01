@@ -114,6 +114,16 @@ test('scene options follow the Godot user argument separator', () => {
   ]);
 });
 
+test('Frantic Escape compares costs separately from Sandpit or layers', () => {
+  assert.deepEqual(previewScenes(['frantic_escape', '--costs', '--clean']), [
+    ['res://preview/frantic_escape.tscn', '--', '--costs', '--clean'],
+  ]);
+  for (const mode of ['--layers', '--compare']) {
+    assert.throws(() => previewArgs(['frantic_escape', '--costs', mode]), /Choose/);
+  }
+  assert.throws(() => previewArgs(['debris', '--costs']), /Unsupported/);
+});
+
 test('Frantic Escape compares three layers in one scene', () => {
   assert.deepEqual(previewScenes(['frantic_escape', '--layers', '--clean']), [
     ['res://preview/frantic_escape.tscn', '--', '--layers', '--clean'],

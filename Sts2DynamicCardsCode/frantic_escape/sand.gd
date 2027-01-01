@@ -14,6 +14,8 @@ const DURATION := 1.0
 const CONTACT := Vector2(80, -17)
 const STRIKE := 0.044
 const STREAM_COUNT := 514
+const WIND_BY_COST := [0., .16, .53, .81, 1.]
+const WIND_RAMP := 1.85
 const Orbit := preload("orbit.gd")
 const BURST_COUNT := 420
 const WHIRLPOOL_COUNT := 56
@@ -52,7 +54,10 @@ var lean := 0.0
 var arrival_start := -1.0
 var from_draw := false
 var pulse := Vector4.ZERO
-var grasp := Vector4.ZERO
+var wind_level := 0.
+var wind_time := 0.
+var _last_time := -1.
+var _last_cost := -1
 var lap_offset := float(hash(get_instance_id()) & 65535)/65536.
 
 # Triggered by pile preview or a successful draw, never by bind/reload.
@@ -66,16 +71,13 @@ func reset_arrival() -> void:
   from_draw = false
   phase = -1.
 
-# The right edge opposite the heel is 362 px along the rounded bevel.
-# A travelling crest meets the boot once a lap. Entry and kick each send
-# a separate pressure wave out along both sides of that same path.
+# The leading spiral meets the heel once per revolution. The flat sand
+# on the bevel carries a separate impact wave on creation, draw or play.
 func drive() -> void:
-  var lap := fposmod(phase/3.2 + lap_offset, 1.)
+  var lap := fposmod(wind_time/3.2 + lap_offset, 1.)
   var stamp := (1.-smoothstep(.0,.083,minf(lap,1.-lap))) * (1.-tension)
   var elapsed := phase-arrival_start
   var entry := clampf(elapsed/(.56 if from_draw else .76),0.,1.) if arrival_start >= 0. else 1.
-  if socket:
-    grasp = grip(entry)
   var origin := -578. if from_draw else 0.
   var power := smoothstep(0.,.12,entry) * (1.-smoothstep(.72,1.,entry))
   var distance := 762.*entry
@@ -88,7 +90,7 @@ func drive() -> void:
     stamp = 0.
   pulse = Vector4(origin,distance,power,362.+1380.*lap)
   if artwork:
-    wind.set_shader_parameter("stride_cue",Vector4(stamp,entry,lean,danger))
+    wind.set_shader_parameter("stride_cue",Vector4(stamp,entry,lean,wind_level))
 
 static func _append_quad(
   verts: PackedVector2Array, uvs: PackedVector2Array,
@@ -215,36 +217,35 @@ func bind(icon: TextureRect, use_art := true) -> void:
   for orbit in [front_orbit,rear_orbit]:
     orbit.material.set_shader_parameter("medallion", pit)
     orbit.material.set_shader_parameter("orbit_start", offset)
-    if worm.forearm and worm.finger:
-      orbit.material.set_shader_parameter("forearm",worm.forearm)
-      orbit.material.set_shader_parameter("finger",worm.finger)
+    orbit.material.set_shader_parameter("join_art",use_art)
   dunes.set_shader_parameter("medallion", pit)
   grains.material.set_shader_parameter("medallion", pit)
   rim_fx.set_shader_parameter("medallion", pit)
 
-# At two ticks one hook takes the lower edge. On the last tick the
-# other reaches the boot. An accepted kick frees the nearer one first.
-func grip(progress: float) -> Vector4:
-  if not worm.forearm or not worm.finger:
-    return Vector4.ZERO
-  var left := smoothstep(.36,.65,danger)
-  var right := smoothstep(.69,.98,danger)
-  # Let the wave from the cost icon or the foot reach each catch before
-  # its joint folds in. The grip follows the wave even during an early play.
-  if progress < 1.:
-    left *= smoothstep(.15 if from_draw else .24, .38 if from_draw else .46, progress)
-    right *= smoothstep(.32 if from_draw else .39, .54 if from_draw else .61, progress)
-  if age >= DURATION:
-    return Vector4(left,right,0.,0.)
-  var recover := smoothstep(.68,.98,age)
-  var far := smoothstep(.095,.166,age)
-  var near := smoothstep(STRIKE,.127,age)
-  return Vector4(left*(1.-far+recover), right*(1.-near+recover),
-    left*4.*far*(1.-far), right*4.*near*(1.-near))
+# Integrate angular speed instead of multiplying a running clock by the
+# cost. Discounts and higher costs cannot teleport stones across the art.
+static func strength_for_cost(cost: int) -> float:
+  return WIND_BY_COST[clampi(cost,0,WIND_BY_COST.size()-1)]
 
-func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D, drift_x := 0.) -> void:
-  if phase == time and danger == pressure and tension == lift and age == release and trail == spray and lean == drift_x:
+func advance_wind(time: float, cost: int) -> void:
+  var target := strength_for_cost(cost)
+  if _last_time < 0. or time < _last_time:
+    wind_level = target
+    wind_time = time * (.75+1.28*target)
+  else:
+    var dt := time-_last_time
+    var before := wind_level
+    var ramp := minf(dt,absf(target-before)/WIND_RAMP)
+    wind_level = move_toward(before,target,dt*WIND_RAMP)
+    # Only the ramp is a trapezoid. A long frame may finish at steady speed.
+    wind_time += dt*(.75+1.28*wind_level) + ramp*.64*(before-wind_level)
+  _last_time = time
+
+func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D, drift_x := 0., cost := 1) -> void:
+  if phase == time and cost == _last_cost and danger == pressure and tension == lift and age == release and trail == spray and lean == drift_x:
     return
+  _last_cost = cost
+  advance_wind(time,cost)
   phase = time
   danger = pressure
   tension = lift
@@ -271,22 +272,21 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
     cloud.rotation = trail.get_rotation()
     cloud.scale = trail.get_scale()
     cloud.material.set_shader_parameter("age", age - STRIKE)
-  gusts.sample(phase)
+  gusts.sample(wind_time)
   gusts.apply(dunes)
   gusts.apply(grains.material)
   var pull := Vector2(tension, lean)
+  var storm := Vector2(wind_time,wind_level)
   for mat in [dunes, grains.material, front_orbit.material, rear_orbit.material]:
     mat.set_shader_parameter("pulse", pulse)
     mat.set_shader_parameter("pull", pull)
-    mat.set_shader_parameter("grasp", grasp)
+    mat.set_shader_parameter("storm", storm)
   dunes.set_shader_parameter("phase", phase)
-  dunes.set_shader_parameter("danger", danger)
-  var motion := Vector4(gusts.travel, phase, danger, tension)
   for orbit in [front_orbit,rear_orbit]:
-    orbit.material.set_shader_parameter("state", motion)
+    orbit.material.set_shader_parameter("phase",phase)
     orbit.material.set_shader_parameter("scatter", scatter)
   grains.material.set_shader_parameter("phase", phase)
-  grains.material.set_shader_parameter("danger", danger)
+  grains.material.set_shader_parameter("scatter",scatter)
   rim_fx.set_shader_parameter("phase", phase)
   rim_fx.set_shader_parameter("danger", danger)
   rim_fx.set_shader_parameter("vanish", vanish)
@@ -309,7 +309,7 @@ static func make_grains() -> MultiMesh:
   mesh.use_custom_data = true
   mesh.mesh = QuadMesh.new()
   mesh.instance_count = STREAM_COUNT
-  mesh.custom_aabb = AABB(Vector3(-224, -304, 0), Vector3(448, 608, 1))
+  mesh.custom_aabb = AABB(Vector3(-260, -310, 0), Vector3(520, 620, 1))
   for i in STREAM_COUNT:
     var v := drift(i)
     mesh.set_instance_transform_2d(i, Transform2D.IDENTITY)

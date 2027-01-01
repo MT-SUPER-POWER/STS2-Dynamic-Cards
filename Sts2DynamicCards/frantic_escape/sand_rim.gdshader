@@ -3,6 +3,7 @@ render_mode unshaded;
 
 #include "res://Sts2DynamicCards/frantic_escape/current.gdshaderinc"
 
+uniform float danger;
 uniform float vanish;
 varying vec4 shade;
 

@@ -10,7 +10,7 @@ uniform float flight;
 uniform float dispersion;
 uniform float release_age;
 uniform vec4 stones[7];
-uniform vec4 stride_cue; // heel beat, arrival, lateral pull, danger
+uniform vec4 stride_cue; // heel beat, arrival, lateral pull, wind strength
 varying vec4 tint;
 
 #include "res://Sts2DynamicCards/frantic_escape/shale.gdshaderinc"

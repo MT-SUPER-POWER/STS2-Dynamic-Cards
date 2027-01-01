@@ -11,6 +11,7 @@
  * pnpm preview wither --wither=38       从指定强化层数启动（不能与 --compare 同时使用）
  * pnpm preview regret --compare         同屏对比，亦支持 frantic_escape 和 wither
  * pnpm preview frantic_escape --layers  同步对照仅卡面、仅卡框和两者联动
+ * pnpm preview frantic_escape --costs   固定沙坑，同屏对比 1、2、3 费风沙
  * pnpm preview normality --hand --compare  对比五张手牌的铁索连环和绷紧抽链（亦支持 --chain=a / --chain=b）
  *
  * 需要 Godot 4.5.1 Mono 与游戏 PCK（在 Directory.Build.props 配置 GodotPath / Sts2Path，
@@ -120,13 +121,16 @@ export function previewArgs([name, ...args]) {
   ) {
     throw new Error('Choose --compare or a single --wither=LEVEL.');
   }
-  if (card === 'frantic_escape' && args.includes('--layers') && args.includes('--compare')) {
-    throw new Error('Choose --compare or --layers.');
+  if (
+    card === 'frantic_escape' &&
+    ['--layers', '--compare', '--costs'].filter(mode => args.includes(mode)).length > 1
+  ) {
+    throw new Error('Choose --compare, --layers or --costs.');
   }
   for (const arg of args) {
     if (card === 'bad_luck' && ['--combat', '--exhaust'].includes(arg)) continue;
     if (card === 'debris' && arg === '--hand') continue;
-    if (card === 'frantic_escape' && arg === '--layers') continue;
+    if (card === 'frantic_escape' && ['--layers', '--costs'].includes(arg)) continue;
     if (['regret', 'frantic_escape', 'wither'].includes(card) && arg === '--compare') continue;
     if (card === 'beckon' && ['--compare', '--soul=a2', '--soul=b4'].includes(arg)) continue;
     if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg))
@@ -171,7 +175,7 @@ async function preview(args) {
     console.log('pnpm preview    ↑↓ 移动，回车单开，空格勾选多张后回车启动，Esc 取消');
     console.log('Cards:', cards.join(', '));
     console.log(
-      'Examples: pnpm preview debris --hand | pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview frantic_escape --layers | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
+      'Examples: pnpm preview debris --hand | pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview frantic_escape --layers | pnpm preview frantic_escape --costs | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
     );
     return;
   }

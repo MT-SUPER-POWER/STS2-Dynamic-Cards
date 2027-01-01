@@ -2,18 +2,20 @@ extends RefCounted
 
 const Shapes := preload("res://Sts2DynamicCardsCode/debris/rock_shapes.gd")
 const Current := preload("res://Sts2DynamicCards/frantic_escape/orbit.gdshader")
-# Uneven clusters. Distance along the bevel, radius, drift, radial offset.
+# Phase (fraction of a revolution), size, angular speed and wind lane.
+# The boot, high pass, low pass and wake have distinct orbital planes.
 const BODIES := [
-  Vector4(38,5,82,1), Vector4(106,13,80,3), Vector4(141,4,80,-6),
-  Vector4(272,7,85,-7), Vector4(315,4,85,9), Vector4(447,10,73,3),
-  Vector4(562,4,94,-3), Vector4(602,7,94,7), Vector4(693,12,77,5),
-  Vector4(811,5,96,6), Vector4(911,7,96,-4), Vector4(934,3,96,7),
-  Vector4(1066,12,84,3), Vector4(1101,4,84,-5), Vector4(1244,7,75,1),
-  Vector4(1327,4,89,3)
+  Vector4(.00,8,1.,0), Vector4(.042,4,1.,0), Vector4(.34,9,.87,0),
+  Vector4(.68,6,1.07,0), Vector4(.69,3,1.07,0), Vector4(.81,5,.93,1),
+  Vector4(.12,8,1.14,1), Vector4(.42,5,1.05,1), Vector4(.51,3,1.05,1),
+  Vector4(.07,5,.89,2), Vector4(.40,8,.75,2), Vector4(.70,4,.95,2),
+  Vector4(.27,6,.84,3), Vector4(.51,4,1.07,3), Vector4(.91,9,.94,3),
+  Vector4(.96,4,.94,3)
 ]
-const STRANDS := 9
-const STEPS := 26
-const JOINT_STEPS := 10
+const STRANDS := 18
+const STEPS := 34
+const SNAGS := 7
+const WOOD := "res://images/rooms/hive/the_insatiable/stump%d.png"
 const EXTENT := Vector2(224, 286)
 static var formation: ArrayMesh
 static var sand_band: ArrayMesh
@@ -33,7 +35,7 @@ func finish() -> ArrayMesh:
     arrays[Mesh.ARRAY_COLOR] = normals
   var result := ArrayMesh.new()
   result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-  result.custom_aabb = AABB(Vector3(-224,-286,-1), Vector3(448,572,2))
+  result.custom_aabb = AABB(Vector3(-256,-314,-1), Vector3(512,628,2))
   return result
 
 # A hollow apron around the rounded card. No fragments inside the text
@@ -49,17 +51,32 @@ func band() -> ArrayMesh:
     indices.append_array([a,a+1,b,b,a+1,b+1])
   return finish()
 
-func build() -> ArrayMesh:
-  # Sand wakes use the same depth and orbit as the tumbling rocks.
-  for i in STRANDS:
-    for j in STEPS+1:
+func strips(count: int, steps: int, code: float) -> void:
+  for i in count:
+    for j in steps+1:
       var k := verts.size()
       for side in [-1.,1.]:
-        verts.append(Vector2(float(j)/STEPS,side))
-        uv.append(Vector2(float(i),-1.))
+        verts.append(Vector2(float(j)/steps,side))
+        uv.append(Vector2(float(i),code))
         normals.append(Color.WHITE)
       if j:
         indices.append_array([k-2,k-1,k, k,k-1,k+1])
+
+func build() -> ArrayMesh:
+  # The same mesh is drawn behind and in front. The first rows are
+  # forked wood, followed by the wind strips and the tumbling rocks.
+  for i in SNAGS:
+    for j in 9:
+      var k := verts.size()
+      for u in [0.,1.]:
+        verts.append(Vector2(u,j/8.))
+        uv.append(Vector2(float(i),-2.))
+        normals.append(Color.WHITE)
+      if j:
+        indices.append_array([k-2,k-1,k, k,k-1,k+1])
+  strips(7,14,-4.) # Crosswind blowing off the trunks
+  strips(STRANDS,STEPS,-1.)
+  strips(BODIES.size(),8,-3.) # One short wake per rock
   for i in BODIES.size():
     var shape := i%Shapes.POINTS.size()
     var data: Array = Shapes.POINTS[shape]
@@ -78,20 +95,6 @@ func build() -> ArrayMesh:
           verts.append(Vector2(p.x,p.y))
           uv.append(Vector2(p.z,float(i + (BODIES.size() if outline else 0))))
           normals.append(Color(n.x,n.y,n.z))
-  # Negative row numbers distinguish the wakes (-1) from the forearm
-  # (-2), contact shadow (-3) and hooked tip (-4) in the same two passes.
-  for side in [-1.,1.]:
-    for part in 3:
-      # Sample along the bone so its tip can curl inwards over the bevel.
-      for j in JOINT_STEPS+1:
-        var k := verts.size()
-        var u := float(j)/JOINT_STEPS
-        for v in [0.,1.]:
-          verts.append(Vector2(v,u) if part == 0 else Vector2(u,v))
-          uv.append(Vector2(side,-2.-part))
-          normals.append(Color.WHITE)
-        if j:
-          indices.append_array([k-2,k-1,k, k,k-1,k+1])
   return finish()
 
 static func ring(parent: CanvasItem, back: bool) -> MeshInstance2D:
@@ -103,6 +106,15 @@ static func ring(parent: CanvasItem, back: bool) -> MeshInstance2D:
   ring_mesh.material.shader = Current
   ring_mesh.material.set_shader_parameter("back", back)
   ring_mesh.material.set_shader_parameter("bodies", PackedVector4Array(BODIES))
+  # Bind the installed background artwork without instantiating the room.
+  var trees := true
+  for i in [1,2,4]:
+    var path := WOOD % i
+    if ResourceLoader.exists(path):
+      ring_mesh.material.set_shader_parameter("stump%d" % i,load(path))
+    else:
+      trees = false
+  ring_mesh.material.set_shader_parameter("trees",trees)
   ring_mesh.show_behind_parent = back
   parent.add_child(ring_mesh)
   return ring_mesh

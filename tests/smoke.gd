@@ -40,6 +40,7 @@ func run() -> void:
     check_preview(demo, id)
     demo.free()
   check_escape_comparison()
+  check_escape_costs()
   check_escape_layers()
   check_escape_descent()
   await check_escape_discard()
@@ -485,8 +486,9 @@ func check_escape_comparison() -> void:
     assert(sample.label.text == demo.TITLES[i])
     assert((sample.fx.gape > 0.0) == (i > 0))
     assert((sample.fx.fangs > 0.0) == (i >= 2))
-    assert((sample.fx.grasp.x == 1.) == (i > 0))
-    assert((sample.fx.grasp.y == 1.) == (i >= 2))
+    # Equal cost, different Sandpit counts. Only the socket changes.
+    assert(sample.fx.wind_level == demo.frame.wind_level)
+    assert(sample.fx.wind_time == demo.frame.wind_time)
     assert((sample.fx.tension > 0.0) == (i == 3))
     if i < 3:
       assert(sample.view.position.y == home.y and sample.fx.socket != demo.frame.socket)
@@ -516,6 +518,49 @@ func check_escape_comparison() -> void:
   assert(demo.clock == 0.0 and demo.card.position.is_equal_approx(lifted))
   demo.free()
 
+func check_escape_costs() -> void:
+  var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
+  demo.costs = true
+  root.add_child(demo)
+  demo.set_process(false)
+  assert(demo.compare and demo.samples.size() == 3 and demo.count == 2)
+  demo._process(.6)
+  var calm := demo.samples[0].fx
+  var breeze := demo.samples[1].fx
+  var gale := demo.samples[2].fx
+  for i in 3:
+    var sample := demo.samples[i]
+    assert(sample.view.get_node("%EnergyLabel").text == str(i+1))
+    assert(sample.fx.gape == calm.gape and sample.fx.fangs == 0.)
+    assert(sample.fx.wind_level == sample.fx.strength_for_cost(i+1))
+    assert(sample.fx.socket.material.get_shader_parameter("warning") == calm.socket.material.get_shader_parameter("warning"))
+  assert(calm.wind_time < breeze.wind_time and breeze.wind_time < gale.wind_time)
+  assert(calm.wind_level < breeze.wind_level and breeze.wind_level < gale.wind_level)
+  # A stepped cost transition and a single long frame travel the same distance.
+  var stepped := EscapePreview.Sand.new()
+  var direct := EscapePreview.Sand.new()
+  for wind in [stepped,direct]:
+    wind.advance_wind(0.,1)
+  direct.advance_wind(1.,3)
+  for i in 60:
+    stepped.advance_wind((i+1)/60.,3)
+  assert(is_equal_approx(stepped.wind_time,direct.wind_time))
+  stepped.free()
+  direct.free()
+  assert(gale.strength_for_cost(4) > gale.wind_level and gale.strength_for_cost(99) == 1.)
+  demo._unhandled_key_input(key_event(KEY_1))
+  demo._process(0.)
+  assert(calm.fangs == 1. and gale.fangs == 1.)
+  var state: Vector2 = gale.front_orbit.material.get_shader_parameter("storm")
+  demo._unhandled_key_input(key_event(KEY_4))
+  demo._process(0.)
+  assert(gale.fangs == 0. and gale.gape == 0.)
+  assert(gale.front_orbit.material.get_shader_parameter("storm") == state)
+  demo._unhandled_key_input(key_event(KEY_R))
+  demo._process(0.)
+  assert(demo.count == 2 and gale.wind_time == 0.)
+  demo.free()
+
 func check_escape_layers() -> void:
   var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
   demo.layers = true
@@ -540,8 +585,10 @@ func check_escape_layers() -> void:
   demo._process(3.25)
   assert(art.view.position.y == both.view.position.y and trim.pit.visible and both.pit.visible)
   assert(trim.fx.gusts.layers == both.fx.gusts.layers)
-  assert(art.fx.grasp == Vector4.ZERO)
-  assert(trim.fx.grasp == both.fx.grasp and both.fx.grasp == Vector4(1.,1.,0.,0.))
+  assert(trim.fx.front_orbit.material.get_shader_parameter("trees"))
+  assert(not trim.fx.front_orbit.material.get_shader_parameter("join_art"))
+  assert(both.fx.front_orbit.material.get_shader_parameter("join_art"))
+  assert(art.fx.wind_level == trim.fx.wind_level and trim.fx.wind_level == both.fx.wind_level)
   assert(trim.fx.lean == both.fx.lean and not is_zero_approx(both.fx.lean))
   demo._process(1.55)
   assert(trim.fx.cloud.visible and both.fx.cloud.visible and art.fx.cloud == null)
@@ -615,8 +662,7 @@ func check_escape_discard() -> void:
     assert(flight and flight.rerouted.size() == 3 and body.get_parent() == demo.card)
     assert(demo.frame.burst_mesh.get_parent() == demo.frame)
     assert(demo.cost == 2 and demo.count == (5 if interrupt else 2))
-    if not interrupt:
-      assert(demo.frame.grasp == Vector4(1.,1.,0.,0.))
+    var before := demo.frame.wind_level
     if grid:
       assert(grid == flight.stream.multimesh)
     grid = flight.stream.multimesh
@@ -629,10 +675,8 @@ func check_escape_discard() -> void:
     demo._process(.4)
     assert(is_equal_approx(flight.elapsed, .105))
     demo._unhandled_key_input(key_event(KEY_SPACE))
-    # Both hooks must have cleared the card before the discard print freezes.
-    demo._process(1./6.-.105)
-    assert(not flight.frozen and demo.frame.grasp == Vector4.ZERO)
-    demo._process(.285-1./6.)
+    demo._process(.18)
+    assert(demo.frame.wind_level > before)
     assert(flight.frozen and flight.capture.render_target_update_mode == SubViewport.UPDATE_DISABLED)
     assert(flight.sheet.material.get_shader_parameter("age") == flight.stream.material.get_shader_parameter("age"))
     if interrupt:
@@ -750,14 +794,15 @@ func check_escape_preview(demo: EscapePreview) -> void:
   # Six independently tumbling pieces and one brief foreground pass.
   # Snapshot the packed array before the next frame reuses its storage.
   var start: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
-  var initial: Vector4 = frame.front_orbit.material.get_shader_parameter("state")
-  assert(initial == frame.rear_orbit.material.get_shader_parameter("state"))
+  var initial: Vector2 = frame.front_orbit.material.get_shader_parameter("storm")
+  assert(initial == frame.rear_orbit.material.get_shader_parameter("storm"))
   assert(start.size() == 7 and start[6].x > 1000)
   demo._process(1.9)
   var moving: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
-  var rolled: Vector4 = frame.front_orbit.material.get_shader_parameter("state")
-  assert(rolled != initial and rolled == frame.rear_orbit.material.get_shader_parameter("state"))
-  assert(is_equal_approx(rolled.y,frame.phase) and is_equal_approx(rolled.x,frame.gusts.travel))
+  var rolled: Vector2 = frame.front_orbit.material.get_shader_parameter("storm")
+  assert(rolled != initial and rolled == frame.rear_orbit.material.get_shader_parameter("storm"))
+  assert(rolled == Vector2(frame.wind_time,frame.wind_level))
+  assert(frame.front_orbit.material.get_shader_parameter("phase") == frame.phase)
   assert(moving[6].x > 0 and moving[6].x < 1000)
   for i in 6:
     assert(start[i].z == moving[i].z and start[i].w != moving[i].w)
@@ -765,7 +810,7 @@ func check_escape_preview(demo: EscapePreview) -> void:
   demo._unhandled_key_input(key_event(KEY_SPACE))
   demo._process(0.7)
   assert(frame.wind.get_shader_parameter("stones") == moving)
-  assert(frame.front_orbit.material.get_shader_parameter("state") == rolled)
+  assert(frame.front_orbit.material.get_shader_parameter("storm") == rolled)
   assert(is_equal_approx(frame.grains.material.get_shader_parameter("phase"), 1.9))
   assert(frame.dunes.get_shader_parameter("front") == frame.gusts.front)
   assert(frame.grains.material.get_shader_parameter("eddy") == frame.gusts.eddy)
@@ -775,7 +820,7 @@ func check_escape_preview(demo: EscapePreview) -> void:
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0)
   assert(frame.wind.get_shader_parameter("stones") == start)
-  assert(frame.front_orbit.material.get_shader_parameter("state") == initial)
+  assert(frame.front_orbit.material.get_shader_parameter("storm") == initial)
   assert(frame.gusts.travel == 0.0 and frame.gusts.front.z == 0.0)
   demo._process(8.0)
   assert(demo.count == 4 and frame.scatter == 0.0 and frame.tension == 0.0)
@@ -784,13 +829,20 @@ func check_escape_preview(demo: EscapePreview) -> void:
     demo._unhandled_key_input(key_event(key))
     demo._process(1)
     assert(demo.count == key - KEY_1 + 1)
-    assert(is_equal_approx(frame.grains.material.get_shader_parameter("danger"), frame.danger))
+    assert(is_equal_approx(frame.grains.material.get_shader_parameter("storm").y, frame.strength_for_cost(1)))
     assert((frame.gape > 0.1) == (demo.count <= 2))
     assert((frame.fangs > 0.0) == (demo.count == 1))
   for i in 4:
     demo._unhandled_key_input(key_event(KEY_DOWN))
   demo._process(1.0)
   assert(demo.count == 1 and frame.danger == 1.0)
+  demo._unhandled_key_input(key_event(KEY_RIGHT))
+  demo._process(.4)
+  assert(demo.cost == 2 and energy.text == "2" and frame.fangs == 1.)
+  assert(frame.wind_level == frame.strength_for_cost(2))
+  demo._unhandled_key_input(key_event(KEY_LEFT))
+  demo._process(.4)
+  assert(demo.cost == 1 and frame.wind_level == frame.strength_for_cost(1))
   demo._unhandled_key_input(key_event(KEY_G))
   demo._process(.27)
   assert(frame.pulse.x == 0. and frame.pulse.z > .99)
@@ -967,23 +1019,41 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
-  var held := Vector4(1.,1.,0.,0.)
-  assert(fx.grasp == held and other.grasp == held)
-  assert(fx.rear_orbit.material.get_shader_parameter("forearm") == fx.worm.forearm)
-  assert(fx.front_orbit.material.get_shader_parameter("finger") == fx.worm.finger)
+  assert(fx.front_orbit.material.get_shader_parameter("trees"))
+  for n in [1,2,4]:
+    var tree = fx.rear_orbit.material.get_shader_parameter("stump%d" % n)
+    assert(tree.resource_path == fx.Orbit.WOOD % n)
+    assert(tree == other.front_orbit.material.get_shader_parameter("stump%d" % n))
+  # Simulate two copies, a cost increase, a discount and a hidden value.
+  var energy := cards[0].get_node("%EnergyLabel") as Label
+  var calm: float = other.wind_level
+  var origin: float = fx.wind_time
+  energy.text = "3"
+  first._process(.06)
+  assert(fx.displayed_cost == 3 and fx.wind_level > calm and fx.wind_level < fx.strength_for_cost(3))
+  assert(fx.wind_time > origin and fx.wind_time-origin < .13)
+  first._process(.45)
+  assert(fx.wind_level == fx.strength_for_cost(3) and other.wind_level == calm)
+  assert(fx.fangs == 1. and other.fangs == 1.)
+  energy.text = "0"
+  first._process(.6)
+  assert(fx.displayed_cost == 0 and fx.wind_level == 0.)
+  for unknown in ["?", "X", "", "-1"]:
+    energy.text = unknown
+    first._process(.3)
+    assert(fx.displayed_cost == 1 and fx.wind_level == calm)
+  energy.text = "1"
   first.escape_generated(.12)
   first._process(.06)
-  assert(fx.pulse.z == 0. and fx.grasp == Vector4.ZERO)
+  assert(fx.pulse.z == 0.)
   first._process(.31)
-  assert(fx.grasp.x > 0. and fx.grasp.y == 0. and other.grasp == held)
   assert(fx.pulse.x == 0. and fx.pulse.z > .99 and other.pulse.z == 0.)
   for mat in [fx.dunes, fx.grains.material, fx.front_orbit.material, fx.rear_orbit.material]:
     assert(mat.get_shader_parameter("pulse") == fx.pulse)
-    assert(mat.get_shader_parameter("grasp") == fx.grasp)
+    assert(mat.get_shader_parameter("storm") == Vector2(fx.wind_time,fx.wind_level))
   first.card_drawn()
   first._process(.18)
   assert(fx.pulse.x < 0. and fx.pulse.z > .99 and not fx.cloud.visible)
-  assert(fx.grasp.x > fx.grasp.y and other.grasp == held)
   first._process(.59)
   assert(fx.pulse.z == 0.)
   first.begin_drag()
@@ -994,7 +1064,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.phase > other.phase)
   assert(fx.front_orbit.mesh == other.front_orbit.mesh)
   assert(fx.front_orbit.material != other.front_orbit.material)
-  assert(fx.front_orbit.material.get_shader_parameter("state") != other.front_orbit.material.get_shader_parameter("state"))
+  assert(fx.front_orbit.material.get_shader_parameter("storm") != other.front_orbit.material.get_shader_parameter("storm"))
   assert(fx.burrow.mouth != other.burrow.mouth)
   assert(fx.burrow.mouth.get_shader_parameter("shut") == other.worm.shut)
   assert(fx.gusts.travel > other.gusts.travel)
@@ -1019,7 +1089,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   first.finish_play(false)
   first._process(0.3)
   assert(not fx.burrow.visible and not fx.cloud.visible)
-  assert(fx.lean == 0. and fx.pulse.z == 0. and fx.grasp == held)
+  assert(fx.lean == 0. and fx.pulse.z == 0. and fx.wind_level == calm)
   first.begin_drag()
   first._process(0.05)
   var landing: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
@@ -1029,15 +1099,14 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   first._process(0.12)
   assert(fx.cloud.visible and not other.cloud.visible)
   assert(fx.pulse.x == 362. and fx.pulse.z > .95 and other.pulse.z == 0.)
-  # The right grip by the boot slips first. The neighbour never lets go.
-  assert(fx.grasp.x > .5 and fx.grasp.y < .1 and fx.grasp.z > 0.)
-  assert(other.grasp == held)
+  assert(fx.scatter > .9 and other.scatter == 0.)
+  energy.text = "2"
   assert(fx.wind.extension > 0.9 and fx.wind.recovery > 0)
   assert(other.wind.extension == 0 and other.wind.stones == idle)
   assert(fx.trail == Transform2D.IDENTITY)
   # The last dust must stay put while the game turns the card into discard.
   first._process(0.12)
-  assert(fx.grasp == Vector4.ZERO and other.grasp == held)
+  assert(fx.wind_level > calm and other.wind_level == calm)
   var dust: Transform2D = fx.cloud.get_global_transform_with_canvas()
   cards[0].rotation += 0.9
   cards[0].scale *= 0.6
@@ -1053,7 +1122,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
       frame._process(1.0 / 60.0)
   for frame in copies:
     assert(frame.effect.fangs == 0 and not frame.effect.cloud.visible)
-    assert(frame.effect.grasp == Vector4(1.,0.,0.,0.))
+    assert(frame.effect.wind_level == frame.effect.strength_for_cost(2 if frame == first else 1))
     assert(not frame.effect.burrow.visible and not frame.effect.burrow.foreground.visible)
     var socket = frame.effect.socket
     var floor_fx = frame.effect.burrow
