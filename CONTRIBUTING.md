@@ -176,4 +176,16 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 对照[离线战斗录像](demo/)检查黏液和虚空。轻拉黏液再取消，确认黏丝回弹。继续提牌时，黏丝应在松手前断开，回拖和打出都不应再次拉丝。将两张不同的虚空放到抽牌堆顶，一次抽两张，确认每张都绕转并亮起一次。
 - 提交时写清做过哪些验证，勿加入本机配置、游戏文件、产物或用户数据。代码统一用两个空格缩进，见 [.editorconfig](.editorconfig)。
 
+## 提交 Pull Request 与准入要求
+
+提交 PR 时请按 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填写完整信息，并在正文写明 `Closes #<issue>` 以自动联动 Project 看板状态。
+
+涉及新增卡牌动效、现有卡重写或着色器 / 渲染管线改动的 PR，**需先在本地完成以下三项并在 PR 中贴出结果，确认达标后再合入**：
+
+1. **效果演示**：附上 `pnpm preview <card_id>` 或局内实机的清晰截图、GIF 或录屏，展示关键触发时机与交互表现。
+2. **动效设置与开关筛选**：接入游戏内「设置 → 游戏设置 → 动态卡牌 → 动效设置」，确保支持「卡图（Art）」与「卡框（Frame）」独立开关、悬停预览，且关闭卡图时不修改原版 `%Portrait` 节点。
+3. **性能基准数据**：先在本地运行 `pnpm benchmark`（读取 `dist/benchmark.json`），在 PR 中贴出与 `vanilla x10` 的中位耗时、P95、CPU µs、Draw Calls 与图元数对比及测试 GPU 环境（统计口径见[性能报告](docs/reports/performance-report.md)）。
+
+非渲染类改动（如文档、CI、配置文案）可在对应项注明 `N/A`。未附齐必需验证材料的卡牌 / 渲染 PR 暂不合入。
+
 [构建与发布](.github/workflows/build.yml) 在推送和 PR 时构建 ZIP，也可手动运行。推送 `vX.Y.Z` 标签会创建 GitHub Release，带后缀的版本发布为预发布版。正式版发布后会自动调用 [Nexus Mods 发布](.github/workflows/nexus.yml) 复用同一份校验过的 ZIP 同步上传（也可手动指定 `tag` 并开启 `dry_run` 预览校验）；需先在仓库配置 Secret `NEXUSMODS_API_KEY`、Variable `NEXUSMODS_FILE_ID`（以及用于同步更新日志的可选 Variable `NEXUSMODS_MOD_ID`），未配置时自动触发会安全跳过，不影响 GitHub Release。Steam 工坊单独更新，见[发布流程](.agents/skills/sts2-workshop-release/SKILL.md)。
