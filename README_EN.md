@@ -111,8 +111,8 @@ Now supports **14 original cards**, each with independent Frame and Artwork togg
 <table align="center">
   <tr>
     <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="100%" alt="Debris Crash Landing ten-card hand preview showing a distant meteor hitting the draw pile, lighting up ten Debris cards in sequence, hovering, and playing one to burn away" /></a><br />
-      <b>Debris</b> · Crash Landing meteor, ten-card hand &amp; play ablation
+      <a href="workshop/asset/Debris-Wide.gif"><img src="workshop/asset/Debris-Wide.gif" width="100%" alt="A meteor explodes beside the draw pile, sending screws and pipes across the screen as smaller fragments hit ten new Debris cards" /></a><br />
+      <b>Debris</b> · Crash Landing and ten-card arrival at full and quarter speed
     </td>
     <td width="50%" align="center" valign="middle">
       <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="100%" alt="Debris close-up showing independently tumbling rocks and metal shards, red pressure gauge while shaking, and the giant screw burning away last when played" /></a><br />

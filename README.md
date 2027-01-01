@@ -111,8 +111,8 @@
 <table align="center">
   <tr>
     <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="100%" alt="碎屑迫降十张手牌演示，陨石从远处加速砸向抽牌堆并依次点亮十张碎屑，悬停抬牌后打出一张高速烧蚀" /></a><br />
-      <b>碎屑</b> · 迫降陨石、十张入手与打出烧蚀
+      <a href="workshop/asset/Debris-Wide.gif"><img src="workshop/asset/Debris-Wide.gif" width="100%" alt="迫降陨石在抽牌堆旁炸开，螺丝和弯管飞向屏幕上沿，小碎片依次击中十张新牌" /></a><br />
+      <b>碎屑</b> · 迫降破碎与十张入手 · 常速和四分之一慢放
     </td>
     <td width="50%" align="center" valign="middle">
       <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="100%" alt="碎屑单卡特写，碎岩与金属片独立翻滚环绕，提牌晃动时压力表转红，上拖打出后大螺丝最后烧红解体" /></a><br />
