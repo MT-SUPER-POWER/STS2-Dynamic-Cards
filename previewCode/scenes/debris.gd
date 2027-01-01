@@ -180,15 +180,13 @@ func _layout(dt: float) -> void:
         turn = 0.
         scale_to = 1.19
     if hand and age<.39:
-      # Card one erupts out of the crater. Each subsequent flash ignites
-      # a new card at the edge of the previous one, with a short overshoot.
-      var rise := 1.-pow(1.-clampf(age/.19,0.,1.),2.4)
-      var from := landing.target if slot==0 else base+Vector2(-127.,45.)
-      base = from.lerp(base,rise)
-      base.y -= 27.*sin(rise*PI)
-      var recoil := sin(PI*smoothstep(.078,.34,age))
-      turn -= (1.-rise)*.53 + .035*recoil
-      scale_to *= (.25+.75*rise+.10*recoil)
+      # The top edge meets its fragment at the peak of ignition. The
+      # follow-through is local to these preview cards, never a game holder.
+      var rise := 1.-pow(1.-clampf(age/Landing.PEAK,0.,1.),2.4)
+      var recoil := sin(PI*smoothstep(Landing.PEAK,.33,age))
+      base += Vector2(-41.,179.)*(1.-rise)+Vector2(6.,19.)*recoil
+      turn -= (1.-rise)*.18 - .033*recoil
+      scale_to *= .65+.35*rise-.031*recoil
     if fx == selected:
       var lift := smoothstep(0.,1.,fx.motion.lift)
       base = held_at+Vector2(drag.x,drag.y*(1. if hand else .62))-Vector2(0,24.*lift)
@@ -255,7 +253,7 @@ func _process(delta: float) -> void:
     elif clock<Landing.HIT:
       status = "打出迫降  ·  陨石坠落"
     elif clock<Landing.FIRST:
-      status = "迫降  ·  撞击抽牌堆"
+      status = "迫降  ·  爆炸飞散"
     else:
       var shown := clampi(floori((clock-Landing.FIRST)/Landing.STEP)+1,0,Landing.CAPACITY)
       status = "迫降  ·  填充手牌  %d / %d" % [shown,Landing.CAPACITY]

@@ -196,6 +196,25 @@ float facet(vec3 p, vec3 axis) {
   return abs(d);
 }
 
+// Nearest two sites on the turning stone give each crust plate a stable
+// outline. Only the meteor uses this, never the small orbiting rocks.
+vec2 crust(vec3 pos) {
+  vec3 p = normalize(pos)+.04*sin(11.*pos.yzx+4.*pos.zxy);
+  float first = -2.;
+  float second = -2.;
+  float plate_light = .0;
+  for (int k=0;k<18;k++) {
+    float z = (float(k)+.5)/9.-1.;
+    float a = float(k)*2.39996;
+    vec3 site = vec3(vec2(cos(a),sin(a))*sqrt(1.-z*z),z);
+    float score = dot(p,site)+.058*sin(float(k)*17.);
+    if (score>first) plate_light = fract(float(k)*.38197);
+    second = max(second,min(first,score));
+    first = max(first,score);
+  }
+  return vec2(first-second,plate_light);
+}
+
 void fragment() {
   vec4 tint=shade;
   if (bolide && mode==.0) {
@@ -205,10 +224,13 @@ void fragment() {
     float branch=facet(material_pos,vec3(-.92,.42,.27));
     float seam2=facet(material_pos,vec3(.68,-.31,.76));
     seam=min(seam,min(branch+.014*(1.-hot),seam2+.036*abs(material_pos.y)));
-    float split=(1.-smoothstep(.004,.028+.018*hot,seam))*smoothstep(-.43,.63,front+.34*material_pos.z);
+    vec2 cell=crust(material_pos);
+    seam=min(cell.x,seam+.025);
+    float split=(1.-smoothstep(.003,.017+.015*hot,seam))*(.34+.66*smoothstep(-.68,.47,front));
+    tint.rgb*=.38+.45*cell.y;
     float heat=hot*hot;
     float rim=smoothstep(.42,.95,front);
-    tint.rgb+=vec3(.47,.055,.004)*heat+vec3(.50,.091,.0)*exp(-seam*16.)*hot;
+    tint.rgb+=vec3(.38,.055,.004)*heat+vec3(.84,.124,.0)*exp(-seam*17.)*(.42+.58*hot);
     tint.rgb=mix(tint.rgb,vec3(1.,.39+.59*heat,.084+.47*heat),split);
     tint.rgb+=vec3(.54,.24,.011)*rim;
     tint.rgb=mix(tint.rgb,vec3(1.,.93,.56),smoothstep(.72,.94,front)*.83);

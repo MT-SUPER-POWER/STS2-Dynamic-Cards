@@ -3,57 +3,72 @@ extends Node2D
 # Coordinates belong to the combat UI. The original pile button, cards,
 # holders and input stay untouched throughout the cue.
 const Rocks := preload("rocks.gd")
+const Wake := preload("discard_wake.gd")
 const Meteor := preload("res://Sts2DynamicCards/debris/meteor.gdshader")
 const Crater := preload("res://Sts2DynamicCards/debris/crater.gdshader")
 const Ejecta := preload("res://Sts2DynamicCards/debris/ejecta.gdshader")
 const Relay := preload("res://Sts2DynamicCards/debris/relay.gdshader")
-const STEP := .087
+const CAPACITY := 10
+const FIRST := .195
+const STEP := .048
 const PEAK := .144
-const END := 2.5
+const END := 1.55
 static var bits: MultiMesh
+static var fragments: MultiMesh
 var meteor: ColorRect
 var nose: MeshInstance2D
 var crater: ColorRect
 var spray := MultiMeshInstance2D.new()
-var relay: ColorRect
+var relay := MultiMeshInstance2D.new()
 var pile: Control
 var age := -.37
 var descent := .37
 var marks: Array[WeakRef] = []
 var delays := PackedFloat32Array()
+var launches := PackedFloat32Array()
+var arrivals := PackedVector4Array()
 var target := Vector2.ZERO
 
 func _ready() -> void:
   set_process(false)
-  meteor = _surface(self,Meteor,Vector2(576,1440),Vector2(288,1152))
+  meteor = _surface(Meteor,Vector2(576,1440),Vector2(288,1152))
   nose = Rocks.make(true)
   meteor.add_child(nose)
   nose.position = meteor.pivot_offset
-  crater = _surface(self,Crater,Vector2(1344,768),Vector2(672,384))
+  crater = _surface(Crater,Vector2(1344,768),Vector2(672,384))
   if not bits:
-    bits = MultiMesh.new()
-    bits.transform_format = MultiMesh.TRANSFORM_2D
-    bits.mesh = QuadMesh.new()
-    bits.mesh.size = Vector2(2,2)
-    bits.instance_count = 256
-    bits.custom_aabb = AABB(Vector3(-800,-920,-1),Vector3(1600,1700,2))
-    for i in bits.instance_count:
-      bits.set_instance_transform_2d(i,Transform2D.IDENTITY)
-  spray.multimesh = bits
-  spray.material = ShaderMaterial.new()
-  spray.material.shader = Ejecta
-  add_child(spray)
-  relay = _surface(self,Relay,Vector2(490,240),Vector2(383,120))
-  relay.hide()
+    bits = _quads(256,AABB(Vector3(-800,-920,-1),Vector3(1600,1700,2)))
+    fragments = _quads(CAPACITY*64,AABB(Vector3(-600,-1600,-1),Vector3(4600,2200,2)))
+  _particles(spray,bits,Ejecta)
+  _particles(relay,fragments,Relay)
+  arrivals.resize(CAPACITY)
 
-func _surface(parent: Node, shader: Shader, dimensions: Vector2, center: Vector2) -> ColorRect:
+func _quads(count: int, bounds: AABB) -> MultiMesh:
+  var mesh := MultiMesh.new()
+  mesh.transform_format = MultiMesh.TRANSFORM_2D
+  mesh.mesh = QuadMesh.new()
+  mesh.mesh.size = Vector2(2,2)
+  mesh.instance_count = count
+  mesh.custom_aabb = bounds
+  for i in count:
+    mesh.set_instance_transform_2d(i,Transform2D.IDENTITY)
+  return mesh
+
+func _particles(node: MultiMeshInstance2D, mesh: MultiMesh, shader: Shader) -> void:
+  node.multimesh = mesh
+  node.material = ShaderMaterial.new()
+  node.material.shader = shader
+  add_child(node)
+  node.hide()
+
+func _surface(shader: Shader, dimensions: Vector2, center: Vector2) -> ColorRect:
   var rect := ColorRect.new()
   rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
   rect.size = dimensions
   rect.pivot_offset = center
   rect.material = ShaderMaterial.new()
   rect.material.shader = shader
-  parent.add_child(rect)
+  add_child(rect)
   return rect
 
 func start(button: Control, seconds: float) -> void:
@@ -64,68 +79,64 @@ func start(button: Control, seconds: float) -> void:
   set_process(true)
   _process(.0)
 
-func register(card: Control) -> float:
-  # The game can deliver the entire group in only a handful of frames.
-  # Stagger light and impacts, never the held nodes or the original tasks.
-  var when := maxf(age,.085+marks.size()*STEP)
-  marks.append(weakref(card))
-  delays.append(when)
-  return maxf(.0,when-age)
+static func departure_time(index: int) -> float:
+  return .023+.004*index
 
-func _contact(i: int) -> Vector2:
-  var card := marks[i].get_ref() as Control
-  if not is_instance_valid(card) or not card.is_inside_tree():
-    return target
-  return to_local(card.get_global_transform()*Vector2(-30.,-174.))
+func register(frame: Node2D) -> float:
+  # The game can deliver the whole hand in one frame. Only stagger our
+  # overlays. Keep a short arc even if damage resolution arrives late.
+  if marks.size()>=CAPACITY:
+    return 0.
+  var when := maxf(age+.054,FIRST if delays.is_empty() else delays[-1]+STEP)
+  marks.append(weakref(frame))
+  delays.append(when)
+  launches.append(maxf(age,departure_time(launches.size())))
+  return when-age
+
+func follow(fly: Node2D, card: Control) -> void:
+  var wake := Wake.new()
+  fly.add_child(wake)
+  wake.track(card)
 
 func _process(delta: float) -> void:
   age += delta
-  if not is_instance_valid(pile) or not pile.is_inside_tree() or age>END:
+  var finish := END if delays.is_empty() else maxf(END,delays[-1]+PEAK+.53)
+  if not is_instance_valid(pile) or not pile.is_inside_tree() or age>finish:
     queue_free()
     return
-  target = to_local(pile.get_global_rect().get_center())
+  var transform_to_ui := get_global_transform_with_canvas().affine_inverse()
+  var center := transform_to_ui*pile.get_global_transform_with_canvas()*(pile.size*.5)
+  target = center+Vector2(85.,-26.)
   visible = pile.is_visible_in_tree()
-  var heading := Vector2(-1.08,1.).normalized()
-  present(age,target,heading,.81)
-  # Reveal the pile count again as soon as the traveling flare passes.
-  crater.modulate.a = 1.-smoothstep(.34,1.13,age)
-  crater.visible = crater.visible and age<1.13
-  relay.hide()
-  if marks.is_empty():
-    return
-  var front := target
-  var tangent := Vector2.RIGHT
-  var last := marks.size()-1
-  var fade := 1.-smoothstep(delays[last]+PEAK,delays[last]+PEAK+.095,age)
-  if age<.044 or fade<=.0:
-    return
+  present(age,target,Vector2(-1.08,1.).normalized(),.81)
+  arrivals.fill(Vector4.ZERO)
   for i in marks.size():
-    var a := delays[i-1]+PEAK if i else .044
-    var b := delays[i]+PEAK
-    var end := _contact(i)
-    var u := smoothstep(a,b,age)
-    if i==0:
-      var high := minf(front.y,end.y)-119.
-      var e := Vector2(front.x+245.,high)
-      var f := Vector2(end.x-164.,high+30.)
-      tangent = (e-front).lerp(end-f,u)
-      front = front.bezier_interpolate(e,f,end,u)
-    else:
-      tangent = end-front
-      front = front.lerp(end,u)
-    if age<=b:
-      break
-  trail(front,tangent,age,fade)
+    # The overlay dies on detach even if its NCard is reused by the pool.
+    var frame := marks[i].get_ref() as Node2D
+    if not is_instance_valid(frame) or frame.is_queued_for_deletion() or not frame.is_visible_in_tree():
+      continue
+    var rim := transform_to_ui*frame.get_global_transform_with_canvas()*Vector2(-30.,-188.)
+    aim(i,rim,delays[i],launches[i])
+  launch()
 
-func trail(front: Vector2, tangent: Vector2, time: float, fade: float) -> void:
-  relay.show()
-  relay.rotation = tangent.angle()
-  relay.position = front-relay.pivot_offset
-  relay.scale = Vector2(.51+.49*fade,1.)
-  relay.modulate.a = smoothstep(.0,.076,time)*fade
-  relay.material.set_shader_parameter("time",time)
+func aim(i: int, rim: Vector2, reveal: float, departure: float) -> void:
+  var contact := reveal+PEAK
+  var offset := rim-target
+  var duration := contact-departure
+  arrivals[i] = Vector4(offset.x,offset.y,duration,age-contact)
+
+func launch() -> void:
+  for hit in arrivals:
+    if hit.z>0. and hit.w>=-hit.z and hit.w<.52:
+      relay.position = target
+      relay.material.set_shader_parameter(&"arrivals",arrivals)
+      relay.show()
+      return
+  relay.hide()
 
 func present(time: float, site: Vector2, direction: Vector2, zoom: float) -> void:
+  target = site
+  age = time
   meteor.visible = time>=-descent and time<.18
   if meteor.visible:
     # Start just below the HUD. Project travel and apparent size together:
@@ -140,12 +151,12 @@ func present(time: float, site: Vector2, direction: Vector2, zoom: float) -> voi
     meteor.material.set_shader_parameter("approach",approach)
     nose.material.set_shader_parameter("clock",time)
     nose.modulate.a = smoothstep(.015,.22,approach)*(1.-smoothstep(-.012,.116,time))
-  crater.visible = time>=0. and time<END
+  crater.visible = time>=0. and time<.42
   if crater.visible:
     crater.position = site-crater.pivot_offset
     crater.scale = Vector2.ONE*zoom
     crater.material.set_shader_parameter("time",time)
-  spray.visible = time>=0. and time<2.05
+  spray.visible = time>=0. and time<1.24
   if spray.visible:
     spray.position = site
     spray.scale = Vector2.ONE*zoom

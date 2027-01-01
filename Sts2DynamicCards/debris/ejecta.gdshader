@@ -38,7 +38,7 @@ void vertex() {
     age = clamp(t/(.32+.34*h.x),.0,1.);
     float rise = 1.-pow(1.-age,2.);
     float spread = (i-11.5)/13.;
-    p = vec2(spread*(93.+177.*rise),-11.-(1.-abs(spread)*.77)*rise*(114.+156.*h.z));
+    p = vec2(spread*(93.+177.*rise),-11.-(1.-abs(spread)*.77)*rise*(138.+173.*h.z));
     float radius = (52.+54.*h.y)*smoothstep(.0,.25,age)*(1.-.22*age);
     extent = vec2(radius,radius*1.1);
     axis = vec2(cos(side*age),sin(side*age));
@@ -48,22 +48,23 @@ void vertex() {
     // roll slows much faster than the lofted fine ash.
     kind = 0.;
     t -= h.z*.2;
-    age = clamp(t/(.61+h.y*.51),.0,1.);
+    age = clamp(t/(.53+h.y*.39),.0,1.);
     float roll = 1.-pow(1.-age,3.);
     float a = side*(h.z+.62*age);
     float distance = (68.+roll*(86.+h.x*283.));
-    p = vec2(side*distance,(h.y-.56)*60.-roll*(32.+h.z*94.));
-    if (i<40.) p *= vec2(.47,1.86);
+    p = vec2(side*distance,(h.y-.56)*51.-roll*(26.+h.z*72.));
+    if (i>=40.) p += vec2(roll*218.,21.*roll);
+    if (i<40.) p *= vec2(.46,1.25);
     float w = (.47+.78*roll)*mix(36.,94.,h.x);
     extent = vec2(w*(1.+.34*age),w*(.56+.4*h.z));
     axis = vec2(cos(a),sin(a));
-    opacity = smoothstep(.0,.083,t)*(1.-smoothstep(.14,.96,age))*.67;
+    opacity = smoothstep(.0,.083,t)*(1.-smoothstep(.11,.94,age))*.59;
   } else if (i<119.) {
     // Angular slabs under ballistic gravity. Broad pieces climb less far.
     kind = 1.;
     t -= .12*h.x;
-    float width = 4.3+16.*h.y*h.y;
-    vec2 v = vec2(side*(85.+617.*h.x),-(416.+753.*h.z)+width*7.);
+    float width = 4.3+21.*h.y*h.y;
+    vec2 v = vec2(177.+side*(85.+803.*h.x),-(416.+753.*h.z)+width*7.);
     age = clamp(t/(.74+.59*h.z),.0,1.);
     p = vec2(side*h.z*124.,-18.)+v*t+vec2(.0,970.*t*t);
     float spin = i+side*t*(4.+11.*h.y);
