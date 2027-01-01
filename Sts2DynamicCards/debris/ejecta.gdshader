@@ -34,12 +34,13 @@ void vertex() {
     // Lobes of incandescent gas billow up through the initial flash.
     // Their scalloped edges break into the lower, slower cloud of dirt.
     kind = 3.;
-    t -= h.z*.067;
-    age = clamp(t/(.32+.34*h.x),.0,1.);
+    t -= h.z*.031;
+    age = clamp(t/(.28+.27*h.x),.0,1.);
     float rise = 1.-pow(1.-age,2.);
     float spread = (i-11.5)/13.;
-    p = vec2(spread*(93.+177.*rise),-11.-(1.-abs(spread)*.77)*rise*(138.+173.*h.z));
-    float radius = (52.+54.*h.y)*smoothstep(.0,.25,age)*(1.-.22*age);
+    p = vec2(spread*(91.+215.*rise),-11.-(1.-abs(spread)*.77)*rise*(138.+194.*h.z));
+    p.x += 96.*rise*(1.-abs(spread));
+    float radius = (68.+69.*h.y)*smoothstep(.0,.17,age)*(1.-.22*age);
     extent = vec2(radius,radius*1.1);
     axis = vec2(cos(side*age),sin(side*age));
     opacity = 1.-smoothstep(.42,1.,age);
@@ -97,7 +98,7 @@ void fragment() {
     vec2 q = p*2.6+vec2(10.*seed,age*2.9);
     float cloud = .68*noise(q)+.32*noise(q*3.7);
     float d = length(p)+.46*(cloud-.5);
-    float temp = 1.-age+.44*p.y-.47*d+.37*(cloud-.5);
+    float temp = .91-age+.43*p.y-.5*d+.71*(cloud-.5);
     c = mix(vec3(.27,.094,.095),vec3(.95,.19,.016),smoothstep(-.19,.1,temp));
     c = mix(c,vec3(1.,.64,.045),smoothstep(.04,.27,temp));
     c = mix(c,vec3(1.,1.,.71),smoothstep(.36,.59,temp));

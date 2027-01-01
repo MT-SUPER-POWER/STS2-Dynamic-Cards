@@ -6,6 +6,7 @@ const PLAY_LINE := 118.
 const HITBOX := Rect2(-150,-211,300,422)
 
 @export var hand := false
+@export var combat := false
 var frame := Debris.new()
 var landing: Landing
 var copies: Array[Debris] = []
@@ -29,13 +30,19 @@ func _ready() -> void:
   if not mount_game():
     frame.free()
     return
-  build_backdrop(Color(.47,.108,.27))
+  combat = combat or OS.get_cmdline_user_args().has("--combat")
+  if combat:
+    build_room()
+  else:
+    build_backdrop(Color(.47,.108,.27))
   show_card("debris",frame)
+  if caption:
+    caption.hide()
   frame.bind(card)
   copies.append(frame)
   label = make_label(26,LABEL)
   label.visible = hint.visible
-  hand = hand or OS.get_cmdline_user_args().has("--hand")
+  hand = combat or hand or OS.get_cmdline_user_args().has("--hand")
   pointer = get_local_mouse_position()
   get_window().focus_exited.connect(_release_mouse)
   automatic = false
@@ -58,7 +65,7 @@ func deal() -> void:
       copies.append(next)
     landing = Landing.new()
     add_child(landing)
-    landing.bind(self)
+    landing.bind(self,combat)
   elif not hand:
     if landing:
       landing.free()
@@ -92,7 +99,7 @@ func pick(p: Vector2) -> Debris:
     var weight := absf(local.x)
     # A raised card leaves a gap under it. Keep its old lower hit area so
     # hovering the bottom of the fan cannot repeatedly raise and drop it.
-    var at_foot := fx == hover and weight < 80. and local.y>=211. and p.y < size.y*.5+320.
+    var at_foot := fx == hover and weight < 80. and local.y>=211. and (combat or p.y<size.y*.5+320.)
     if (HITBOX.has_point(local) or at_foot) and weight < distance:
       best = fx
       distance = weight
@@ -239,13 +246,15 @@ func _process(delta: float) -> void:
   _layout(dt)
   if selected and selected.flight>=0.:
     _play(dt)
-  atmosphere.set_shader_parameter("phase",clock)
-  atmosphere.set_shader_parameter("lift",1. if selected else 0.)
+  if atmosphere:
+    atmosphere.set_shader_parameter("phase",clock)
+    atmosphere.set_shader_parameter("lift",1. if selected else 0.)
   previous = pointer
   if not hint.visible:
     return
-  hint.position = Vector2((size.x-hint.size.x)*.5,size.y-72.)
-  label.position = Vector2((size.x-label.size.x)*.5,size.y-128.)
+  var low_hand := combat and hand
+  hint.position = Vector2((size.x-hint.size.x)*.5,12. if low_hand else size.y-72.)
+  label.position = Vector2((size.x-label.size.x)*.5,65. if low_hand else size.y-128.)
   var status := "迫降  ·  %d 张碎屑" % slots.size() if hand else "划过拨动    按住晃动    上拖打出"
   if not ready:
     if not effects or not (show_art or show_frame):

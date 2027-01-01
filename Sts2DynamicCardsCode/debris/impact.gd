@@ -3,16 +3,23 @@ extends Node2D
 # Coordinates belong to the combat UI. The original pile button, cards,
 # holders and input stay untouched throughout the cue.
 const Rocks := preload("rocks.gd")
+const Wreckage := preload("wreckage.gd")
+const Rupture := preload("res://Sts2DynamicCards/debris/rupture.gdshader")
 const Wake := preload("discard_wake.gd")
 const Meteor := preload("res://Sts2DynamicCards/debris/meteor.gdshader")
 const Crater := preload("res://Sts2DynamicCards/debris/crater.gdshader")
 const Ejecta := preload("res://Sts2DynamicCards/debris/ejecta.gdshader")
 const Relay := preload("res://Sts2DynamicCards/debris/relay.gdshader")
+const SITE_OFFSET := Vector2(85.,-26.)
+const RIM := Vector2(-30.,-188.)
+const HEADING := Vector2(-1.08,1.)
+const ZOOM := .81
 const CAPACITY := 10
 const FIRST := .195
 const STEP := .048
 const PEAK := .144
 const END := 1.55
+static var hardware: MultiMesh
 static var bits: MultiMesh
 static var fragments: MultiMesh
 var meteor: ColorRect
@@ -20,6 +27,7 @@ var nose: MeshInstance2D
 var crater: ColorRect
 var spray := MultiMeshInstance2D.new()
 var relay := MultiMeshInstance2D.new()
+var burst := MultiMeshInstance2D.new()
 var pile: Control
 var age := -.37
 var descent := .37
@@ -37,17 +45,24 @@ func _ready() -> void:
   nose.position = meteor.pivot_offset
   crater = _surface(Crater,Vector2(1344,768),Vector2(672,384))
   if not bits:
+    hardware = _instances(Wreckage.mesh(),8,AABB(Vector3(-480,-2100,-1),Vector3(5000,2530,2)))
     bits = _quads(256,AABB(Vector3(-800,-920,-1),Vector3(1600,1700,2)))
     fragments = _quads(CAPACITY*64,AABB(Vector3(-600,-1600,-1),Vector3(4600,2200,2)))
   _particles(spray,bits,Ejecta)
   _particles(relay,fragments,Relay)
+  _particles(burst,hardware,Rupture)
+  burst.material.set_shader_parameter(&"painting",load("res://images/packed/card_portraits/status/debris.png"))
   arrivals.resize(CAPACITY)
 
 func _quads(count: int, bounds: AABB) -> MultiMesh:
+  var quad := QuadMesh.new()
+  quad.size = Vector2(2,2)
+  return _instances(quad,count,bounds)
+
+func _instances(geometry: Mesh, count: int, bounds: AABB) -> MultiMesh:
   var mesh := MultiMesh.new()
   mesh.transform_format = MultiMesh.TRANSFORM_2D
-  mesh.mesh = QuadMesh.new()
-  mesh.mesh.size = Vector2(2,2)
+  mesh.mesh = geometry
   mesh.instance_count = count
   mesh.custom_aabb = bounds
   for i in count:
@@ -106,16 +121,16 @@ func _process(delta: float) -> void:
     return
   var transform_to_ui := get_global_transform_with_canvas().affine_inverse()
   var center := transform_to_ui*pile.get_global_transform_with_canvas()*(pile.size*.5)
-  target = center+Vector2(85.,-26.)
+  target = center+SITE_OFFSET
   visible = pile.is_visible_in_tree()
-  present(age,target,Vector2(-1.08,1.).normalized(),.81)
+  present(age,target,ZOOM)
   arrivals.fill(Vector4.ZERO)
   for i in marks.size():
     # The overlay dies on detach even if its NCard is reused by the pool.
     var frame := marks[i].get_ref() as Node2D
     if not is_instance_valid(frame) or frame.is_queued_for_deletion() or not frame.is_visible_in_tree():
       continue
-    var rim := transform_to_ui*frame.get_global_transform_with_canvas()*Vector2(-30.,-188.)
+    var rim := transform_to_ui*frame.get_global_transform_with_canvas()*RIM
     aim(i,rim,delays[i],launches[i])
   launch()
 
@@ -134,15 +149,16 @@ func launch() -> void:
       return
   relay.hide()
 
-func present(time: float, site: Vector2, direction: Vector2, zoom: float) -> void:
+func present(time: float, site: Vector2, zoom: float) -> void:
   target = site
   age = time
-  meteor.visible = time>=-descent and time<.18
+  meteor.visible = time>=-descent and time<.24
   if meteor.visible:
     # Start just below the HUD. Project travel and apparent size together:
     # the last part covers the most screen space, still hitting at time zero.
     var u := clampf(1.+time/descent,.0,1.)
     var approach := .36*u/(1.-.64*u)
+    var direction := HEADING.normalized()
     var distance := -(1.-approach)*site.y*.89/direction.y
     meteor.position = site+direction*distance-meteor.pivot_offset
     meteor.rotation = Vector2.DOWN.angle_to(direction)
@@ -156,6 +172,14 @@ func present(time: float, site: Vector2, direction: Vector2, zoom: float) -> voi
     crater.position = site-crater.pivot_offset
     crater.scale = Vector2.ONE*zoom
     crater.material.set_shader_parameter("time",time)
+  # The initial spray is independent of hand callbacks and of the
+  # meteor zoom. Use the actual visible area, including wide windows.
+  burst.visible = time>=0. and time<.54
+  if burst.visible:
+    var top_right := get_global_transform_with_canvas().affine_inverse()*(get_viewport_rect().size*Vector2.RIGHT)
+    burst.position = site
+    burst.material.set_shader_parameter(&"span",(top_right-site).abs())
+    burst.material.set_shader_parameter(&"time",time)
   spray.visible = time>=0. and time<1.24
   if spray.visible:
     spray.position = site

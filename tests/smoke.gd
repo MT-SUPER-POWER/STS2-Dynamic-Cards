@@ -43,6 +43,7 @@ func run() -> void:
   check_wither_comparison()
   check_beckon_styles()
   check_normality_preview()
+  check_debris_combat_preview()
 
   # Test the exported frame separately from the standalone previews.
   var preview := CardPreview.new()
@@ -2392,6 +2393,29 @@ func check_debris_mesh(fx) -> void:
     assert(absf(roll[i].w)==1. and tilt[i].w>0. and phases[i].w>0.)
   assert(phases[0]!=phases[1])
 
+func check_debris_combat_preview() -> void:
+  var demo: DebrisPreview = load("res://preview/debris.tscn").instantiate()
+  demo.combat = true
+  root.add_child(demo)
+  demo.set_process(false)
+  var cast := demo.landing
+  assert(demo.hand and cast.combat and cast.impact.descent==.37)
+  demo._process(cast.HIT+.16)
+  assert(cast.impact.burst.visible and not demo.slots[0].view.visible)
+  assert(cast.target.is_equal_approx(cast.pile.position+cast.impact.SITE_OFFSET))
+  assert(cast.center(4,10).y>demo.size.y*.9)
+  demo._unhandled_key_input(key_event(KEY_F))
+  demo._process(.01)
+  assert(not cast.impact.burst.is_visible_in_tree())
+  demo._unhandled_key_input(key_event(KEY_F))
+  demo._process(.01)
+  assert(cast.impact.burst.is_visible_in_tree())
+  demo._process(.45)
+  assert(not cast.impact.burst.visible and cast.impact.relay.visible)
+  demo._unhandled_key_input(key_event(KEY_D))
+  assert(not cast.impact.burst.visible and not cast.impact.relay.visible)
+  demo.free()
+
 func check_debris_impact(preview: Node) -> void:
   var ui := Node2D.new()
   preview.add_child(ui)
@@ -2406,6 +2430,15 @@ func check_debris_impact(preview: Node) -> void:
   cast.set_process(false)
   cast._process(.3)
   assert(cast.spray.visible and not cast.relay.visible)
+  # The large casing and screws burst before any hand additions. The
+  # upper-right extent includes the UI transform, not a fixed resolution.
+  assert(cast.burst.visible and cast.burst.position==cast.target)
+  assert(cast.burst.multimesh.mesh==cast.Wreckage.mesh())
+  assert(cast.burst.multimesh.instance_count==8)
+  var span: Vector2 = cast.burst.material.get_shader_parameter("span")
+  var top_right := Vector2(ui.get_viewport_rect().size.x,0.)
+  assert(span.is_equal_approx((top_right-ui.to_global(cast.target)).abs()))
+  assert(is_equal_approx(cast.burst.material.get_shader_parameter("time"),.07))
   assert(pile.visible and pile.position==Vector2(0,913) and cast.target==Vector2(136,951))
 
   # Only the additions we receive get trajectories, even in the same tick.
@@ -2429,6 +2462,7 @@ func check_debris_impact(preview: Node) -> void:
   assert(cast.arrivals[0]==Vector4.ZERO and is_zero_approx(hit.w))
   assert((cast.target+Vector2(hit.x,hit.y)).is_equal_approx(before*Vector2(-30,-188)))
   assert(second.transform==before and second.visible)
+  assert(cast.burst.visible and cast.burst.material.get_shader_parameter("span")==span)
   second.hide()
   cast._process(.01)
   assert(not cast.relay.visible)
@@ -2802,7 +2836,7 @@ func check_debris(p: DebrisPreview) -> void:
     p._process(1./60.)
   assert(not cast.wake.visible and cast.pile.visible and cast.discard.visible)
   assert(not cast.impact.crater.visible and not cast.impact.relay.visible)
-  assert(not cast.impact.spray.visible and not cast.impact.meteor.visible)
+  assert(not cast.impact.spray.visible and not cast.impact.meteor.visible and not cast.impact.burst.visible)
   for slot in p.slots:
     assert(not slot.flash.visible)
   var target := p.slots[5]

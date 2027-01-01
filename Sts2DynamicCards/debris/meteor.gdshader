@@ -64,8 +64,9 @@ void fragment() {
   c = mix(c,vec3(1.,.92,.52),distant*smoothstep(.01,.54,star));
   c += vec3(.37,.39,.65)*distant*star;
   a = mix(a,max(a*.68,star*2.8),distant);
-  float cutoff = smoothstep(-.015,.13,time);
-  float cooling = smoothstep(.0,.12,time);
+  // Let the burning wake fold into the blast before the outer smoke cools.
+  float cutoff = smoothstep(.025,.235,time+.008*back);
+  float cooling = smoothstep(.043,.202,time+.009*back);
   c = mix(c,vec3(.37,.105,.044)*(.52+f),cooling);
   float fade = (1.-smoothstep(1.36,2.92,p.y))*(1.-smoothstep(2.31,2.94,abs(p.x)));
   COLOR = vec4(c,clamp(a,.0,1.)*(1.-cutoff)*fade*COLOR.a);

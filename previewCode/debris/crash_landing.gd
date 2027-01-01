@@ -11,6 +11,7 @@ const PEAK := Impact.PEAK
 const SETTLED := FIRST+(CAPACITY-1)*STEP+.42
 const RETURN := .68
 
+var combat := false
 var source: Control
 var pile := Sprite2D.new()
 var discard := Sprite2D.new()
@@ -19,7 +20,8 @@ var impact := Impact.new()
 var target := Vector2.ZERO
 var age := -HIT
 
-func bind(stage) -> void:
+func bind(stage, battle_view := false) -> void:
+  combat = battle_view
   mouse_filter = MOUSE_FILTER_IGNORE
   source = stage.make_card(self,"crash_landing")
   source.z_index = 18
@@ -29,6 +31,8 @@ func bind(stage) -> void:
     var draw_pile := icon == pile
     icon.texture = load("res://images/packed/combat_ui/"+("draw_pile.png" if draw_pile else "discard_pile.png"))
     add_child(icon)
+    if combat:
+      continue
     var caption: Label = stage.make_label(24,Color("ffe1ad"))
     caption.reparent(icon,false)
     caption.text = "抽牌堆" if draw_pile else "弃牌堆"
@@ -36,33 +40,38 @@ func bind(stage) -> void:
     caption.position = Vector2(-79,78)
     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
   add_child(impact)
-  impact.descent = .78
+  impact.descent = .37 if combat else .78
   impact.relay.z_index = 16
+  impact.burst.z_index = 19
 
 func center(index: float, count: int) -> Vector2:
   var x := index - (count - 1)*.5
   var spacing := minf(202.,(size.x-551.)/maxf(1.,count-1.))
+  if combat:
+    return Vector2(size.x*.5+x*spacing,size.y-32.+x*x*5.)
   return size*.5 + Vector2(x*spacing,39.+x*x*3.6)
 
 func present(clock: float, area: Vector2, enabled: bool) -> void:
   size = area
   age = clock-HIT
-  pile.position = Vector2(107.,size.y-202.)
-  discard.position = size-Vector2(107.,202.)
-  target = pile.position+Vector2(97.,-42.)
+  var margin := Vector2(54,56) if combat else Vector2(107,202)
+  pile.position = Vector2(margin.x,size.y-margin.y)
+  discard.position = size-margin
+  target = pile.position+(Impact.SITE_OFFSET if combat else Vector2(97.,-42.))
+  var icon_size := .76 if combat else 1.
   var kick := sin(PI*clampf(age/.18,0.,1.)) if enabled else 0.
   pile.rotation = -.11*kick
-  pile.scale = Vector2.ONE*(1.-.12*kick)
+  pile.scale = Vector2.ONE*icon_size*(1.-.12*kick)
   var pulse := sin(PI*clampf((age-RETURN)/.19,0.,1.)) if enabled else 0.
-  discard.scale = Vector2.ONE*(1.+.16*pulse)
+  discard.scale = Vector2.ONE*icon_size*(1.+.16*pulse)
   discard.modulate = Color(1.+.92*pulse,1.+.34*pulse,1.)
   _cast(clock,enabled)
   impact.visible = enabled and age<Impact.END
   if impact.visible:
-    impact.present(age,target,Vector2(-1.07,1.).normalized(),1.)
+    impact.present(age,target,Impact.ZOOM if combat else 1.)
     for i in CAPACITY:
       var turn := (i-(CAPACITY-1)*.5)*.042
-      var rim := center(i,CAPACITY)+Vector2(-30.,-188.).rotated(turn)*.83
+      var rim := center(i,CAPACITY)+Impact.RIM.rotated(turn)*.83
       impact.aim(i,rim,Impact.FIRST+i*STEP,Impact.departure_time(i))
     impact.launch()
 

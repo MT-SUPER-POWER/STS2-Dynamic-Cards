@@ -48,17 +48,17 @@ void vertex() {
     // Lofted metal, smaller stones and a ragged wake of fine ash. Sample
     // earlier points on the same parabola for the cooling trails.
     bool smoke = i<16.;
-    bool metal = i>=16. && i<20.;
+    bool metal = i>=16. && i<18.;
     float lag = smoke ? .009+.092*h.z : .029*h.z;
     float u = (hit.w-lag)/max(.001,hit.z)+1.;
     float t = clamp(u,0.,1.);
     float arch = 4.*t*(1.-t);
-    float height = 101.+.33*max(0.,-hit.y)+245.*h.x;
+    float height = 81.+.29*max(0.,-hit.y)+201.*h.x;
     // Air drag checks the horizontal throw before the pieces fall.
     float drift = t + arch*(.045+.18*h.z);
     p = vec2(hit.x*drift,hit.y*t) + vec2((h.y-.5)*254.,-height)*arch;
     p += vec2((h.x-.5)*107.,(h.z-.5)*49.)*(1.-.39*t);
-    heat = 1.-.44*t;
+    heat = .86-.44*t;
     opacity = smoothstep(0.,.07,u)*(1.-smoothstep(.91,1.02,u));
     if (smoke) {
       kind = 0.;
@@ -67,10 +67,10 @@ void vertex() {
       angle = atan(hit.y-4.*height*(1.-2.*t),hit.x+.001);
       opacity *= .25*(1.-.78*h.z);
     } else {
-      kind = metal ? (i==16. ? 4. : 1.) : 2.;
+      kind = metal ? 1. : 2.;
       angle = seed*31.+side*t*(4.+7.*h.x);
       float depth = .67+.33*sin(angle*1.7);
-      float radius = metal ? (11.+27.*h.y)*(1.+.38*arch) : 3.+8.*h.y;
+      float radius = metal ? (11.+24.*h.y)*(1.+.35*arch) : 3.+8.*h.y;
       size = radius*vec2(1.,metal ? .59*depth : .76);
     }
   } else {
@@ -88,11 +88,11 @@ void vertex() {
       angle = side*(.47-life);
       opacity *= .58;
     } else {
-      kind = i<53. ? 2. : 3.;
-      vec2 v = vec2(side*(132.+538.*h.x),-204.-683.*h.z);
+      kind = i==44. ? 4. : (i<47. ? 1. : (i<53. ? 2. : 3.));
+      vec2 v = vec2(side*(132.+538.*h.x),-220.-(i<47. ? 405. : 683.)*h.z);
       p = hit.xy+vec2((h.y-.5)*84.,0.) + t*(v+vec2(0.,1800.*t));
-      if (kind<2.5) {
-        size = vec2(1.,.71)*(4.+9.*h.y);
+      if (kind!=3.) {
+        size = vec2(1.,.71)*(i<47. ? 17.+13.*h.y : 4.+9.*h.y);
         angle = seed*13.+side*15.*t;
       } else {
         size = vec2(5.+17.*(1.-life),1.9);
