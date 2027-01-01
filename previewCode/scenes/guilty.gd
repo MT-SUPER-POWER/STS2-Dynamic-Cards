@@ -88,7 +88,7 @@ func set_count(n: int) -> void:
 
 func pose(seconds: float, dt := 0.) -> void:
   _last_size = size
-  clock = fposmod(seconds,Apparition.LOOP)
+  clock = fposmod(seconds,Apparition.ROUTE_LENGTH)
   edge.visible = effects
   if row.cards.is_empty():
     card.position = size * .5 - Vector2(0, 8 if hint.visible else 0)
@@ -105,7 +105,7 @@ func pose(seconds: float, dt := 0.) -> void:
     hint.text = "%s  ·  %.2f s    回车  重播    Shift + 回车  慢放    空格  暂停 / 继续    ← →  步进    D  全程    R  重置" % [stage,edge.removal]
   else:
     hint.text = "↑↓ 剩 %d 场   D 全程   回车 救赎   C %s   P %s   M %s   Tab 手牌   A 卡图   B 白模   F 薄雾与丝   空格 %s   ← → 步进   H 大小   V 原版   R 重置" % [
-      remaining, "新手型" if edge.toon_hands==edge.spectral else "旧手型", "游走" if edge.toon_hands.wandering else "定点", MODES[edge.mode], "继续" if paused else "暂停"]
+      remaining, "新手型" if edge.toon_hands==edge.spectral else "旧手型", "雾中出没" if edge.toon_hands.wandering else "定点", MODES[edge.mode], "继续" if paused else "暂停"]
 
 func _process(delta: float) -> void:
   if paused and row.cards.is_empty() and _last_size == size: return
@@ -114,7 +114,7 @@ func _process(delta: float) -> void:
     else:
       clock += delta
       var hover := over_card(_pointer) if row.cards.is_empty() else row.focus==row.slot
-      edge.spectral.aim(hover and _pointer.x>=0. and effects and not fog_only,clock,delta)
+      edge.spectral.aim(hover and _pointer.x>=0. and effects and not fog_only,delta)
   pose(clock,delta)
 
 func _input(event: InputEvent) -> void:

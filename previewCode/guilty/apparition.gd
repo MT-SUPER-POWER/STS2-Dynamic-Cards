@@ -14,6 +14,7 @@ const Hands := preload("res://previewCode/guilty/hands.gd")
 
 const FIELD_CLASSIC := Vector2(600, 640)
 const LOOP := GripView.LOOP
+const ROUTE_LENGTH := SpectralHands.ROUTE_LENGTH
 enum Mode { COMBINED, LIGHT_ONLY, CLASSIC }
 static var _cloud: ImageTexture
 static var _sky: ImageTexture
@@ -257,7 +258,8 @@ func pose(clock: float, nestled: float, left: CanvasItem = null, right: CanvasIt
     frame_mat.set_shader_parameter("left_card", left_x)
     frame_mat.set_shader_parameter("right_card", right_x)
     if use_toon_hands:
-      var opacity: Vector4 = toon_hands.pose(clock, freedom, nestled, release)
+      var hand_clock := clock if toon_hands==spectral else fposmod(clock,LOOP)
+      var opacity: Vector4 = toon_hands.pose(hand_clock, freedom, nestled, release)
       toon_comp_mat.set_shader_parameter("illustrated",toon_hands.painted)
       toon_comp_mat.set_shader_parameter("wandering",woven)
       toon_comp_mat.set_shader_parameter("cycle",phase)
@@ -265,7 +267,9 @@ func pose(clock: float, nestled: float, left: CanvasItem = null, right: CanvasIt
         for mat: ShaderMaterial in [frame_mat, toon_comp_mat]:
           mat.set_shader_parameter("roots",toon_hands.roots)
           mat.set_shader_parameter("wakes",toon_hands.wakes)
+          mat.set_shader_parameter("immersion",toon_hands.immersion)
       toon_comp_mat.set_shader_parameter("opacity", opacity)
+      toon_comp_mat.set_shader_parameter("drag",toon_hands.drag)
       toon_comp_mat.set_shader_parameter("pads",toon_hands.pads)
       toon_comp_mat.set_shader_parameter("cuffs",toon_hands.cuffs)
       toon_comp_mat.set_shader_parameter("freedom", freedom)

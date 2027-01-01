@@ -10,22 +10,27 @@ uniform vec4 opacity;
 uniform vec2 cuffs;
 uniform float cycle;
 uniform vec4 pads[16];
+uniform vec4 drag;
 uniform bool illustrated;
 
 // A hand resolves from the fingertips back. Let the wind pass through the
 // broad wrist, but preserve flat, readable cuts on the loaded knuckles.
-vec4 ink(vec4 hand, vec2 p, vec4 root, vec2 wake, float dawn, bool lower) {
+vec4 ink(vec4 hand, vec2 p, vec4 root, vec2 wake, float dawn, bool lower, float under) {
   float along = dot(p-root.xy,root.zw);
   float air = wandering ? wake.x : 1.;
   vec2 flow = p/vec2(168.,233.) + vec2(.08*sin(TAU*cycle),cycle);
   float eddy = cloud_at(flow);
   float edge = 22.*eddy + 13.*cloud_at(2.*flow+.33*eddy);
-  float mist = along + edge - mix(52.,lower ? 12. : 8.,air);
+  // A moving, ragged edge eats the cuff before the palm. On the way
+  // back only the fingertips clear the dark layer at first.
+  float depth = under*(lower ? 49. : 67.);
+  float mist = along+edge*(1.+under*.4)-mix(52.,lower ? 12. : 8.,air)-depth;
   float tips = smoothstep(11.,41.,along);
   float fade = smoothstep(-14.,26.,mist)*mix(.19,1.,smoothstep(.0,.72,air));
   vec3 col = mix(vec3(.33,.17,.52),hand.rgb,mix(.46,1.,smoothstep(-8.,26.,mist)));
   vec3 warm = col*vec3(1.09,1.04,.86)+vec3(.084,.086,.022)*tips;
   hand.rgb = mix(col,warm,dawn*.9);
+  hand.rgb = mix(hand.rgb,vec3(.14,.065,.24),under*(1.-.74*smoothstep(-9.,16.,mist)));
   hand.a *= fade*(.53+.20*tips+.07*wake.y)*(lower ? .83 : 1.);
   return hand;
 }
@@ -70,7 +75,8 @@ void fragment() {
     fg.a += border;
   }
   vec4 hand = vec4(fg.rgb/max(.001,fg.a),fg.a);
-  if (illustrated) hand = ink(hand,p,root,wake,dawn,i>=2);
+  float under = immersion[i];
+  if (illustrated) hand = ink(hand,p,root,wake,dawn,i>=2,under);
   else if (wandering) hand = surface(hand,p,root,wake,dawn);
 
   // Like Wither's grip, each digit has its own landing time. A hovering
@@ -80,6 +86,7 @@ void fragment() {
   float contact = 0.;
   float strain = 0.;
   float pad_shadow = 0.;
+  float impression = 0.;
   vec2 light = i<2 ? vec2(-sign(p.x)*.69,1.) : vec2(.48,1.);
   if (illustrated && d<.5) {
     for (int digit=0;digit<4;digit++) {
@@ -90,6 +97,14 @@ void fragment() {
       strain = max(strain,local*pad.w);
       float spot = length((q-light*1.6)*vec2(.92,1.19));
       pad_shadow = max(pad_shadow,(1.-smoothstep(1.2,6.4,spot))*pad.z*(.49+.24*pad.w));
+      // A brief vertical pressure mark trails each slipping pad. Keep
+      // it narrow and fade it immediately when the grip holds again.
+      if (drag[i]>.001) {
+        float u = clamp(-q.y/(8.*drag[i]),0.,1.);
+        float width = length(q+vec2(0.,u*8.*drag[i]));
+        float mark = 1.-smoothstep(.18,1.65-.64*u,width);
+        impression = max(impression,mark*(1.-u)*drag[i]*pad.z);
+      }
     }
     float grounded = max(contact,.56*wake.y);
     vec2 cast = light*mix(7.4,3.3,grounded);
@@ -108,14 +123,17 @@ void fragment() {
     float penumbra = blurred*(.45+.18*grounded);
     float plane = 1.-smoothstep(-2.5,.3,d);
     float along = dot(p-cast-root.xy,root.zw);
-    float visible_palm = smoothstep(1.,30.,along-mix(6.,0.,wake.x));
+    float visible_palm = smoothstep(1.,30.,along-mix(6.,0.,wake.x)-under*(i>=2 ? 49. : 67.));
+    visible_palm *= 1.-smoothstep(.08,.67,under)*(1.-contact);
     shade = (penumbra + ambient*(1.-penumbra))*plane*wake.x*visible_palm*(1.-.36*dawn);
     hand.rgb += vec3(.095,.073,.13)*strain;
+    impression *= plane*(1.-dawn)*(1.-hand.a);
   }
   float shadow = shade*(1.-hand.a);
-  float alpha = hand.a+shadow;
+  float mark = .25*impression;
+  float alpha = hand.a+shadow+mark*(1.-hand.a-shadow);
   if (alpha < .004) discard;
-  vec3 rgb = (hand.rgb*hand.a+vec3(.025,.009,.047)*shadow)/alpha;
+  vec3 rgb = mix(hand.rgb*hand.a+vec3(.025,.009,.047)*shadow,vec3(.91,.70,1.),mark)/alpha;
   vec2 pair = p.x < 0. ? opacity.xz : opacity.yw;
   float weight = mix(pair.x,pair.y,smoothstep(126.,152.,p.y));
   float fade = room(p,d)*(1.-smoothstep(225.,254.,p.y));

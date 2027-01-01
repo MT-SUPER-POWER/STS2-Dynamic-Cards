@@ -2,6 +2,7 @@
 uniform bool wandering;
 uniform vec4 roots[4];
 uniform vec2 wakes[4];
+uniform vec4 immersion;
 uniform vec4 field;
 
 int grip_at(vec2 p) {

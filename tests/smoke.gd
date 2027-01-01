@@ -179,38 +179,82 @@ func check_guilty_preview() -> void:
   assert(model.actors[1] != left and model.actors[1].transform != left.transform)
   var before: PackedVector4Array = model.pads.duplicate()
   demo.pose(2.55)
+  var comparison_pad: Vector4 = model.pads[0]
+  demo.pose(3.88)
   assert(model.pads[0].z<.05 and model.pads[1].z>.8)
   assert(not before[0].is_equal_approx(model.pads[0]))
   var pads: PackedVector4Array = model.pads.duplicate()
-  demo.pose(12.55)
+  # The next pass uses a different landing. Rewinding a full route
+  # restores both the pose and the contact shadow.
+  demo.pose(13.88)
+  assert(absf(model.pads[1].y-pads[1].y)>40.)
+  demo.pose(3.88+edge.ROUTE_LENGTH)
   assert(model.pads[0].is_equal_approx(pads[0]))
-  # With the supporting fingers planted, only the probing finger and
-  # the wrist should travel. Compare the actual rig as well as its shadow.
-  demo.pose(1.)
-  assert(model.pads[1].z==0. and model.wakes[0].y==0.)
-  demo.pose(1.69)
+  # Weight transfers to the fingertips before the hand slips. The wrist
+  # drops first, while the loaded middle finger stays on its old spot.
+  demo.pose(-.44)
+  var braced: Vector3 = left.transform.origin
+  var braced_pad: Vector4 = model.pads[1]
+  demo.pose(-.12)
+  assert(left.transform.origin.y<braced.y-.024)
+  assert(Vector2(model.pads[1].x-braced_pad.x,model.pads[1].y-braced_pad.y).length()<.01)
+  # Briefly catch the fall, then slide faster as grip strength fades.
+  # Pressure can fail long before the fingertips leave the surface.
+  demo.pose(.72)
+  var lodged: Vector4 = model.pads[1]
+  assert(lodged.w>.98 and lodged.y>braced_pad.y+6.)
+  demo.pose(.81)
+  assert(absf(model.pads[1].y-lodged.y)<.02 and model.drag.x<.03)
+  demo.pose(1.35)
+  var slipping: Vector4 = model.pads[1]
+  assert(slipping.z==1. and slipping.w<lodged.w and slipping.y>lodged.y+10.)
+  assert(edge.toon_comp_mat.get_shader_parameter("drag").x>.85)
+  demo.pose(2.01)
+  var exhausted: Vector4 = model.pads[1]
+  assert(exhausted.z==1. and exhausted.w<.4 and model.pads[3].w<exhausted.w)
+  assert(exhausted.y>braced_pad.y+40. and absf(exhausted.x-braced_pad.x)<2.)
+  var height := braced_pad.y
+  for frame in 128:
+    demo.pose(frame/60.)
+    assert(model.pads[1].z>.99 and model.pads[1].y>=height-.01)
+    height = model.pads[1].y
+  demo.pose(2.44)
+  assert(model.pads[1].z==0. and model.wakes[0].y==0. and model.drag.x==0.)
+  var departing: Vector4 = model.roots[0]
+  assert(not left.visible and model.immersion.x>.99)
+  assert(edge.toon_comp_mat.get_shader_parameter("opacity").x==0.)
+  assert(edge.frame_mat.get_shader_parameter("immersion").x>.99)
+  demo.pose(2.55)
+  assert(not left.visible and absf(model.roots[0].y-departing.y)>50.)
+  assert(edge.toon_comp_mat.get_shader_parameter("opacity").x==0.)
+  # A much quicker catch than the outward pull. Once the fingers hit
+  # the frame the palm absorbs the impact, without bouncing the tips.
+  demo.pose(2.96)
+  var reaching: Vector3 = left.transform.origin
+  assert(model.pads[1].z<.05)
+  demo.pose(3.22)
   var start_grip: Vector3 = left.transform*left.get_bone_global_pose(left.find_bone("Middle_Tip_L")).origin
   var wrist_start: Vector3 = left.transform.origin
   var finger_pad: Vector4 = model.pads[1]
-  assert(finger_pad.z>.99 and finger_pad.w<.6)
-  demo.pose(2.35)
+  assert(wrist_start.x>reaching.x+.13)
+  assert(finger_pad.z>.99 and finger_pad.w>.99)
+  demo.pose(3.85)
   var clamped: Vector3 = left.transform*left.get_bone_global_pose(left.find_bone("Middle_Tip_L")).origin
   assert(start_grip.distance_to(clamped)<.00005)
   assert(wrist_start.distance_to(left.transform.origin)>.008)
-  assert(model.pads[1].w>.99 and model.pads[0].z<.15)
+  assert(model.pads[1].w>.95 and model.pads[0].z<.15)
   var held: Vector4 = edge.toon_comp_mat.get_shader_parameter("pads")[1]
   assert(Vector2(held.x,held.y).distance_to(Vector2(clamped.x,-clamped.y)*100.)<.01)
-  demo.pose(4.24)
+  demo.pose(4.30)
   var right_grip: Vector4 = model.pads[5]
-  demo.pose(4.96)
+  demo.pose(5.02)
   assert(is_equal_approx(model.pads[5].x,right_grip.x))
   assert(absf(model.pads[5].y-right_grip.y-4.5)<.01)
-  # A hovered card stays clamped even when a free step would normally
-  # start. Leaving the card resumes the cycle, including its open phase.
+  # Hover freezes the route, so releasing the grip cannot skip a landing.
   var cursor := InputEventMouseMotion.new()
   cursor.position = demo.get_global_transform_with_canvas()*demo.card.position
   demo._input(cursor)
-  demo._process(.36)
+  demo._process(.50)
   assert(model.focus==1.)
   var point: Vector4 = model.pads[1]
   demo._process(.59)
@@ -218,19 +262,37 @@ func check_guilty_preview() -> void:
   assert(Vector2(model.pads[1].x-point.x,model.pads[1].y-point.y).length()<.01)
   cursor.position = Vector2(-640.,-640.)
   demo._input(cursor)
-  demo._process(.24)
-  assert(model.pads[1].z<.01 and model.wakes[0].y<.01)
-  demo._process(.32)
+  demo._process(.60)
   assert(model.focus==0.)
-  for step in 120:
-    demo.pose(step*edge.LOOP/120.)
+  assert(absf(model.pads[1].y-point.y)<.01)
+  demo._process(1.75)
+  assert(not left.visible and model.pads[1].z==0.)
+  demo._unhandled_key_input(key_event(KEY_R))
+  var disappearances := Vector4i.ZERO
+  var previous := Vector4.ZERO
+  for step in 480:
+    demo.pose(step*edge.ROUTE_LENGTH/480.)
+    var opacity: Vector4 = edge.toon_comp_mat.get_shader_parameter("opacity")
+    var visible_count := 0
     for i in 4:
-      # Hands no longer collapse or withdraw every time the grip changes.
-      assert(model.wakes[i].x>.74)
-      if i<2: assert(absf(model.roots[i].x)<=158.)
+      if opacity[i]==0.:
+        assert(model.immersion[i]>=.99 and model.wakes[i].y==0.)
+        if previous[i]>0.: disappearances[i]+=1
+      else:
+        visible_count+=1
+      if i<2 and model.immersion[i]==0.: assert(absf(model.roots[i].x)<=158.)
       for k in 4:
         var nail_pos: Vector4 = model.pads[i*4+k]
         assert(absf(nail_pos.x)>93. or nail_pos.y<53. or nail_pos.y>150.)
+        if opacity[i]==0.: assert(nail_pos.z==0.)
+    assert(visible_count>=2)
+    previous = opacity
+  for i in 4: assert(disappearances[i]==model.ROUTES[i].size())
+  demo.pose(2.44)
+  demo._unhandled_key_input(key_event(KEY_P))
+  assert(left.visible and model.immersion==Vector4.ZERO)
+  demo._unhandled_key_input(key_event(KEY_P))
+  assert(not left.visible)
   demo._unhandled_key_input(key_event(KEY_B))
   assert(not skin.material_override.get_shader_parameter("painted"))
   demo._unhandled_key_input(key_event(KEY_C))
@@ -284,7 +346,7 @@ func check_guilty_preview() -> void:
   assert(drawing._colors.size() == ink_pose.size() and drawing._indices.size()%3 == 0)
   demo._unhandled_key_input(key_event(KEY_C))
   assert(edge.toon_hands==model and rig.render_target_update_mode==SubViewport.UPDATE_DISABLED)
-  assert(model.pads[0].is_equal_approx(pads[0]) and model.painted)
+  assert(model.pads[0].is_equal_approx(comparison_pad) and model.painted)
   assert(edge.frame_mat.get_shader_parameter("silhouettes")==model.get_texture())
   demo._unhandled_key_input(key_event(KEY_C))
   assert(rig.disable_3d and drawing.visible and drawing._points == ink_pose)
@@ -343,7 +405,8 @@ func check_guilty_preview() -> void:
     demo.pose(demo.clock)
     assert(demo.remaining == 5-stage and is_equal_approx(edge.freedom,.25*stage))
     assert(demo.card.visible and edge.removal < 0.)
-    assert(model.actors.filter(func(actor): return actor.visible).size() == mini(4,5-stage))
+    for i in 4:
+      assert(model.actors[i].visible==(i<5-stage and model.immersion[i]<.99))
   assert(model.pads[0].z == 0.)
   assert(edge.redemption.light.is_visible_in_tree() and demo.card.get_node("%DescriptionLabel").text.contains("1"))
   demo._unhandled_key_input(key_event(KEY_DOWN))

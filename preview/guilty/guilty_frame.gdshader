@@ -172,11 +172,24 @@ void fragment() {
   }
   if (wandering) {
     int i = grip_at(local);
+    float dive = immersion[i];
     float mask = texture(silhouettes,(local-field.xy)/field.zw).a;
     float along_arm = dot(local-roots[i].xy,roots[i].zw);
     float above = smoothstep(3.,29.,along_arm-46.*(1.-wakes[i].x));
-    float visible_ink = mask*above*smoothstep(.07,.78,wakes[i].x);
+    float visible_ink = mask*above*smoothstep(.07,.78,wakes[i].x)*(1.-smoothstep(.10,.65,dive));
     clear *= 1.-(stroke<7. ? .67 : .91)*visible_ink;
+    if (stroke>=7. && dive>.0) {
+      // Brief folds of ink at the rail. The underlying vapour and its
+      // silk stay in card space, even when the hand changes location.
+      float offset = i<2 ? local.y-roots[i].y+19. : local.x-roots[i].x;
+      float veil = smoothstep(.0,.48,dive)*(1.-smoothstep(.62,.97,dive));
+      float curl = cloud_at(local/vec2(104.,148.)+vec2(.0,cycle));
+      float fold = d-7.+curl*19.+4.*sin(offset*.13+cycle*TAU);
+      float rim = 1.-smoothstep(0.,5.,abs(fold-7.));
+      float bank = (1.-smoothstep(3.,26.,abs(fold)))*(1.-smoothstep(8.,56.,abs(offset)));
+      vec3 smoke_ink = mix(vec3(.035,.015,.075),vec3(.30,.15,.43),smoothstep(.06,.32,curl+.13*rim));
+      color = over(color,vec4(smoke_ink,.77*bank*veil));
+    }
   }
   COLOR = vec4(color.rgb,color.a*clear*weight*(1.-.42*nestled)*(1.-release));
 }

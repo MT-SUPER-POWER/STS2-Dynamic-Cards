@@ -21,34 +21,46 @@ const REST := [Vector2(-155.,44.), Vector2(155.,-37.), Vector2(-81.,229.), Vecto
 # Direction on the page, roll around the wrist, tilt off the paper and scale.
 const ANGLES := [Vector4(71.,45.,12.,4.76),Vector4(47.,39.,9.,4.60),
   Vector4(110.,12.,15.,3.78),Vector4(76.,35.,18.,3.88)]
-# Stagger the release of each hand. Only the unloaded part of the step
-# advances along the rail. Finger contacts use the same authored pose on
-# both landings, so the animation can be scrubbed without a previous frame.
-const STEP_AT := Vector4(.26,2.4,1.17,3.14)
-const STEP_BY := Vector4(12.,-14.,16.,-11.)
+# Each time marks the last part of a slip. Start loading the fingers well
+# before this point, then use the new landing only while hidden in mist.
+const ROUTE_LENGTH := 4.*LOOP
+const ROUTES := [
+  [Vector2(1.44,-63.),Vector2(5.76,-18.),Vector2(11.44,6.),Vector2(16.52,-39.),
+    Vector2(21.29,-12.),Vector2(25.83,-72.),Vector2(30.32,-31.),Vector2(35.76,-18.)],
+  [Vector2(2.18,-29.),Vector2(6.72,7.),Vector2(12.18,52.),Vector2(17.02,-4.),
+    Vector2(22.46,31.),Vector2(27.55,-32.),Vector2(32.18,44.),Vector2(36.72,7.)],
+  [Vector2(.19,31.),Vector2(4.72,-8.),Vector2(10.19,-25.),Vector2(15.16,20.),
+    Vector2(20.01,-14.),Vector2(24.98,37.),Vector2(30.09,9.),Vector2(34.72,-8.)],
+  [Vector2(2.87,-44.),Vector2(7.94,5.5),Vector2(12.87,-26.),Vector2(18.12,18.),
+    Vector2(23.54,-47.),Vector2(28.34,-8.),Vector2(33.42,-32.),Vector2(37.94,5.5)],
+]
+const PACE := Vector4(.98,1.,1.08,.96)
 const PLANT := [Vector4(.36,.74,.77,.79),Vector4(.65,.68,.72,.81),
   Vector4(.50,.60,.62,.70),Vector4(.57,.63,.70,.70)]
 const DELAYS := [Vector4(0.,1.,2.,3.),Vector4(1.,0.,2.,3.),
     Vector4(3.,1.,0.,2.),Vector4(0.,2.,1.,3.)]
+# When each pad starts to lose pressure. Contact outlasts grip strength.
+const FATIGUE := [Vector4(.49,.63,.34,.17),Vector4(.61,.53,.35,.21),
+  Vector4(.29,.62,.43,.22),Vector4(.52,.64,.32,.14)]
+const HIDDEN := 1.04
 var _materials: Array[ShaderMaterial] = []
 var _planted := PackedVector3Array()
 var _tips := PackedInt32Array()
 var _bones := PackedInt32Array()
 var _grips: Array[Array] = []
 var focus := 0.
-var _hold_time := 0.
-var _hovered := false
+var _paused := 0.
 
-# Like Wither, hold the current position on hover. Keep the fingers alive
-# and ease back to the moving track without moving the portrait clock.
-func aim(hovered: bool, clock: float, delta: float) -> void:
-  if hovered and not _hovered: _hold_time = clock
-  _hovered = hovered
-  focus = move_toward(focus,1. if hovered else 0.,delta/(.29 if hovered else .55))
+# Pause the route, not the card clock. A hovered grip keeps its landing
+# even if a later stop would have passed while the user was inspecting it.
+func aim(hovered: bool, delta: float) -> void:
+  if hovered or focus>0.:
+    _paused = fposmod(_paused+delta,ROUTE_LENGTH)
+  focus = move_toward(focus,1. if hovered else 0.,delta/(.44 if hovered else .58))
 
 func reset_aim() -> void:
   focus = 0.
-  _hovered = false
+  _paused = 0.
 
 func _set_painted(value: bool) -> void:
   for mat in _materials:
@@ -108,18 +120,37 @@ static func _orient(dir: float, roll: float, pitch: float) -> Basis:
 static func _reach(time: float, begin: float, open: float, hold: float, end: float) -> float:
   return smoothstep(begin,open,time)*(1.-smoothstep(hold,end,time))
 
-static func _slide(i: int, t: float) -> float:
-  var phase := fposmod(t-STEP_AT[i],LOOP)
-  var offset := STEP_BY[i]*(_reach(phase,.37,.90,5.37,5.9)-.5)
-  if i==1: offset += 4.5*_reach(t,4.24,4.96,7.77,8.30)
-  return offset
+# Return local time and a fixed landing, never a visible interpolation
+# along the edge. Change banks in the interval completely under the fog.
+static func _stop(i: int, time: float) -> Vector3:
+  var stops: Array = ROUTES[i]
+  var current := stops.size()-1
+  for j in stops.size():
+    if time<stops[j].x: break
+    current = j
+  var part := fposmod(time-stops[current].x,ROUTE_LENGTH)/PACE[i]
+  var next: Vector2 = stops[(current+1)%stops.size()]
+  var shift: float = stops[current-1 if part<HIDDEN else current].y
+  # Retain the short, deliberate downward scratch at the right-hand grip.
+  if i==1:
+    shift += 4.5*(1. if part<HIDDEN else smoothstep(2.12,2.84,part))
+  return Vector3(part,shift,fposmod(next.x-time,ROUTE_LENGTH))
 
-static func _bend(i: int, finger: int, t: float, angle: float, pulse: float) -> float:
+static func _descent(t: float) -> float:
+  # Surface travel, independent of how far the palm has sagged. Slip a
+  # little, find purchase, slip again, then accelerate through the fog.
+  # The last segment has no ease-out: there is no support left to stop it.
+  var creep := .12*smoothstep(-1.52,-.79,t)
+  var slip := .23*smoothstep(-.57,.09,t)
+  var fall := maxf(0.,(t+.22)/1.22)
+  return creep+slip+.65*fall*fall
+
+static func _bend(i: int, finger: int, t: float, angle: float, pulse: float, probe: float) -> float:
   # An exploratory finger, a rake, a spreading fan and two walking
   # fingertips. The supporting fingers keep their purchase.
   match i:
     0:
-      if finger==0: return .27+.14*pulse-.38*_reach(t,1.9,2.46,2.65,3.36)
+      if finger==0: return .27+.14*pulse-.38*probe
       if finger==1: return .60+.18*pulse
       return .57+.28*pulse+.11*_reach(t,5.1,5.72,6.26,7.12)
     1:
@@ -140,18 +171,27 @@ func _plant(actor: Skeleton3D, digit: int, target: Vector3, weight: float) -> vo
   var tip := actor.get_bone_global_pose(_tips[digit]).origin
   var proximal := b.origin-a.origin
   var chord := tip-b.origin
-  var goal := tip.lerp(target,weight)-a.origin
+  # Solve the loaded pose first. Interpolating the position through full
+  # extension would make a straight finger snap when friction gives way.
+  var goal := target-a.origin
+  var span := proximal.length()+chord.length()
+  var start := .94*span
+  if goal.length()>start:
+    var reach := .049*span
+    goal = goal.normalized()*(start+reach*(1.-exp((start-goal.length())/reach)))
   var joint := Chain.pinned_joint(proximal,chord,goal)
   var lift := Chain.swing(proximal.normalized(),joint.normalized())
   var curl := Chain.swing(chord.normalized(),(goal-joint).normalized())
   var first_rot := a.basis.get_rotation_quaternion()
   var parent := first_rot*actor.get_bone_pose_rotation(first).inverse()
   var pinned := lift*first_rot
-  actor.set_bone_pose_rotation(first,parent.inverse()*pinned)
-  actor.set_bone_pose_rotation(second,pinned.inverse()*curl*b.basis.get_rotation_quaternion())
+  var middle_rot := actor.get_bone_pose_rotation(second)
+  actor.set_bone_pose_rotation(first,actor.get_bone_pose_rotation(first).slerp(parent.inverse()*pinned,weight))
+  actor.set_bone_pose_rotation(second,middle_rot.slerp(pinned.inverse()*curl*b.basis.get_rotation_quaternion(),weight))
 
-func _pose(i: int, t: float, freedom: float, nestled: float, retreat: float, release: float) -> void:
+func _pose(i: int, clock: float, freedom: float, nestled: float, retreat: float, release: float) -> void:
   var actor := actors[i]
+  var t := fposmod(clock,LOOP)
   var side := 1. if i%2==0 else -1.
   var angle := t*TAU/LOOP
   var phase: float = PHASE[i]
@@ -160,76 +200,117 @@ func _pose(i: int, t: float, freedom: float, nestled: float, retreat: float, rel
   var let_go := smoothstep(.61,1.,freedom) if i==0 else 0.
   var miss := _reach(t,8.76,9.07,9.14,9.64)*let_go
   var lift := _reach(t,7.66,8.86,8.97,9.86)*let_go
-  var wake := (.86+.08*cos(angle+phase)+.05*tension)*(1.-retreat)
+  var wake := .86+.08*cos(angle+phase)+.05*tension
   # Preserve the portrait's original pulse independently of the new grips.
   var portrait := tension*(1.-let_go)+miss*.62
-  var part := fposmod(t-STEP_AT[i],LOOP*.5)
+  var route := _stop(i,fposmod(clock-_paused,ROUTE_LENGTH))
+  var part := route.x
   var hold := smoothstep(0.,1.,focus)*(1.-let_go)
-  var free := _reach(part,.0,.34,.91,1.42)*(1.-let_go)*(1.-hold) if wandering else 0.
-  var shift := 0.
-  var reposition := 0.
-  if wandering:
-    shift = _slide(i,t)
-    if focus>0.:
-      var held := _slide(i,_hold_time)
-      # If a step passed while hovering, lift before crossing to the new
-      # spot. Keep the old anchor until the pads have left the surface.
-      if not _hovered:
-        reposition = _reach(focus,.0,.26,.72,1.)*smoothstep(.0,2.,absf(shift-held))*(1.-let_go)
-        free = maxf(free,.70*reposition)
-      shift = lerpf(shift,held,hold if _hovered else smoothstep(.26,.72,focus))
-    shift *= 1.-let_go
-  var press := _reach(part,1.14,1.77,2.22,2.84)+.57*_reach(part,3.23,3.92,4.23,4.94)
-  press = lerpf(press,.94,hold)*(1.-free)*(1.-reposition)*(1.-let_go)*(1.-retreat)*(1.-release)
+  # Keep the last failed catch intact. Every earlier stage needs to pass
+  # completely out of sight before the anchor changes, including stage 2.
+  var final_hand := smoothstep(.75,1.,freedom) if i==0 else 0.
+  var roaming := (1.-final_hand) if wandering else 0.
+  var roam := (1.-hold)*roaming
+  # Brace before the pull crosses the stop boundary. The palm moves
+  # against the planted pads, then slips out of sight still clenched.
+  var pull_time := part if part<HIDDEN else -route.z/PACE[i]
+  # On a countdown loss the same struggle ends under the fog, with no
+  # following reach. The final hand's failed catch has its own timing.
+  if retreat>0.:
+    pull_time = maxf(pull_time,lerpf(-.65,.97,retreat))
+    if pull_time>=0.: part = pull_time
+  var leaving := part<HIDDEN
+  var strain := smoothstep(-1.92,-1.43,pull_time)*roam
+  var catch_again := _reach(pull_time,-.99,-.77,-.61,-.34)*roam
+  var exhausted := smoothstep(-.42,.85,pull_time)*strain
+  # Only the returning wrist rolls open. Keep the outgoing palm facing
+  # the rail even as the knuckles are swallowed by the mist.
+  var free := 0. if leaving else (1.-smoothstep(1.50,1.83,part))*roam
+  var under := _reach(part,.55,.96,1.15,1.80)*roam
+  var strike := _reach(part,1.62,1.79,1.84,2.09)*roam
+  var shift := route.y*(1.-let_go) if wandering else 0.
+  var press := _reach(part,1.61,1.81,2.38,3.14)+.57*_reach(part,3.36,3.86,4.21,4.68)
+  press *= smoothstep(.0,.68,route.z)
+  var effort := strain*(.91+.09*catch_again)*(1.-.70*exhausted)*(1.-smoothstep(.75,.92,part) if leaving else 1.)
+  press = lerpf(maxf(press,effort),.94,hold)*(1.-let_go)*(1.-release)
+  immersion[i] = under
   var settings: Vector4 = ANGLES[i]
   var wrist: Vector2 = REST[i]
   if i<2: wrist.y += shift
   else: wrist.x += shift
   if i<2:
-    wrist.x += side*(4.*nestled-3.*retreat)
+    wrist.x += side*4.*nestled
     wrist.y += 21.*freedom+47.*let_go-22.*lift+9.*miss
     wrist += Vector2(-12.,-24.)*release
-    pressure[i] = portrait*wake
-    pressure[i+2] = wake*(1.-release)
-  else:
-    wrist.y += 6.*retreat
+    var light := wake*(1.-smoothstep(.08,.94,retreat))
+    pressure[i] = portrait*light
+    pressure[i+2] = light*(1.-release)
   settings.x += 7.*lift-4.*miss
   var scale := Basis.from_scale(Vector3(side,1.,1.)*settings.w)
   var shape := Basis.from_scale(Vector3(.90,.96,1.04))
   var anchor := scale*_orient(deg_to_rad(settings.x),deg_to_rad(settings.y),deg_to_rad(settings.z))*shape
   var planted := Transform3D(anchor,Vector3(wrist.x*.01,-wrist.y*.01,0.))
-  # Close from outside and push the knuckles in over the stationary pads.
-  var travel := 2.1*press-2.7*free
-  if i<2:
-    wrist += Vector2(side*travel,-1.25*press)
-    cuffs[i] = wrist.y
-  else:
-    wrist.y -= travel
-  var turn := deg_to_rad(settings.x+4.*free-1.6*press)
-  var roll := deg_to_rad(settings.y-6.*free+3.2*press)
-  var pitch := deg_to_rad(settings.z+8.*free+3.*press)
+  # Move the contact frame DOWN the card. Do not interpolate back to the
+  # starting height at the end of the pull, including while hovering.
+  var inward := Vector2(side,-.5) if i<2 else Vector2.UP
+  var distance := minf(70.,120.-wrist.y) if i<2 else 25.
+  var slide := distance*_descent(pull_time)*roaming
+  wrist.y += slide
+  # The contact streak follows recent travel, not the amount of force.
+  # It vanishes while the fingers briefly stop the descent.
+  var recent := distance*(_descent(pull_time)-_descent(pull_time-.18))
+  drag[i] = clampf(recent/7.,0.,1.)*roam*(1.-under)
+  # The wrist sinks relative to its pads. One last effort briefly takes
+  # up some of the slack. No finger opens to initiate this movement.
+  var sag := strain*(4.1+2.1*exhausted)-2.2*catch_again
+  wrist += Vector2(-side*.28,1.)*sag*(1. if i<2 else .42)
+  if not leaving:
+    var away := Vector2(-22.*side,19.) if i<2 else Vector2(4.*side,19.)
+    wrist += away*(1.-smoothstep(1.37,1.76,part))*roam
+  wrist += inward*(2.1*press+2.*strike)
+  if i<2: cuffs[i] = wrist.y
+  var leverage := 1. if i<2 else .52
+  var turn := deg_to_rad(settings.x+4.*free-1.6*press+leverage*(2.6*strain+3.*exhausted)-2.4*strike)
+  var lift_off := 0. if leaving else under
+  var roll := deg_to_rad(settings.y-6.*free+3.2*press+5.*lift_off+3.*strike-4.*exhausted*leverage)
+  var pitch := deg_to_rad(settings.z+8.*free+3.*press+8.*lift_off-3.2*strain*leverage)
   var axes := scale*_orient(turn,roll,pitch)*shape
   var tr := Transform3D(axes,Vector3(wrist.x*.01,-wrist.y*.01,0.))
   actor.transform = tr
-  var to_grip := tr.affine_inverse()*planted
+  var to_local_grip := tr.affine_inverse()
   var direction := Vector2(-axes.z.x,axes.z.y).normalized()
   roots[i] = Vector4(wrist.x,wrist.y,direction.x,direction.y)
   wakes[i] = Vector2(wake,press)
   var loose: Array = _grips[RELAXED[i]]
   var firm: Array = _grips[PRESSED[i]]
+  var load_strength := maxf(strain,strike)
   for k in 5:
     var lag: float = .12*DELAYS[i][k] if k<4 else .22
-    var touch := 1.-_reach(part,lag*.24,.21+lag*.24,.97+lag*.4,1.34+lag*.4) if wandering else 1.
-    if i==0 and k==0: touch *= 1.-_reach(t,1.98,2.43,2.69,3.42)
+    var fatigue: float = FATIGUE[i][k] if k<4 else .62
+    var spent := smoothstep(fatigue-.24,fatigue+.24,pull_time)*strain
+    # Loss of strength is not a release. Only the advancing mist breaks
+    # contact on the way down, including for the last supporting pad.
+    var touch := 1.
+    if leaving:
+      touch -= smoothstep(.56+.27*fatigue,.99,under)
+    elif wandering:
+      touch = smoothstep(1.53+lag*.23,1.76+lag*.23,part)
+    var resting := touch
+    var probe := _reach(part,2.08,2.51,2.67,3.26)
+    if i==0 and k==0: touch *= 1.-probe
     if i==2 and k!=1: touch *= .6+.4*sin(beat-lag)
     if i==3 and k<2: touch *= smoothstep(-.85,.36,sin(3.*angle+2.42*k-.34))
-    touch = lerpf(touch,1.,hold)*(1.-reposition)*(1.-let_go)*(1.-retreat)*(1.-release)
+    touch = lerpf(lerpf(touch,resting,load_strength),1.,hold)*(1.-let_go)*(1.-release)
     for j in 3:
       var id := k*3+j
       var delay := lag+.06*j
       var pulse := .5+.5*sin(beat-delay*2.-.37*k)
-      var bend := _bend(i,k,t-delay,angle-delay*TAU/LOOP,pulse)
-      var flex := lerpf(bend,.10,free)+press*(.09+.032*j)
+      var bend := _bend(i,k,t-delay,angle-delay*TAU/LOOP,pulse,probe)
+      var flex := lerpf(bend,.10+.44*under,free)+press*(.09+.032*j)
+      # The distal joint resists being pried straight. On the return the
+      # knuckles close first and the tip hooks over a fraction later.
+      var hook := _reach(part,1.44+delay*.32,1.72+delay*.32,1.89,2.09)*roam
+      flex += strain*(.04+.045*j)+hook*(.16+.034*j)+catch_again*.09-spent*(.12-.04*j)
       var q: Quaternion = loose[id].slerp(firm[id],clampf(flex,0.,1.))
       if let_go>0.:
         var reach: Quaternion = _grips[SOFT][id]
@@ -237,19 +318,30 @@ func _pose(i: int, t: float, freedom: float, nestled: float, retreat: float, rel
         q = q.slerp(reach.slerp(_grips[GRIP][id],close*.72),let_go)
       actor.set_bone_pose_rotation(_bones[id],q)
     if k<4:
-      if touch>.0: _plant(actor,k,to_grip*_planted[i*4+k],touch)
+      if touch>.0:
+        # The weaker fingers start sliding first; the last pad carries
+        # the load. All four follow the same downhill path, never opening
+        # away from the face to initiate the fall.
+        var contact := planted*_planted[i*4+k]
+        var slip_time := pull_time+(.22 if i<2 else .10)*(.54-fatigue)
+        contact.y -= .01*distance*_descent(slip_time)*roaming
+        _plant(actor,k,to_local_grip*contact,touch)
       var end := tr*actor.get_bone_global_pose(_tips[k]).origin
-      pads[i*4+k] = Vector4(end.x*100.,-end.y*100.,touch,touch*press)
+      pads[i*4+k] = Vector4(end.x*100.,-end.y*100.,touch,touch*press*(1.-.66*spent))
 
 func pose(clock: float, freedom: float, nestled: float, release := 0.) -> Vector4:
   pressure = Vector4.ZERO
   var opacity := Vector4.ZERO
   for i in actors.size():
-    var retreat := smoothstep(4.-i+.08,4.-i+.94,freedom*4.)
-    opacity[i] = 1.-smoothstep(.0,.98,maxf(retreat,release))
+    var retreat := clampf(freedom*4.-(4.-i),0.,1.)
+    opacity[i] = (1.-smoothstep(.73,1.,retreat))*(1.-smoothstep(.0,.98,release))
     actors[i].visible = opacity[i]>.001
     if actors[i].visible:
       _pose(i,clock,freedom,nestled,retreat,release)
+      opacity[i] *= 1.-smoothstep(.79,.99,immersion[i])
+      actors[i].visible = opacity[i]>.001
     else:
+      immersion[i] = 0.
+      drag[i] = 0.
       wakes[i] = Vector2.ZERO
   return opacity
