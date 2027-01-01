@@ -112,12 +112,22 @@ The current source supports **15 original cards**, each with independent Frame a
       <b>Bad Luck</b> · Turn-end mirror shatter &amp; hand exhaust · <a href="workshop/asset/BadLuck.gif">Single-card GIF</a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Guilty-stages.gif"><img src="workshop/asset/Guilty-stages.gif" width="100%" alt="Five stages of Guilty side by side from 5 to 1 combats remaining as ghost hands recede, violet mist clears, and gold light brightens" /></a><br />
+      <b>Guilty</b> · Five-stage comparison
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Guilty.gif"><img src="workshop/asset/Guilty.gif" width="100%" alt="Single Guilty card counting down from 5 to 1 combats remaining before dissolving into gold dust as the golden hand rises into the light" /></a><br />
+      <b>Guilty</b> · Countdown &amp; post-combat redemption
+    </td>
+  </tr>
 </table>
 </div>
 
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
-| [Guilty](preview/guilty.tscn) | Ghost hands cling to the rim and slowly slip away, leaving faint scratches. Hovering tightens the grip as the hands continue to slip and reach for a new spot. Violet mist gives way to gold as the counter falls. With both layers enabled, the card dissolves into gold dust and the golden hand rises alone when you return to the map after the fifth combat. The [five-stage preview](CONTRIBUTING.md#愧疚与战后地图) lets you compare a gentler reach and new ribbons with the current in-game effect. |
+| [Guilty](workshop/asset/Guilty.gif) | Ghost hands cling to the rim and slowly slip away, leaving faint scratches. Hovering tightens the grip as the hands continue to slip and reach for a new spot. Violet mist gives way to gold as the counter falls. With both layers enabled, the card dissolves into gold dust and the golden hand rises alone when you return to the map after the fifth combat. [Five-stage comparison GIF](workshop/asset/Guilty-stages.gif) · [Interactive preview](CONTRIBUTING.md#愧疚与战后地图) lets you compare a gentler reach and new ribbons with the current in-game effect. |
 | [Bad Luck](workshop/asset/BadLuck.gif) | The silver mirror reflects the room as 24 loose glass chips drift along its rim and a fingertip approaches on hover. At turn end, cracks spread across the portrait and text before the entire mirror shatters along an arc into the discard pile; exhausting in hand tumbles the shards downward. Supports independent Frame and Artwork toggles. [Combat preview GIF](workshop/asset/BadLuck-combat.gif) · [Interactive preview](CONTRIBUTING.md#霉运回合末模拟) |
 | [Debris](workshop/asset/Debris.gif) | Crash Landing scatters hot metal and dust from beside the draw pile onto each new Debris card. Rocks and metal shards tumble independently around the frame, lifting pushes the pressure gauge into the red, and playing it for 1 Energy ablates the frame and rocks before the giant screw burns away last. [Previous ten-card preview](workshop/asset/Debris-hand.gif) · [Interactive preview](CONTRIBUTING.md#碎屑独立预览) |
 | [Wither](workshop/asset/Wither.gif) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Three-stage comparison](workshop/asset/Wither-stages.gif) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |

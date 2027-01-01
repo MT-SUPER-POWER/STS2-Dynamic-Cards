@@ -112,12 +112,22 @@
       <b>霉运</b> · 回合末碎镜弃牌与手牌消耗坠落 · <a href="workshop/asset/BadLuck.gif">单卡动图</a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Guilty-stages.gif"><img src="workshop/asset/Guilty-stages.gif" width="100%" alt="愧疚五档同屏对比，从剩 5 场到剩 1 场鬼手渐退、紫雾消散、金光渐亮" /></a><br />
+      <b>愧疚</b> · 五档同屏对比
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="workshop/asset/Guilty.gif"><img src="workshop/asset/Guilty.gif" width="100%" alt="愧疚单卡从剩 5 场到剩 1 场逐渐褪去鬼手与紫雾，第五场战后化作金尘、金手升入光里" /></a><br />
+      <b>愧疚</b> · 单卡倒计时与战后救赎
+    </td>
+  </tr>
 </table>
 </div>
 
 | 卡牌 · [更新记录](CHANGELOG.md) | 动效 |
 | --- | --- |
-| [愧疚](preview/guilty.tscn) | 鬼手扣住牌边，沿手腕方向缓缓滑脱，留下浅浅的抓痕。悬停时指尖扣得更紧，仍会滑脱并换位。随着剩余场次减少，紫雾退去，金光渐亮。卡框和卡图都开启时，第五场战斗后从奖励页返回地图，牌面化作金尘，金手独自升入光里。[五档同屏预览](CONTRIBUTING.md#愧疚与战后地图)可对照新版与当前游戏效果。新版鬼手从雾中舒展指尖，抬腕后依次扣住牌边。 |
+| [愧疚](workshop/asset/Guilty.gif) | 鬼手扣住牌边，沿手腕方向缓缓滑脱，留下浅浅的抓痕。悬停时指尖扣得更紧，仍会滑脱并换位。随着剩余场次减少，紫雾退去，金光渐亮。卡框和卡图都开启时，第五场战斗后从奖励页返回地图，牌面化作金尘，金手独自升入光里。[五档同屏动图](workshop/asset/Guilty-stages.gif) · [交互预览](CONTRIBUTING.md#愧疚与战后地图)可对照新版与当前游戏效果。新版鬼手从雾中舒展指尖，抬腕后依次扣住牌边。 |
 | [霉运](workshop/asset/BadLuck.gif) | 银镜随视角映出倒影，24 片碎玻璃环绕镜边浮动，悬停时指尖逼近。回合末抬起触镜后裂纹蔓延，扣血时整面银镜碎裂并沿弧线飞入弃牌堆；手牌消耗时镜片翻转坠落。支持卡框与卡图独立开关。[实战模拟动图](workshop/asset/BadLuck-combat.gif) · [交互预览](CONTRIBUTING.md#霉运回合末模拟) |
 | [碎屑](workshop/asset/Debris.gif) | 迫降陨石在抽牌堆旁炸开，飞散的零件逐张落向新牌，沿牌框溅起火星与尘土。提牌晃动时压力表转红，主动花 1 费打出后卡框与碎岩先烧蚀解体，大螺丝最后烧尽。[旧版十张手牌动图](workshop/asset/Debris-hand.gif) · [交互预览](CONTRIBUTING.md#碎屑独立预览) |
 | [凋萎](workshop/asset/Wither.gif) | 抽入手牌时双手先后抓住边框，悬停时停稳。+1 露出掌骨，+2 长出尖爪。回合末逐张扣紧，从浅抓痕、凹陷与细裂到边框崩碎，松手后复原。[三档同屏对比](workshop/asset/Wither-stages.gif) · [三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
