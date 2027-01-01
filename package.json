@@ -7,6 +7,7 @@
     "play": "node scripts/play.mjs",
     "preview": "node scripts/preview.mjs",
     "benchmark": "node scripts/benchmark.mjs",
+    "decompile": "python scripts/decompile.py",
     "gif": "node scripts/steam-gif/index.mjs",
     "nexus:media": "node scripts/nexus-media.mjs",
     "test": "node --test tests/preview.test.mjs tests/play.test.mjs tests/nexus.test.mjs scripts/steam-gif/index.test.mjs && node scripts/verify.mjs",

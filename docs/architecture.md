@@ -57,7 +57,7 @@ flowchart LR
    - 优先跨同种卡实例共享只读静态 `ArrayMesh` / `MultiMesh` 与贴图缓存，将逐帧运动计算下沉到顶点/片元着色器，避免每帧在 GDScript `_draw()` 中重建大量顶点与散碎绘制调用。因 2D 卡牌按完整单卡先后绘制（卡框/文字穿插在两张卡之间），每卡保留独立 `ShaderMaterial` 即可兼顾简洁与性能。
    - 避免在每帧渲染循环中扫描完整战斗历史；复杂状态统一走 `DynamicCards.cs` 的只读采样封装。
 4. **Harmony 补丁约束**：
-   - 每个补丁须在注释中标明目标版本、原版方法职责与升级核查点；优先使用 Postfix，并针对 `D:\Game\Sts2Code` 只读反编译目录核实真实调用顺序。
+   - 每个补丁须在注释中标明目标版本、原版方法职责与升级核查点；优先使用 Postfix，并针对本机 `Directory.Build.props` 中 `<Sts2DecompiledPath>`（或环境变量 `STS2_DECOMPILED_PATH`）指向的只读反编译目录核实真实调用顺序。
 
 ## 5. 验证与发布链路
 
