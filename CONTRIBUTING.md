@@ -12,6 +12,8 @@
 | --- | --- |
 | `GodotPath` | Godot 可执行文件的完整路径，Windows 下包含 `.exe`。 |
 | `Sts2Path` | 游戏安装目录，通常能直接看到 `SlayTheSpire2.pck`。 |
+| `Sts2DecompiledPath` | （可选）本机反编译后的原版游戏参考源码目录，须位于仓库外且只读使用；可用环境变量 `STS2_DECOMPILED_PATH` 覆盖。 |
+| `GdreToolsPath` | （可选）GDRE Tools 可执行文件完整路径（仅提取游戏资源/本地化时需要）；可用环境变量 `GDRE_TOOLS_PATH` 覆盖。 |
 
 如果游戏资源包在别处，可在 PowerShell 中设置 `$env:STS2_GAME_PCK = 'E:/Games/Slay the Spire 2/SlayTheSpire2.pck'`，再从同一终端运行命令或启动编辑器。预览优先使用存在的文件，找不到时回到 `Sts2Path` 下查找。Node 脚本也支持用环境变量 `GodotPath` 临时指定可执行文件。
 
@@ -53,6 +55,49 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 ```
 
 只提交生成的两份引用程序集。禁止复制游戏原始 DLL、PCK 或 Steam 运行库到仓库。工坊上传仍由本机的独立流程完成。
+
+## 反编译游戏参考源码
+
+编写或排查 Harmony 补丁、核实原版卡牌实现与调用时机时，建议在仓库外单独准备一份只读的原版反编译参考目录。
+
+### 1. 准备工具
+
+- **Python 3**：用于运行仓库根目录下的 `scripts/decompile.py`。
+- **`ilspycmd`**：用于反编译 `sts2.dll` 的 C# 源码。
+  ```powershell
+  dotnet tool install -g ilspycmd
+  # 已安装时可用 dotnet tool update -g ilspycmd 升级
+  ```
+- **GDRE Tools**（仅提取 Godot 资源与本地化时需要）：从 [GDRETools/gdsdecomp Releases](https://github.com/GDRETools/gdsdecomp/releases) 下载对应平台版本并解压（例如 `gdre_tools.exe`）。
+
+### 2. 配置本机路径
+
+在仓库根目录的 `Directory.Build.props`（已被 `.gitignore` 忽略）中填写路径，也可通过环境变量或命令行参数临时覆盖：
+
+```xml
+<Sts2Path>你的游戏安装目录</Sts2Path>
+<Sts2DecompiledPath>仓库外的空目录，用于存放反编译参考</Sts2DecompiledPath>
+<GdreToolsPath>你的 gdre_tools.exe 完整路径</GdreToolsPath>
+```
+
+### 3. 一键运行反编译
+
+在仓库根目录执行 `pnpm decompile`（等价于 `python scripts/decompile.py`），脚本会自动按 `CLI 参数 → 环境变量 → Directory.Build.props` 解析路径并校验输出完整性：
+
+| 命令 | 说明 |
+| --- | --- |
+| `pnpm decompile` | 推荐：反编译 `sts2.dll` C# 源码到 `src/`，并用 GDRE Tools 提取本地化 JSON |
+| `pnpm decompile -- --csharp-only` | 仅反编译 C# 源码（约 45 秒，核实 Harmony 目标签名最快，无需 GDRE Tools） |
+| `pnpm decompile -- --resources-only` | 仅提取 Godot PCK 资源与本地化 |
+| `pnpm decompile -- --full-assets` | 完整恢复贴图、着色器与音频等 15k+ 资源（约 3–4 分钟） |
+
+- 为防止误覆盖旧版参考，脚本拒绝写入非空目录。游戏更新后请用 `--output-dir <新空目录>` 导出新快照对照差异。
+- 更多 GDRE Tools 原生命令与参数（如 `--include`、`--exclude`、单文件反编译）见 [GDRE CLI 指南](.agents/skills/sts2-decompile/guide/CLI.md)。
+
+### 4. 检索建议与红线
+
+- 可选在反编译目录中运行 `codegraph index` 建立索引，或初始化本地 `git` 仓库以便对照游戏版本更新的 `git diff`。
+- **严禁**将任何反编译源码、原始程序集或游戏资源提交到本 Mod 仓库。
 
 ## 按英文卡牌 ID 运行
 
