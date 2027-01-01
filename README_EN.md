@@ -102,42 +102,22 @@ Now supports **14 original cards**, each with independent Frame and Artwork togg
       <b>Dazed</b> · Helmet ribbons &amp; blue butterflies
     </td>
   </tr>
-</table>
-</div>
-
-### Newly Integrated Cards (Debris & Bad Luck)
-
-<div align="center">
-<table align="center">
   <tr>
     <td width="50%" align="center" valign="middle">
       <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="100%" alt="Debris Crash Landing ten-card hand preview showing a distant meteor hitting the draw pile, lighting up ten Debris cards in sequence, hovering, and playing one to burn away" /></a><br />
-      <b>Debris</b> · Crash Landing meteor, ten-card hand &amp; play ablation
+      <b>Debris</b> · Crash Landing meteor, ten-card hand &amp; ablation · <a href="workshop/asset/Debris.gif">Single-card GIF</a>
     </td>
-    <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="100%" alt="Debris close-up showing independently tumbling rocks and metal shards, red pressure gauge while shaking, and the giant screw burning away last when played" /></a><br />
-      <b>Debris</b> · Floating debris, shake &amp; screw-last ablation
-    </td>
-  </tr>
-  <tr>
     <td width="50%" align="center" valign="middle">
       <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="100%" alt="Bad Luck five-card hand preview showing normal and fast turn-end shatters flying into the discard pile, plus hand exhaust where shards tumble down" /></a><br />
-      <b>Bad Luck</b> · Turn-end mirror shatter &amp; hand exhaust tumble
-    </td>
-    <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="100%" alt="Bad Luck close-up showing the silver mirror reflection, fingertip approaching on hover, cracks spreading on contact, and glass shards falling away" /></a><br />
-      <b>Bad Luck</b> · Silver mirror reflection, touch fracture &amp; falling shards
+      <b>Bad Luck</b> · Turn-end mirror shatter &amp; hand exhaust · <a href="workshop/asset/BadLuck.gif">Single-card GIF</a>
     </td>
   </tr>
 </table>
 </div>
 
-**Debris** — Now integrated in-game. Crash Landing starts with a distant spark that grows into a meteor rushing toward the draw pile icon, lighting up each new Debris in turn. Rocks and metal shards tumble at different speeds in front of and behind the frame; lifting one pushes the pressure gauge into the red, and spending 1 Energy to play it burns away the frame and rocks first while the screw goes last. Run `pnpm preview debris --hand` to simulate a full hand. [Controls](CONTRIBUTING.md#碎屑独立预览)
-
-**Bad Luck** — Now integrated in-game with independent Frame and Artwork toggles. Twenty-four loose glass shards drift around the silver mirror rim while a fingertip approaches on hover. At turn end, the card lifts, spreads cracks on contact, and shatters across a parabolic arc into the discard pile when HP drops. Exhausting it in hand tumbles the glass shards away instead of burning. Run `pnpm preview bad_luck --combat` or `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn).
-
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
+| [Guilty](preview/guilty.tscn) | Violet ribbons weave around the frame as dark mist curls along the edges. Four ghost hands reach from the mist to grip the rim, slide outward until they lose hold, and leave fading scratches; hovering pauses grip changes. As remaining combats decrease, the hands retreat and the golden hand reaches toward the light; at 1 left, the last ghost misses, and on post-combat removal the card dissolves into gold dust as the golden hand rises alone. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [Bad Luck](workshop/asset/BadLuck.gif) | The silver mirror reflects the room as 24 loose glass chips drift along its rim and a fingertip approaches on hover. At turn end, cracks spread across the portrait and text before the entire mirror shatters along an arc into the discard pile; exhausting in hand tumbles the shards downward. Supports independent Frame and Artwork toggles. [Combat preview GIF](workshop/asset/BadLuck-combat.gif) · [Interactive preview](CONTRIBUTING.md#霉运回合末模拟) |
 | [Debris](workshop/asset/Debris.gif) | Crash Landing launches a meteor into the draw pile and lights up each newly generated Debris card in turn. Rocks and metal shards tumble independently around the frame, lifting pushes the pressure gauge into the red, and playing it for 1 Energy ablates the frame and rocks before the giant screw burns away last. [Ten-card hand GIF](workshop/asset/Debris-hand.gif) · [Interactive preview](CONTRIBUTING.md#碎屑独立预览) |
 | [Wither](workshop/asset/Wither.gif) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Three-stage comparison](workshop/asset/Wither-stages.gif) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
@@ -153,12 +133,8 @@ Now supports **14 original cards**, each with independent Frame and Artwork togg
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 | [Soot](workshop/asset/Soot.gif) | On draw, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Shift focus away and the ash settles. On exhaust, the wick burns through the artwork as pinholes spread inward from the scorched frame. Wisps of smoke rise from the last embers. |
 
-Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/FranticEscape.mp4) · [Wither upgrades](workshop/asset/Wither-stages.gif) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
-
-[Offline combat footage](demo/)　[Playing Frantic Escape](demo/#frantic-escape) · [Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
-
-**[Guilty preview](preview/guilty.tscn)**　Run `pnpm preview guilty --story` to watch four ghost hands grip the frame. Violet ribbons sweep around the edges as mist curls between them along the sides and bottom. The preview uses a [hand mesh and poses from Godot XR Tools](preview/guilty/grips/README.md). Each hand slides outward along the line of its wrist. The fingertips catch several times while the palm keeps inching away. Each finger uncurls as it slips past the rim. As the last fingertip loses its hold, the hand sinks into the mist, leaving fine scratches that fade before it reaches out elsewhere. The fingers catch first and the palm presses down behind them. Hover to hold the current grip and move away to resume. Soft shadows draw closer to the fingertips as they press against the frame. The last ghost loses its grip. The card dissolves into gold dust and the golden hand rises alone. In `pnpm preview guilty`, press **C** to compare the new hands with the previous ones at the same instant, **B** to inspect the unpainted model, **P** to switch between emerging from the mist and gripping in place and **F** to isolate the ribbons and mist. Use **↑↓** to change the count, **Enter** to replay removal, **Shift + Enter** for slow motion and **D** to replay the sequence. This standalone simulation is excluded from the mod.
-
 ---
 
-[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Discord](https://discord.gg/kp42MT3AGC) · [QQ Group](https://qm.qq.com/q/f3b6QQhxcs) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
+<div align="center">
+  <sub>See the <a href="CONTRIBUTING.md">Contributing Guide</a> for development &amp; local previews · Licensed under <a href="LICENSE">GPL-3.0</a></sub>
+</div>
