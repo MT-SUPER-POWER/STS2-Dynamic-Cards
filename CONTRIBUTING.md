@@ -143,7 +143,9 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 ### 愧疚与战后地图
 
-运行 `pnpm preview guilty --story` 查看五档变化和救赎。预览场景模拟剩余场次、手牌排列和移除时机，鬼手、薄雾、卡面与金光使用 [运行时脚本](Sts2DynamicCardsCode/guilty/) 和 [同一套素材](Sts2DynamicCards/guilty/)。手模与握姿的来源及许可见 [素材说明](Sts2DynamicCards/guilty/grips/README.md)。
+运行 `pnpm preview guilty --compare` 并排查看剩 5 场到剩 1 场的五张牌。五档共用同一时钟。按空格暂停后，按 C 在新版与当前游戏效果间切换，方便对照同一帧。点击一张牌放大，按 G 返回同屏。单卡预览与 Godot F6 也可按 G 进入同屏。
+
+按 D 或运行 `pnpm preview guilty --story` 连续播放五档变化和战后救赎。预览模拟场次、手牌排列和移除时机，与[运行时](Sts2DynamicCardsCode/guilty/)共用手模、抓握落点、滑脱轨迹、立绘及救赎动画。新版[伸手动作](previewCode/guilty/reaching_hands.gd)在剩 5 至 2 场时先舒指抬腕，临近牌边再逐指收拢，剩 1 场仍会抓空。新动作和[环绕着色](preview/guilty/)仅在独立预览中启用，不随 Mod 导出。手模与握姿的来源及许可见[素材说明](Sts2DynamicCards/guilty/grips/README.md)。
 
 在 `pnpm play` 的离线测试档中，用 `card GUILTY Deck` 将牌加入牌组。仅用 `card GUILTY` 临时加到战斗手牌时，无法验证跨战斗倒计时。检查手牌中两张牌各自的进度、悬停扣框、图鉴锁定和设置中的单层开关。
 

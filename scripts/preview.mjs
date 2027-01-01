@@ -5,6 +5,7 @@
  * pnpm preview --list                   列出全部英文 ID（也可加 --help / -h 查看用法）
  * pnpm preview beckon --clean           直接预览一张牌，隐藏操作提示
  * pnpm preview guilty --story           愧疚从剩 5 场到战后移除，回车重播救赎
+ * pnpm preview guilty --compare         愧疚五档同屏，点击查看单卡，C 对照新旧构图
  * pnpm preview bad_luck --combat        五张手牌，轮播普通弃牌、快速弃牌、消耗碎落
  * pnpm preview bad_luck --exhaust       从手牌消耗开始演示
  * pnpm preview debris --hand            模拟迫降填满手牌，可逐张提起、晃动、放回或打出
@@ -114,6 +115,9 @@ export function previewArgs([name, ...args]) {
   if (!cards.includes(card))
     throw new Error(`Unknown card "${name}". Available cards: ${cards.join(', ')}`);
   if (args[0] === '--') args.shift();
+  if (card === 'guilty' && args.includes('--compare') && args.includes('--story')) {
+    throw new Error('Choose --compare or --story.');
+  }
   if (
     card === 'wither' &&
     args.includes('--compare') &&
@@ -125,7 +129,8 @@ export function previewArgs([name, ...args]) {
     if (card === 'bad_luck' && ['--combat', '--exhaust'].includes(arg)) continue;
     if (card === 'debris' && arg === '--hand') continue;
     if (card === 'guilty' && arg === '--story') continue;
-    if (['regret', 'frantic_escape', 'wither'].includes(card) && arg === '--compare') continue;
+    if (['regret', 'frantic_escape', 'wither', 'guilty'].includes(card) && arg === '--compare')
+      continue;
     if (card === 'beckon' && ['--compare', '--soul=a2', '--soul=b4'].includes(arg)) continue;
     if (card === 'normality' && ['--hand', '--compare', '--chain=a', '--chain=b'].includes(arg))
       continue;
@@ -169,7 +174,7 @@ async function preview(args) {
     console.log('pnpm preview    ↑↓ 移动，回车单开，空格勾选多张后回车启动，Esc 取消');
     console.log('Cards:', cards.join(', '));
     console.log(
-      'Examples: pnpm preview guilty --story | pnpm preview debris --hand | pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
+      'Examples: pnpm preview guilty --compare | pnpm preview guilty --story | pnpm preview debris --hand | pnpm preview bad_luck --combat | pnpm preview bad_luck --exhaust | pnpm preview beckon | pnpm preview wither --wither=38 | pnpm preview wither --compare | pnpm preview normality --hand | pnpm preview regret --compare | pnpm preview frantic_escape --compare',
     );
     return;
   }

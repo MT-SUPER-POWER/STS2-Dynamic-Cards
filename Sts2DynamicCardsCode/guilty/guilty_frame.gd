@@ -82,6 +82,9 @@ func _build_frame() -> void:
   toon_hand_rect.material = toon_comp_mat
   add_child(toon_hand_rect)
 
+func _create_hands() -> SpectralHands:
+  return SpectralHands.new()
+
 func bind_card(card: Control, artwork := true, frame := true, stage: Node = null) -> void:
   _ensure_cloud()
   _card = card
@@ -93,7 +96,7 @@ func bind_card(card: Control, artwork := true, frame := true, stage: Node = null
     if not _art: _art = load("res://images/packed/card_portraits/curse/guilty.png")
     bind_portrait(card.get_node("%Portrait"))
   if frame:
-    spectral = SpectralHands.new()
+    spectral = _create_hands()
     add_child(spectral)
     reload_chrome()
     if stage:

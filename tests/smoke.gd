@@ -338,6 +338,96 @@ func check_guilty_runtime(preview, scene: PackedScene) -> void:
     await process_frame
     assert(not is_instance_valid(light))
 
+func check_guilty_comparison(demo) -> void:
+  var main = demo.edge
+  demo.set_remaining(3)
+  demo.pose(5.82)
+  var pads: PackedVector4Array = main.spectral.pads.duplicate()
+  var sheet: MeshInstance2D = main.frame_sheet
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._unhandled_key_input(key_event(KEY_G))
+  var row = demo.comparison
+  assert(demo.paused and row.samples.size()==5 and demo.row.cards.is_empty())
+  assert(row.samples[2].card==demo.card and row.samples[2].effect==main)
+  var materials := {}
+  for classic in [false,true,false]:
+    if classic!=main.classic: demo._unhandled_key_input(key_event(KEY_C))
+    for i in 5:
+      var sample = row.samples[i]
+      var fx = sample.effect
+      assert(fx.freedom==i*.25 and fx.classic==classic)
+      assert(fx.frame_mat.shader==(fx.GuiltyFrameShader if classic else fx.Weave))
+      assert(fx.frame_mat.get_shader_parameter("silhouettes")==fx.spectral.get_texture())
+      assert(fx.frame_mat.get_shader_parameter("vapour")==fx.toon_comp_mat.get_shader_parameter("vapour"))
+      assert(fx.frame_mat.get_shader_parameter("cycle")==main.frame_mat.get_shader_parameter("cycle"))
+      assert(row.pick(sample.card.position)==5-i)
+      var skin: MeshInstance3D = fx.spectral.actors[0].get_node("mesh_Hand_L")
+      assert(skin.material_override.shader==(fx.SpectralHands.PAINT if classic else fx.HandInk))
+      if not classic:
+        assert(fx.frame_mat.get_shader_parameter("grip_cycle")==fx.light.get_shader_parameter("grip_cycle"))
+        assert(fx.frame_mat.get_shader_parameter("hand_opacity")==fx.toon_comp_mat.get_shader_parameter("opacity"))
+      materials[fx.frame_mat] = true
+    assert(materials.size()==5 and sheet==main.frame_sheet)
+    assert(main.spectral.flowing!=classic)
+    if not classic: assert(main.spectral.pads==pads)
+  var click := InputEventMouseButton.new()
+  click.pressed = true
+  click.button_index = MOUSE_BUTTON_LEFT
+  click.position = demo.get_global_transform_with_canvas()*row.samples[4].card.position
+  demo._input(click)
+  assert(demo.comparison==null and row.is_queued_for_deletion() and not row.visible)
+  assert(demo.remaining==1 and demo.paused and demo.card.visible)
+  demo._unhandled_key_input(key_event(KEY_G))
+  demo._unhandled_key_input(key_event(KEY_TAB))
+  assert(demo.comparison==null and demo.row.cards.size()==5)
+  demo._unhandled_key_input(key_event(KEY_G))
+  assert(demo.comparison!=null and demo.row.cards.is_empty())
+  demo._unhandled_key_input(key_event(KEY_D))
+  assert(demo.comparison==null and demo.remaining==5 and not demo.paused)
+  demo._unhandled_key_input(key_event(KEY_R))
+
+func check_guilty_reach(demo) -> void:
+  # Compare the same landing, including its wrist, joints and contact
+  # shadow. The last hand and the loaded pull must stay frame-identical.
+  var hands = demo.edge.spectral
+  var stock = demo.edge.SpectralHands.new()
+  demo.add_child(stock)
+  stock.setup()
+  for focus in [0.,1.]:
+    hands.focus = focus
+    stock.focus = focus
+    for stage in 5:
+      var freedom := stage*.25
+      for i in mini(4,5-stage):
+        var at: float = hands.ROUTES[i][0].x
+        var pace: float = hands.PACE[i]
+        var pad := 4*i+1
+        var start := Vector4.ZERO
+        var spread := 0.
+        for part in [-.5,.2,.84,1.42,1.78,2.32,2.68]:
+          var t: float = fposmod(at+part*pace,hands.ROUTE_LENGTH)
+          hands.pose(t,freedom,0.)
+          stock.pose(t,freedom,0.)
+          if stage==4 or part<hands.HIDDEN or part>=2.68:
+            assert(hands.roots[i]==stock.roots[i] and hands.pads[pad]==stock.pads[pad])
+            assert(hands.scratches[pad]==stock.scratches[pad])
+            if stage!=4 and part>=2.68:
+              var contact := 0.
+              for k in 4: contact = maxf(contact,hands.pads[4*i+k].z)
+              assert(contact>.6)
+            continue
+          if part==1.42:
+            start = hands.roots[i]
+            spread = middle_finger_bend(hands.actors[i])
+          if part==1.78:
+            assert(hands.pads[pad].z==0. and hands.wakes[i].y==0.)
+            assert(hands.roots[i].y<start.y-10.)
+          if part==2.32:
+            assert(middle_finger_bend(hands.actors[i])>spread+.10)
+  stock.free()
+  hands.reset_aim()
+  demo.pose(0.)
+
 func check_guilty_preview(demo) -> void:
   var edge = demo.edge
   var original: Material = demo.card.material
@@ -355,6 +445,8 @@ func check_guilty_preview(demo) -> void:
   assert(edge.light.get_shader_parameter("vapour") == cloud)
   assert(sky != null and sky != edge.painting.texture and sky.get_image().has_mipmaps())
   assert(edge.light.get_shader_parameter("art").resource_path.ends_with("/curse/guilty.png"))
+  check_guilty_comparison(demo)
+  check_guilty_reach(demo)
   # A single XR Tools mesh supports four independent poses.
   var model = edge.spectral
   assert(model.actors.size()==4 and edge.frame_mat.get_shader_parameter("silhouettes")==model.get_texture())
@@ -410,8 +502,9 @@ func check_guilty_preview(demo) -> void:
   demo.pose(3.825)
   assert(not left.visible and absf(model.roots[0].y-departing.y)>50.)
   assert(edge.toon_comp_mat.get_shader_parameter("opacity").x==0.)
-  # A much quicker catch than the outward pull. Once the fingers hit
-  # the frame the palm absorbs the impact, without bouncing the tips.
+  # The classic catch still seats immediately. The new one floats up
+  # with an open hand, then closes onto exactly the same contact.
+  demo._unhandled_key_input(key_event(KEY_C))
   demo.pose(4.44)
   var reaching: Vector3 = left.transform.origin
   assert(model.pads[1].z<.05)
@@ -428,6 +521,14 @@ func check_guilty_preview(demo) -> void:
   assert(model.pads[1].w>.95 and model.pads[0].z<.15)
   var held: Vector4 = edge.toon_comp_mat.get_shader_parameter("pads")[1]
   assert(Vector2(held.x,held.y).distance_to(Vector2(clamped.x,-clamped.y)*100.)<.01)
+  demo._unhandled_key_input(key_event(KEY_C))
+  demo.pose(4.83)
+  assert(model.pads[1].z==0. and model.wakes[0].y==0.)
+  assert(model.pads[1].y<finger_pad.y-14.)
+  demo.pose(5.55)
+  var seated: Vector4 = model.pads[1]
+  assert(seated.z>.99 and seated.w>.9)
+  assert(Vector2(seated.x,seated.y).distance_to(Vector2(held.x,held.y))<.01)
   demo.pose(6.45)
   var right_grip: Vector4 = model.pads[5]
   demo.pose(7.53)
@@ -452,7 +553,9 @@ func check_guilty_preview(demo) -> void:
     demo._process(1.08)
     assert(not left.visible and model.immersion.x>.99)
     demo._process(1.17)
-    assert(left.visible and model.pads[1].z>.6 and model.pads[1].y<point.y-30.)
+    assert(left.visible and model.pads[1].z==0. and model.pads[1].y<point.y-30.)
+    demo._process(.99)
+    assert(model.pads[1].z>.6 and model.pads[1].y<point.y-30.)
   # The last hand misses, even on a fresh draw with its clock at zero.
   demo.set_remaining(1)
   demo.pose(0.)
