@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- **[愧疚（Guilty）独立预览](preview/guilty.tscn)**　使用 [Godot XR Tools 手模与五种握姿](preview/guilty/grips/README.md)。四只鬼手贴着牌边试探、下扣、伸展和交替摸索，手腕隐入薄雾。紫色丝带分层绕过画框和牌底。收小并柔化画内两侧的手影，留出金手周围的空间。剩 1 场时最后一只鬼手抓空，战后移除时金手独自升入光里。`pnpm preview guilty --story` 可看全程，C 同帧对照新旧手型，B 看白模，P 对照定点抓握，F 单看丝带与薄雾，回车重播救赎。未加入正式 Mod。
+- **[愧疚（Guilty）独立预览](preview/guilty.tscn)**　使用 [Godot XR Tools 手模与五种握姿](preview/guilty/grips/README.md)。稍微放大四只鬼手，手指松开后再换位。悬停时指尖扣住牌框，柔影和接触阴影随手指抬落变化。紫色丝带分层绕过画框和牌底。收小并柔化画内两侧的手影，留出金手周围的空间。剩 1 场时最后一只鬼手抓空，战后移除时金手独自升入光里。`pnpm preview guilty --story` 可看全程，C 同帧对照新旧手型，B 看白模，P 对照定点抓握，F 单看丝带与薄雾，回车重播救赎。未加入正式 Mod。
 
 ## v0.8.0
 

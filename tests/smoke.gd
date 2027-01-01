@@ -184,6 +184,44 @@ func check_guilty_preview() -> void:
   var pads: PackedVector4Array = model.pads.duplicate()
   demo.pose(12.55)
   assert(model.pads[0].is_equal_approx(pads[0]))
+  # With the supporting fingers planted, only the probing finger and
+  # the wrist should travel. Compare the actual rig as well as its shadow.
+  demo.pose(1.)
+  assert(model.pads[1].z==0. and model.wakes[0].y==0.)
+  demo.pose(1.69)
+  var start_grip: Vector3 = left.transform*left.get_bone_global_pose(left.find_bone("Middle_Tip_L")).origin
+  var wrist_start: Vector3 = left.transform.origin
+  var finger_pad: Vector4 = model.pads[1]
+  assert(finger_pad.z>.99 and finger_pad.w<.6)
+  demo.pose(2.35)
+  var clamped: Vector3 = left.transform*left.get_bone_global_pose(left.find_bone("Middle_Tip_L")).origin
+  assert(start_grip.distance_to(clamped)<.00005)
+  assert(wrist_start.distance_to(left.transform.origin)>.008)
+  assert(model.pads[1].w>.99 and model.pads[0].z<.15)
+  var held: Vector4 = edge.toon_comp_mat.get_shader_parameter("pads")[1]
+  assert(Vector2(held.x,held.y).distance_to(Vector2(clamped.x,-clamped.y)*100.)<.01)
+  demo.pose(4.24)
+  var right_grip: Vector4 = model.pads[5]
+  demo.pose(4.96)
+  assert(is_equal_approx(model.pads[5].x,right_grip.x))
+  assert(absf(model.pads[5].y-right_grip.y-4.5)<.01)
+  # A hovered card stays clamped even when a free step would normally
+  # start. Leaving the card resumes the cycle, including its open phase.
+  var cursor := InputEventMouseMotion.new()
+  cursor.position = demo.get_global_transform_with_canvas()*demo.card.position
+  demo._input(cursor)
+  demo._process(.36)
+  assert(model.focus==1.)
+  var point: Vector4 = model.pads[1]
+  demo._process(.59)
+  assert(model.wakes[0].y>.90 and model.pads[1].z>.99)
+  assert(Vector2(model.pads[1].x-point.x,model.pads[1].y-point.y).length()<.01)
+  cursor.position = Vector2(-640.,-640.)
+  demo._input(cursor)
+  demo._process(.24)
+  assert(model.pads[1].z<.01 and model.wakes[0].y<.01)
+  demo._process(.32)
+  assert(model.focus==0.)
   for step in 120:
     demo.pose(step*edge.LOOP/120.)
     for i in 4:

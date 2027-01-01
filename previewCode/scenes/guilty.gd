@@ -16,6 +16,7 @@ var lead_in := 0.
 var speed := 1.
 var _start_clock := 0.
 var _last_size := Vector2.ZERO
+var _pointer := Vector2(-1.,-1.)
 var painted := true:
   set(value):
     painted = value
@@ -43,6 +44,7 @@ func set_remaining(count: int) -> void:
   set_guilty_text(card,remaining)
 
 func _reset() -> void:
+  edge.spectral.reset_aim()
   elapsed = -1.
   edge.removal = -1.
   edge.mode = Apparition.Mode.COMBINED
@@ -109,12 +111,16 @@ func _process(delta: float) -> void:
   if paused and row.cards.is_empty() and _last_size == size: return
   if not paused:
     if elapsed >= 0.: seek(elapsed+delta*speed)
-    else: clock += delta
+    else:
+      clock += delta
+      var hover := over_card(_pointer) if row.cards.is_empty() else row.focus==row.slot
+      edge.spectral.aim(hover and _pointer.x>=0. and effects and not fog_only,clock,delta)
   pose(clock,delta)
 
 func _input(event: InputEvent) -> void:
-  if event is InputEventMouseMotion and not row.cards.is_empty():
-    row.hover(make_canvas_position_local(event.position))
+  if event is InputEventMouseMotion:
+    _pointer = make_canvas_position_local(event.position)
+    if not row.cards.is_empty(): row.hover(_pointer)
 
 func _unhandled_key_input(event: InputEvent) -> void:
   if not (event is InputEventKey and event.pressed) or event.echo: return

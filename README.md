@@ -155,7 +155,7 @@
 
 [离线战斗录像](demo/)　[狂乱逃离提牌与打出](demo/#frantic-escape) · [毒素留手](demo/#toxic-turn-end) · [主动打出毒素](demo/#toxic-play) · [进阶之灾消耗](demo/#ascenders-bane) · [黏液提牌断丝](demo/#黏液--slimed) · [连续抽到两张虚空](demo/#虚空--void) · [两张灼伤依次爆燃](demo/#灼伤--burn) · [晕眩入手时蓝蝶加速](demo/#晕眩--dazed)
 
-**[愧疚独立预览](preview/guilty.tscn)**　运行 `pnpm preview guilty --story` 看完整演示。紫色丝带贴着卡框前后交绕，画里的手影在两侧紫雾中若隐若现。四只鬼手使用 [Godot XR Tools 的手模和握姿](preview/guilty/grips/README.md)，左手用中指撑住，食指试探画框，右手屈腕下扣。左下几根手指先后伸展，右下两指沿着牌底交替摸索。随着剩余场次减少，鬼手逐渐退去，画里的金手迎向光束。剩 1 场时，最后一只鬼手抓空。战后移除时，牌面化作金尘，金手独自升入光里。
+**[愧疚独立预览](preview/guilty.tscn)**　运行 `pnpm preview guilty --story` 看完整演示。紫色丝带贴着卡框前后交绕，画里的手影在两侧紫雾中若隐若现。四只鬼手使用 [Godot XR Tools 的手模和握姿](preview/guilty/grips/README.md)，左手用中指撑住，食指试探画框，右手屈腕下扣。手指抬起时，柔影与指尖分开。鼠标悬停时，鬼手停住并扣紧，指下的阴影贴近牌框。随着剩余场次减少，鬼手逐渐退去，画里的金手迎向光束。剩 1 场时，最后一只鬼手抓空。战后移除时，牌面化作金尘，金手独自升入光里。
 
 运行 `pnpm preview guilty` 可单独调试。按 **C** 在同一时刻对照新旧手型，**P** 切换游走和定点，**B** 查看当前手型的白模，**F** 单看丝带与薄雾。**↑↓** 切换场次，**回车** 播放救赎，**Shift + 回车** 慢放，**D** 重播全程。**Tab** 切换单卡、五张和十张手牌。[更多操作](CONTRIBUTING.md#按英文卡牌-id-运行) · 场次与移除均为模拟，尚未接入正式 Mod。
 

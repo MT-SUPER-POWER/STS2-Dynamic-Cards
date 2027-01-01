@@ -81,29 +81,31 @@ func tip() -> Vector3:
 # Retain very small rotations when a fingertip is just losing contact.
 # The two-argument Quaternion constructor snaps nearly parallel axes to
 # identity. The half-vector formula works continuously over this bend range.
-static func _swing(from: Vector3, to: Vector3) -> Quaternion:
+static func swing(from: Vector3, to: Vector3) -> Quaternion:
   var cross := from.cross(to)
   return Quaternion(cross.x,cross.y,cross.z,1.+from.dot(to)).normalized()
 
 # Constrain the pad in card space while the palm and final hinge keep
 # moving. Treat the last two links as one chord, solve the triangle and
 # rotate the chord back into place without changing the angle of the nail.
-func pin(target: Vector3) -> void:
-  if contact <= 0.: return
-  var chord := middle+distal
-  var span := proximal+chord
-  var goal := span.lerp(target-base,contact)
-  var a := lengths.x
+static func pinned_joint(first: Vector3, chord: Vector3, goal: Vector3) -> Vector3:
+  var a := first.length()
   var b := chord.length()
   var distance := clampf(goal.length(),absf(a-b)+.0001,a+b-.0001)
   var axis := goal.normalized()
   var along := (a*a+distance*distance-b*b)/(2.*distance)
-  var normal := _swing(span.normalized(),axis)*proximal
+  var normal := swing((first+chord).normalized(),axis)*first
   var pole := normal.slide(axis)
   if pole.length_squared() < .000001: pole = Vector3.BACK.slide(axis)
   pole = pole.normalized()
-  proximal = axis*along + pole*sqrt(maxf(0.,a*a-along*along))
-  var align := _swing(chord.normalized(),(axis*distance-proximal).normalized())
+  return axis*along + pole*sqrt(maxf(0.,a*a-along*along))
+
+func pin(target: Vector3) -> void:
+  if contact <= 0.: return
+  var chord := middle+distal
+  var goal := (proximal+chord).lerp(target-base,contact)
+  proximal = pinned_joint(proximal,chord,goal)
+  var align := swing(chord.normalized(),(goal-proximal).normalized())
   middle = align*middle
   distal = align*distal
 
@@ -111,6 +113,6 @@ func apply(skeleton: Skeleton3D) -> void:
   var parent := Quaternion.IDENTITY
   for k in 3:
     var link := proximal if k == 0 else (middle if k == 1 else distal)
-    var rotation := _swing(bind[k]*Vector3.UP,link.normalized())*bind[k]
+    var rotation := swing(bind[k]*Vector3.UP,link.normalized())*bind[k]
     skeleton.set_bone_pose_rotation(bones[k],parent.inverse()*rotation)
     parent = rotation

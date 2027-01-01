@@ -56,8 +56,8 @@ void fragment() {
   int i = grip_at(p);
   vec4 root = roots[i];
   vec2 wake = wakes[i];
+  if (opacity[i] <= .001 || (illustrated && length(p-root.xy)>104.)) discard;
   vec4 fg = texture(TEXTURE, UV);
-  if (opacity[i] <= .001 || (wandering && length(p-root.xy)>95.)) discard;
   if (illustrated) {
     vec2 dx = vec2(.91/field.z,0.);
     vec2 dy = vec2(0.,.91/field.w);
@@ -69,33 +69,53 @@ void fragment() {
     fg.rgb += mix(vec3(.083,.035,.144),rim,dawn)*border;
     fg.a += border;
   }
-  // As in Wither, a hovering nail casts a separated shadow. Its own
-  // shadow closes up as the pad lands, even if its neighbour lifts.
-  float touch = 0.;
-  float press = 0.;
-  float groove = 0.;
-  for (int digit=0;digit<4;digit++) {
-    vec4 pad = pads[i*4+digit];
-    vec2 q = p-pad.xy;
-    float near = 1.-smoothstep(2.,10.,length(q));
-    touch = max(touch,near*pad.z);
-    press = max(press,near*pad.w);
-    q.x += .24*q.y;
-    float mark = (1.-smoothstep(.0,1.25,abs(q.x)))*(1.-smoothstep(2.,6.,abs(q.y+2.)));
-    groove = max(groove,mark*pad.w);
-  }
-  vec2 offset = mix(vec2(-sign(p.x)*2.5,4.7),vec2(.3,1.),touch);
-  float sh = texture(TEXTURE,UV-offset/field.zw).a;
-  float inside = 1.-smoothstep(-3.,2.,d);
-  float shadow = sh*inside*mix(.42,.16,dawn);
-  if (wandering) shadow *= wake.x*(.30+.62*touch);
-  float alpha = fg.a + shadow*(1.-fg.a);
-  vec3 rgb = fg.rgb + vec3(.047,.02,.086)*shadow*(1.-fg.a);
-  vec4 hand = vec4(rgb/max(.001,alpha),alpha);
-  if (alpha < .004) discard;
+  vec4 hand = vec4(fg.rgb/max(.001,fg.a),fg.a);
   if (illustrated) hand = ink(hand,p,root,wake,dawn,i>=2);
   else if (wandering) hand = surface(hand,p,root,wake,dawn);
-  hand.rgb += vec3(.14,.11,.16)*press + vec3(.30,.24,.31)*groove*inside;
+
+  // Like Wither's grip, each digit has its own landing time. A hovering
+  // fingertip throws a soft detached shadow. A planted pad also darkens
+  // the paper right under its edge, with a sliver of reflected light.
+  float shade = 0.;
+  float contact = 0.;
+  float strain = 0.;
+  float pad_shadow = 0.;
+  vec2 light = i<2 ? vec2(-sign(p.x)*.69,1.) : vec2(.48,1.);
+  if (illustrated && d<.5) {
+    for (int digit=0;digit<4;digit++) {
+      vec4 pad = pads[i*4+digit];
+      vec2 q = p-pad.xy;
+      float local = 1.-smoothstep(4.,13.,length(q));
+      contact = max(contact,local*pad.z);
+      strain = max(strain,local*pad.w);
+      float spot = length((q-light*1.6)*vec2(.92,1.19));
+      pad_shadow = max(pad_shadow,(1.-smoothstep(1.2,6.4,spot))*pad.z*(.49+.24*pad.w));
+    }
+    float grounded = max(contact,.56*wake.y);
+    vec2 cast = light*mix(7.4,3.3,grounded);
+    // Soft projection of the real silhouette, independent of the ink alpha.
+    vec2 uv = UV-cast/field.zw;
+    vec2 radius = mix(2.55,1.08,grounded)/field.zw;
+    vec2 x = vec2(radius.x,0.);
+    vec2 y = vec2(0.,radius.y);
+    float ring = texture(TEXTURE,uv+x).a + texture(TEXTURE,uv-x).a
+               + texture(TEXTURE,uv+y).a + texture(TEXTURE,uv-y).a;
+    float corners = texture(TEXTURE,uv+x+y).a + texture(TEXTURE,uv+x-y).a
+                  + texture(TEXTURE,uv-x+y).a + texture(TEXTURE,uv-x-y).a;
+    float blurred = (4.*texture(TEXTURE,uv).a+2.*ring+corners)*.0625;
+    float tight = texture(TEXTURE,UV-light*1.75/field.zw).a;
+    float ambient = max(tight*contact*.42,pad_shadow);
+    float penumbra = blurred*(.45+.18*grounded);
+    float plane = 1.-smoothstep(-2.5,.3,d);
+    float along = dot(p-cast-root.xy,root.zw);
+    float visible_palm = smoothstep(1.,30.,along-mix(6.,0.,wake.x));
+    shade = (penumbra + ambient*(1.-penumbra))*plane*wake.x*visible_palm*(1.-.36*dawn);
+    hand.rgb += vec3(.095,.073,.13)*strain;
+  }
+  float shadow = shade*(1.-hand.a);
+  float alpha = hand.a+shadow;
+  if (alpha < .004) discard;
+  vec3 rgb = (hand.rgb*hand.a+vec3(.025,.009,.047)*shadow)/alpha;
   vec2 pair = p.x < 0. ? opacity.xz : opacity.yw;
   float weight = mix(pair.x,pair.y,smoothstep(126.,152.,p.y));
   float fade = room(p,d)*(1.-smoothstep(225.,254.,p.y));
@@ -106,5 +126,5 @@ void fragment() {
     float rules = smoothstep(28.,50.,p.y)*(1.-smoothstep(145.,159.,p.y));
     fade *= 1.-rules*(1.-smoothstep(98.,114.,abs(p.x)));
   }
-  COLOR = vec4(hand.rgb,hand.a*fade*weight*(1.-.08*dawn));
+  COLOR = vec4(rgb,alpha*fade*weight*(1.-.08*dawn));
 }
