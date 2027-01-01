@@ -555,14 +555,20 @@ func check_escape_descent() -> void:
   root.add_child(demo)
   demo.set_process(false)
   var pit := demo.burrow
-  var hand := Vector2(36., -125.)
+  # A high drag in a full hand leaves the neighbouring titles exposed.
+  var hand := Vector2(36., -300.)
   pit.pose(2., 1., 1., hand, true)
   var ground := pit.radius
   var open := pit.face_size
+  for skin in [pit.front_skin, pit.rear_skin]:
+    var tips: Vector4 = skin.get_shader_parameter("wrists")
+    assert(tips.y > -130. and tips.w > -130.)
   var anchor := pit.global_position
   pit.pose(2.16, 1., .16, hand, true)
   var closed := pit.face_size
   assert(pit.snap == 1. and closed.y > open.y and closed.y > closed.x*.4)
+  # Let the teeth snap shut without pulling the rim into a small disk.
+  assert(open.x < ground.x and closed.x >= ground.x*.80 and closed.x < open.x)
   var height := pit.centre.y
   var fill := pit.collapse
   # Simulate the holder disappearing. The jaw keeps its volume and

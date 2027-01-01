@@ -137,10 +137,10 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool, 
   # dives. Neither the rim nor the ground is scaled down on withdrawal.
   var thrust := smoothstep(.01, .134, age) if played else 0.
   var breath := sin(phase*3.1)*(1.-thrust)
-  rise = 5. + 3.*reach + 1.1*breath + 24.*thrust - 81.*descent
+  rise = 7. + 4.*reach + 1.1*breath + 30.*thrust - 98.*descent
   radius = Vector2(126. - 11.*_lift, 28. + 7.*_lift)
   centre = Vector2(clampf(bottom.x*.10,-9.,9.)*reach + 6.*thrust - 8.*descent, 6.-rise)
-  face_size = Vector2(radius.x*.83*(1.-.22*snap), 18.+11.*_lift+1.5*breath+4.*thrust)
+  face_size = Vector2(radius.x*.94*(1.-.14*snap), 20.+13.*_lift+1.5*breath+8.*thrust)
   pose_surface(bed)
   pose_surface(mouth)
   mouth.set_shader_parameter("snap", snap)
@@ -176,13 +176,16 @@ func pose_joints(skin: ShaderMaterial, near: bool) -> void:
     var lead := (side < 0.) == near
     var hold := smoothstep(.06 if lead else .23, .94, reach)
     var target := bottom + foot_axis * side * (110. if near else 50.)
+    # Fold out below the neighbouring titles, keeping the tips alive
+    # even when the card is well beyond their reach.
+    target.y = maxf(target.y, -109. if near else -114.)
     target += Vector2(4.*sin(beat), -11.+4.*cos(beat))
     if near:
       target.y -= 5.*pow(maxf(0.,sin(beat*.58)),4.)
     var rest := start + Vector2(side*(25.+9.*cos(beat)), -18.+6.*sin(beat))
     # A joint folds out, never in towards the throat. Limit each limb
     # independently so a wide drag breaks the far grip first.
-    var link := (69. if near else 54.)*(.45+.55*hold)
+    var link := (74. if near else 56.)*(.45+.55*hold)
     var span := (rest.lerp(target, hold)-start).limit_length(1.96*link)
     if span.length_squared() < .01:
       span = Vector2.UP
