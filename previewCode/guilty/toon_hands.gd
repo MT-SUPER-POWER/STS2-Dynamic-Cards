@@ -1,128 +1,177 @@
-extends SubViewport
+extends "grip_view.gd"
 
-# Sculpted 3D white-mesh hands (hand.glb) rendered through a true 2D comic
-# cel-shaded + inverted-hull ink-outline shader at exact 1:1 alignment with
-# the card overlay (500 x 620 px, camera size 6.2 -> 1 world unit = 100 px).
-
-const TOON_SHADER := preload("res://preview/guilty/toon_hand.gdshader")
-const OUTLINE_SHADER := preload("res://preview/guilty/toon_hand_outline.gdshader")
-const MODEL_PATH := "res://preview/guilty/hand.glb"
-
-# [side, pos_x_px, pos_y_px, roll_deg, yaw_deg, pitch_deg, scale, min_remaining_to_show, phase]
-# Wrist stays tucked at the outer bezel edge so forearms exit into the wrap mist
-# instead of poking back across the dark text box.
-const HAND_SLOTS := [
-  [-1.0, -148.0,  22.0,  -4.0, -20.0,  6.0, 0.50, 1, 0.0],  # Mid-left: persists & releases at 1 fight
-  [ 1.0,  148.0,  -8.0,   4.0, -18.0,  6.0, 0.48, 2, 1.8],  # Mid-right: right beside portrait/badge
-  [-1.0, -144.0, 128.0,   6.0, -24.0, 10.0, 0.44, 3, 3.2],  # Lower-left: sleek lower-side grasp
-  [ 1.0,  144.0, 120.0,  -6.0, -22.0,  8.0, 0.44, 4, 4.7],  # Lower-right: sleek lower-side grasp
+const FILL := preload("res://preview/guilty/toon_hand.gdshader")
+const OUTLINE := preload("res://preview/guilty/toon_hand_outline.gdshader")
+const MODEL := "res://preview/guilty/grasp.glb"
+const Motion := preload("res://previewCode/guilty/grip_motion.gd")
+const Drawing := preload("res://previewCode/guilty/ink_hands.gd")
+enum { PINCH, RAKE, REACH, TRACE }
+const SHAPES := [&"Pinch", &"Rake", &"Reach", &"Trace"]
+# Side grips turn downward; the lower hands wrap into the page.
+const HINGES := [Vector2(.63,.22),Vector2(.40,.27),Vector2(.08,.55),Vector2(.21,.47)]
+# Wrist on the rail, scale, last combat and the order in which digits close.
+const GRIPS := [
+  [Vector2(-158, 39), .666, 1, Vector4i(0,1,2,3)],
+  [Vector2(158,-26), .63, 2, Vector4i(0,2,3,1)],
+  [Vector2(-80,221), .57, 3, Vector4i(2,0,1,3)],
+  [Vector2(93,221), .55, 4, Vector4i(0,3,1,2)],
 ]
 
-static var _shared_mesh: Mesh
+const Finger := preload("res://previewCode/guilty/finger_chain.gd")
 
-var _actors: Array[MeshInstance3D] = []
-var _fill_mats: Array[ShaderMaterial] = []
-var _outline_mats: Array[ShaderMaterial] = []
+class Hand:
+  var skeleton: Skeleton3D
+  var skin: MeshInstance3D
+  var motion := Motion.new()
+  var fingers: Array[Finger] = []
+  var contact: int
+  var cuff: int
+  var cuff_rest: Quaternion
 
-static func load_hand_mesh() -> Mesh:
-  if _shared_mesh != null:
-    return _shared_mesh
-  var doc := GLTFDocument.new()
-  var state := GLTFState.new()
-  var bytes := FileAccess.get_file_as_bytes(MODEL_PATH)
-  if doc.append_from_buffer(bytes, "", state) != OK:
-    push_error("Cannot load Guilty hand.glb")
-    return null
-  var scene_root := doc.generate_scene(state)
-  var found := scene_root.find_children("*", "MeshInstance3D", true, false)
-  var src: MeshInstance3D = scene_root if scene_root is MeshInstance3D else found[0]
-  _shared_mesh = src.mesh
-  scene_root.free()
-  return _shared_mesh
+  func _init(node: MeshInstance3D, hinge: Vector2) -> void:
+    skin = node
+    skeleton = node.get_node(node.skeleton)
+    cuff = skeleton.find_bone("Cuff")
+    cuff_rest = skeleton.get_bone_rest(cuff).basis.get_rotation_quaternion()
+    var data: Dictionary = node.get_meta("extras")
+    contact = int(data.contact_finger)
+    for i in 5:
+      fingers.append(Finger.new(skeleton,data,i,hinge))
 
-func setup() -> void:
-  size = Vector2i(500, 620)
-  own_world_3d = true
-  transparent_bg = true
-  gui_disable_input = true
-  msaa_3d = Viewport.MSAA_4X
-  render_target_update_mode = UPDATE_DISABLED
+var hands: Array[Hand] = []
+var drawing := Drawing.new()
+var _fills: Array[ShaderMaterial] = []
+var _ink := ShaderMaterial.new()
 
-  var cam := Camera3D.new()
-  cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-  cam.size = 6.2 # 620 px / 100
-  cam.position = Vector3(0.0, 0.0, 12.0)
-  add_child(cam)
+func _set_painted(value: bool) -> void:
+  for fill in _fills:
+    fill.set_shader_parameter("painted",value)
+    fill.next_pass = _ink if value else null
 
-  var mesh := load_hand_mesh()
-  if mesh == null:
-    return
-
-  for i in HAND_SLOTS.size():
-    var slot: Array = HAND_SLOTS[i]
-    var actor := MeshInstance3D.new()
-    actor.mesh = mesh
-    actor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
+func _mount(rig: Node) -> void:
+  add_child(rig)
+  drawing.scale = Vector2(size)/FIELD.size
+  drawing.position = -FIELD.position*drawing.scale
+  add_child(drawing)
+  _ink.shader = OUTLINE
+  for side in [-1.,1.]:
     var fill := ShaderMaterial.new()
-    fill.shader = TOON_SHADER
-    fill.set_shader_parameter("hand_side", float(slot[0]))
+    fill.shader = FILL
+    fill.set_shader_parameter("side",side)
+    fill.next_pass = _ink
+    _fills.append(fill)
+  for i in GRIPS.size():
+    var mesh := rig.find_child(SHAPES[i],true,false) as MeshInstance3D
+    if not mesh or not mesh.skin or not mesh.has_meta("extras"):
+      push_error("Missing skinned Guilty hand: "+SHAPES[i])
+      return
+    mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    mesh.material_override = _fills[i%2]
+    var hand := Hand.new(mesh,HINGES[i])
+    hands.append(hand)
+    actors.append(hand.skeleton)
 
-    var outline := ShaderMaterial.new()
-    outline.shader = OUTLINE_SHADER
-    fill.next_pass = outline
+# The anchor follows the card, not the current palm. When a pad has
+# landed the palm can still press into the grip without towing the nails.
+func _wrist(i: int, clock: float, freedom: float, nestled: float, retreat: float, release: float, anchor: bool) -> Transform3D:
+  var motion := hands[i].motion
+  var slot: Array = GRIPS[i]
+  var wrist: Vector2 = slot[0]
+  var side := signf(wrist.x)
+  var a := clock*TAU/Motion.LOOP+1.76*i
+  var breath := sin(3.*a-.37*sin(3.*a))
+  var open := smoothstep(.61,1.,freedom) if i == PINCH else 0.
+  var travel := (motion.place if anchor else motion.travel) if wandering else 0.
+  var loose := motion.loose if wandering and not anchor else 0.
+  var depth := motion.depth if wandering and not anchor else 1.
+  var drift := motion.drift if wandering and not anchor else 0.
+  var press := motion.pressure*(1.-open) if not anchor else 0.
+  var soft := 0. if anchor else 1.
+  var roll := 0.
+  if i >= REACH:
+    wrist.x += side*(travel-3.*drift+soft*1.6*breath)
+    wrist.y += 16.*(1.-depth)+19.*retreat+5.*freedom+soft*1.3*breath+1.65*press
+    if i == TRACE and wandering and not anchor:
+      wrist.x -= 3.6*smoothstep(.35,.86,motion.age/motion.duration)*(1.-loose)
+    roll = (5. if i == REACH else -9.)+.13*travel+5.*drift-6.*loose
+  else:
+    wrist.x += side*(11.*(1.-depth)+4.*loose-5.*nestled-5.*open-1.8*press)
+    wrist.y += 19.*freedom+43.*open+16.*retreat-travel+3.7*drift+1.45*breath*soft+2.5*press
+    wrist += Vector2(-15.,-31.)*release
+    roll = (-3. if i == RAKE else 0.)+6.*loose+5.*drift-2.4*press+3.*open+10.*release
+  roll += soft*1.6*sin(2.*a)
+  var yaw := -12.*(1.-depth) + 5.*drift + 3.*press + 3.*soft*sin(a)
+  var pitch := 8.*loose - 3.*press + 1.2*breath*soft
+  var basis := Basis(Vector3.BACK,deg_to_rad(roll))*Basis(Vector3.UP,deg_to_rad(yaw))
+  basis *= Basis(Vector3.RIGHT,deg_to_rad(pitch))
+  basis = basis.scaled(Vector3(-side,1.,1.)*float(slot[1])*(1.-.05*nestled))
+  var height := .054+.071*loose+.036*(1.-depth)-.015*press
+  return Transform3D(basis,Vector3(wrist.x*.01,-wrist.y*.01,height))
 
-    actor.material_override = fill
-    add_child(actor)
-    _actors.append(actor)
-    _fill_mats.append(fill)
-    _outline_mats.append(outline)
+func _pose_hand(i: int, time: float, freedom: float, nestled: float, retreat: float, release: float) -> void:
+  var hand := hands[i]
+  var motion := hand.motion
+  motion.sample(i,time,freedom)
+  var palm := _wrist(i,time,freedom,nestled,retreat,release,false)
+  var anchor := _wrist(i,time,freedom,nestled,retreat,release,true)
+  var to_palm := palm.affine_inverse()
+  hand.skeleton.transform = palm
+  var lag := motion.drift*(13. if i >= REACH else -7.)-6.*motion.loose if wandering else 0.
+  var sway := 2.8*sin(2.*TAU*time/Motion.LOOP+1.32*i)+3.5*motion.pressure
+  var tail := Quaternion(Vector3.BACK,deg_to_rad(lag+sway))
+  hand.skeleton.set_bone_pose_rotation(hand.cuff,tail*hand.cuff_rest)
+  var order: Vector4i = GRIPS[i][3]
+  var peel := maxf(retreat,release)
+  for k in 5:
+    var f := hand.fingers[k]
+    motion.articulate(f,i,k,order[k] if k < 4 else 1,time,freedom,peel)
+    if f.contact > 0.:
+      var target := anchor*f.planted
+      target.z = .015
+      # The right hand scratches a short distance after it takes the load.
+      if i == RAKE:
+        target.y -= .043*smoothstep(.29,.66,motion.age-.041*order[k])
+      elif i == TRACE and k < 2 and wandering:
+        var step := motion.age/motion.duration - .42*k
+        target.x -= .031*smoothstep(.27,.55,step)
+      f.pin(to_palm*target)
+    f.apply(hand.skeleton)
+    if k < 4:
+      var tip := palm*f.tip()
+      pads[4*i+k] = Vector4(tip.x*100.,-tip.y*100.,f.contact,f.pressure)
+  var wrist := Vector2(palm.origin.x,-palm.origin.y)*100.
+  var reach := palm.basis*hand.fingers[hand.contact].planted
+  var axis := Vector2(reach.x,-reach.y).normalized()
+  var depth := (motion.depth if wandering else 1.)*(1.-retreat)
+  var grip := motion.pressure*(1.-peel)
+  if i < REACH:
+    cuffs[i] = wrist.y
+    pressure[i] = grip*depth
+    pressure[i+2] = depth*(1.-peel)
+  roots[i] = Vector4(wrist.x,wrist.y,axis.x,axis.y)
+  wakes[i] = Vector2(depth,grip)
 
-func pose(clock: float, freedom: float, nestled: float) -> void:
-  var remaining := 5.0 - 4.0 * freedom
-  var a := fposmod(clock, 10.0) / 10.0 * TAU
-  for i in _actors.size():
-    var actor := _actors[i]
-    var slot: Array = HAND_SLOTS[i]
-    var side: float = slot[0]
-    var min_rem: float = float(slot[7])
-    var phase: float = float(slot[8])
-
-    # Hand 0 persists to remaining = 1; others peel off cleanly one per combat.
-    var present := 1.0 if i == 0 else smoothstep(min_rem - 0.85, min_rem - 0.05, remaining)
-    actor.visible = present > 0.05
-    if not actor.visible:
-      continue
-
-    var breathe := sin(a * 2.0 + phase)
-    var tug := (0.5 + 0.5 * sin(a * 1.0 + phase * 0.7)) * (1.0 - freedom)
-
-    # Blend-shape articulation: tight downward grasp at 5 fights -> gracefully open hand at 1 fight.
-    var base_curl := lerpf(0.76, 0.0, freedom) + 0.14 * tug
-    for f in actor.mesh.get_blend_shape_count():
-      var stagger := float(f) * 0.055 * sin(a * 2.0 + phase + float(f) * 0.4)
-      actor.set_blend_shape_value(f, clampf(base_curl + stagger, 0.0, 1.0))
-
-    # Slide slightly outward & down as a hand releases between fights; pull in slightly when nestled.
-    var retreat := 1.0 - present
-    var release_tilt := freedom if i == 0 else 0.0
-    var x_px: float = float(slot[1]) + retreat * 26.0 * side - nestled * 7.0 * side + release_tilt * 4.0
-    var y_px: float = float(slot[2]) + retreat * 24.0 + 4.5 * tug + 2.2 * breathe - release_tilt * 8.0
-
-    var roll: float = float(slot[3]) + (4.2 * tug + 1.8 * breathe) * side - release_tilt * 16.0
-    var yaw: float = float(slot[4]) + 4.0 * sin(a + phase) - release_tilt * 18.0
-    var pitch: float = float(slot[5]) + 3.0 * breathe
-    var s: float = float(slot[6]) * (1.0 - 0.05 * nestled) * lerpf(0.88, 1.0, present)
-
-    var basis := Basis(Vector3.BACK, deg_to_rad(roll)) * Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(pitch))
-    basis = basis.scaled(Vector3(-side, 1.0, 1.0) * s)
-    # Godot Y is up in 3D, card-local Y is down -> negate Y when converting px to world units.
-    actor.transform = Transform3D(basis, Vector3(x_px * 0.01, -y_px * 0.01, float(i) * 0.4))
-
-    var wrist_cut := lerpf(0.24, 0.30, freedom) + retreat * 0.14
-    var out_w := lerpf(0.025, 0.019, freedom) / maxf(0.35, s) * 0.48
-    _fill_mats[i].set_shader_parameter("freedom", freedom)
-    _fill_mats[i].set_shader_parameter("wrist_cut", wrist_cut)
-    _outline_mats[i].set_shader_parameter("freedom", freedom)
-    _outline_mats[i].set_shader_parameter("wrist_cut", wrist_cut)
-    _outline_mats[i].set_shader_parameter("outline_width", out_w)
+func pose(clock: float, freedom: float, nestled: float, release := 0.) -> Vector4:
+  var flat := painted
+  if disable_3d != flat:
+    disable_3d = flat
+    msaa_2d = Viewport.MSAA_4X if flat else Viewport.MSAA_DISABLED
+  drawing.visible = flat
+  var remaining := 5. - 4.*freedom
+  var opacity := Vector4.ZERO
+  pressure = Vector4.ZERO
+  if not flat:
+    _ink.set_shader_parameter("freedom",freedom)
+    for fill in _fills:
+      fill.set_shader_parameter("freedom",freedom)
+      fill.set_shader_parameter("release",release)
+  for i in hands.size():
+    var threshold := float(GRIPS[i][2])
+    var retreat := 1.-smoothstep(threshold-.95,threshold-.08,remaining)
+    roots[i] = Vector4.ZERO
+    wakes[i] = Vector2.ZERO
+    opacity[i] = 1.-smoothstep(.08,.96,maxf(retreat,release))
+    actors[i].visible = opacity[i] > .001
+    if actors[i].visible: _pose_hand(i,clock,freedom,nestled,retreat,release)
+  if flat: drawing.draw_pose(hands)
+  return opacity

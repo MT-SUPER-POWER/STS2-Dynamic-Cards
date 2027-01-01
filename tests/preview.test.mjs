@@ -63,6 +63,7 @@ test('each card opens its own scene', () => {
     'dazed',
     'debris',
     'frantic_escape',
+    'guilty',
     'normality',
     'regret',
     'slimed',
@@ -76,6 +77,11 @@ test('each card opens its own scene', () => {
 });
 
 test('scene options follow the Godot user argument separator', () => {
+  assert.deepEqual(previewScenes(['guilty', '--story', '--clean']), [
+    ['res://preview/guilty.tscn', '--', '--story', '--clean'],
+  ]);
+  assert.throws(() => previewArgs(['guilty', '--exhaust']), /Unsupported/);
+  assert.throws(() => previewArgs(['ascenders_bane', '--story']), /Unsupported/);
   assert.deepEqual(previewScenes(['debris', '--hand', '--clean']), [
     ['res://preview/debris.tscn', '--', '--hand', '--clean'],
   ]);

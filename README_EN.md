@@ -155,6 +155,8 @@ Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/Fra
 
 [Offline combat footage](demo/)　[Playing Frantic Escape](demo/#frantic-escape) · [Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
 
+**[Guilty preview](preview/guilty.tscn)**　Run `pnpm preview guilty --story` to watch four ghost hands grip the frame. Violet ribbons sweep around the edges as a faint mist drifts past the wrists. The preview uses a [hand mesh and poses from Godot XR Tools](preview/guilty/grips/README.md). The left hand probes the frame while the right hooks down. Below, one hand reaches up and two fingers of the other walk along the rim. The last ghost loses its grip. The card dissolves into gold dust and the golden hand rises alone. In `pnpm preview guilty`, press **C** to compare the new hands with the previous ones at the same instant, **B** to inspect the unpainted model, **P** to toggle wandering and **F** to isolate the ribbons and mist. Use **↑↓** to change the count, **Enter** to replay removal, **Shift + Enter** for slow motion and **D** to replay the sequence. This standalone simulation is excluded from the mod.
+
 ---
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)

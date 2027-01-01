@@ -43,6 +43,7 @@ func run() -> void:
   check_wither_comparison()
   check_beckon_styles()
   check_normality_preview()
+  check_guilty_preview()
 
   # Test the exported frame separately from the standalone previews.
   var preview := CardPreview.new()
@@ -149,8 +150,196 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, soot, independent copies, pool cleanup and single-card previews" % CARDS.size())
+  print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, soot, independent copies, pool cleanup, single-card previews and Guilty removal" % CARDS.size())
   quit()
+
+func check_guilty_preview() -> void:
+  # Guilty is a standalone study. It must not become a packaged frame.
+  var demo = load("res://preview/guilty.tscn").instantiate()
+  root.add_child(demo)
+  demo.set_process(false)
+  var edge = demo.edge
+  var original: Material = demo.card.material
+  assert(edge.hands == null and edge.sketch == null)
+  var cloud: Texture2D = edge.frame_mat.get_shader_parameter("vapour")
+  var sky: Texture2D = edge.light.get_shader_parameter("sky_ink")
+  assert(cloud != null and cloud.get_image().has_mipmaps())
+  assert(edge.toon_comp_mat.get_shader_parameter("vapour") == cloud)
+  assert(edge.light.get_shader_parameter("vapour") == cloud)
+  assert(sky != null and sky != edge.painting.texture and sky.get_image().has_mipmaps())
+  assert(edge.light.get_shader_parameter("art") == demo.card.get_node("%Portrait").texture)
+  # The default uses one shared XR Tools mesh with independent poses.
+  var model = edge.spectral
+  assert(edge.toon_hands == model and model.actors.size()==4)
+  var left: Skeleton3D = model.actors[0]
+  var skin: MeshInstance3D = left.get_node("mesh_Hand_L")
+  for actor in model.actors:
+    assert(actor.get_node("mesh_Hand_L").mesh == skin.mesh)
+    assert(actor.find_bone("Thumb_Metacarpal_L")>=0 and actor.find_bone("Index_Tip_L")>=0)
+  assert(model.actors[1] != left and model.actors[1].transform != left.transform)
+  var before: PackedVector4Array = model.pads.duplicate()
+  demo.pose(2.55)
+  assert(model.pads[0].z<.05 and model.pads[1].z>.8)
+  assert(not before[0].is_equal_approx(model.pads[0]))
+  var pads: PackedVector4Array = model.pads.duplicate()
+  demo.pose(12.55)
+  assert(model.pads[0].is_equal_approx(pads[0]))
+  for step in 120:
+    demo.pose(step*edge.LOOP/120.)
+    for i in 4:
+      # Hands no longer collapse or withdraw every time the grip changes.
+      assert(model.wakes[i].x>.74)
+      if i<2: assert(absf(model.roots[i].x)<=158.)
+      for k in 4:
+        var nail_pos: Vector4 = model.pads[i*4+k]
+        assert(absf(nail_pos.x)>93. or nail_pos.y<53. or nail_pos.y>150.)
+  demo._unhandled_key_input(key_event(KEY_B))
+  assert(not skin.material_override.get_shader_parameter("painted"))
+  demo._unhandled_key_input(key_event(KEY_C))
+  assert(edge.toon_hands==edge.sketch and model.render_target_update_mode==SubViewport.UPDATE_DISABLED)
+  var actors: Array = edge.sketch.actors
+  assert(actors.size() == 4)
+  var hands: Array = edge.toon_hands.hands
+  var rig = edge.toon_hands
+  var drawing = rig.drawing
+  assert(rig.disable_3d and drawing.visible)
+  assert(edge.toon_comp_mat.get_shader_parameter("illustrated"))
+  assert(edge.frame_mat.get_shader_parameter("silhouettes") == rig.get_texture())
+  assert(drawing.to_local(Vector2.ZERO).is_equal_approx(rig.FIELD.position))
+  assert(drawing.to_local(Vector2(rig.size)).is_equal_approx(rig.FIELD.end))
+  # Four different silhouettes, with three connected links for each digit.
+  for i in actors.size():
+    var hand = hands[i]
+    var actor: Skeleton3D = actors[i]
+    for j in i:
+      assert(hand.skin.mesh != hands[j].skin.mesh)
+      assert(hand.skin.mesh.get_aabb() != hands[j].skin.mesh.get_aabb())
+    assert(actor.get_bone_count() == 17 and hand.fingers.size() == 5)
+    assert(hand.skin.skin.get_bind_count() == 17 and actor.get_bone_parent(hand.cuff) == 0)
+    assert(hand.contact == (1 if i in [0,2] else 0))
+    for f in hand.fingers:
+      assert(actor.get_bone_parent(f.bones.y) == f.bones.x)
+      assert(actor.get_bone_parent(f.bones.z) == f.bones.y)
+  var trace: Array = hands[3].fingers
+  demo.pose(1.34)
+  assert(trace[0].contact < .05 and trace[1].contact > .95)
+  demo.pose(1.70)
+  assert(trace[0].contact > .85 and trace[1].contact < .05)
+  demo.pose(1.14)
+  assert(edge.toon_hands.wakes[0].x < .15 and edge.toon_hands.wakes[1].x > .9)
+  var finger = hands[0].fingers[1]
+  var loose: Array[Quaternion] = []
+  for k in 3: loose.append(actors[0].get_bone_pose_rotation(finger.bones[k]))
+  demo.pose(2.42)
+  var planted: Vector4 = edge.toon_hands.roots[0]
+  var nail: Vector3 = actors[0].transform*finger.tip()
+  for k in 3:
+    assert(loose[k].angle_to(actors[0].get_bone_pose_rotation(finger.bones[k])) > .025)
+  assert(finger.contact > .99 and edge.toon_hands.pressure.x > .8)
+  # The index probes again while its neighbour carries the load.
+  demo.pose(2.55)
+  assert(hands[0].fingers[0].contact < .01 and finger.contact > .99)
+  var pad: Vector4 = edge.toon_comp_mat.get_shader_parameter("pads")[1]
+  assert(Vector2(pad.x,pad.y).distance_to(Vector2(nail.x,-nail.y)*100.) < .05)
+  var ink_pose: PackedVector2Array = drawing._points.duplicate()
+  assert(not ink_pose.is_empty() and ink_pose.has(Vector2(pad.x,pad.y)))
+  assert(drawing._colors.size() == ink_pose.size() and drawing._indices.size()%3 == 0)
+  demo._unhandled_key_input(key_event(KEY_C))
+  assert(edge.toon_hands==model and rig.render_target_update_mode==SubViewport.UPDATE_DISABLED)
+  assert(model.pads[0].is_equal_approx(pads[0]) and model.painted)
+  assert(edge.frame_mat.get_shader_parameter("silhouettes")==model.get_texture())
+  demo._unhandled_key_input(key_event(KEY_C))
+  assert(rig.disable_3d and drawing.visible and drawing._points == ink_pose)
+  demo.pose(2.68)
+  assert(nail.distance_to(actors[0].transform*finger.tip()) < .0005)
+  assert(not edge.toon_hands.roots[0].is_equal_approx(planted))
+  demo.pose(2.42)
+  demo._unhandled_key_input(key_event(KEY_P))
+  assert(not edge.toon_hands.wandering and not edge.frame_mat.get_shader_parameter("wandering"))
+  assert(absf(edge.toon_hands.roots[0].y-planted.y) > 25.)
+  demo._unhandled_key_input(key_event(KEY_P))
+  assert(edge.toon_hands.roots[0].is_equal_approx(planted))
+  assert(edge.frame_sheet.get_index() > edge.toon_hand_rect.get_index())
+  demo.pose(4.55)
+  assert(edge.toon_hands.pressure.y > .8 and edge.toon_hands.pressure.x < .2)
+  var rake = hands[1].fingers[0]
+  demo.pose(4.35)
+  var catch: Vector3 = actors[1].transform*rake.tip()
+  demo.pose(4.75)
+  var scratch: Vector3 = actors[1].transform*rake.tip()
+  assert(absf(catch.x-scratch.x) < .001 and is_equal_approx(catch.z,scratch.z))
+  assert(catch.y-scratch.y > .04 and catch.y-scratch.y < .05)
+  for step in 60:
+    demo.pose(step*edge.LOOP/60.)
+    for hand in hands:
+      for f in hand.fingers:
+        var tip: Vector3 = hand.skeleton.get_bone_global_pose(f.bones.z)*Vector3(0.,f.lengths.z,0.)
+        assert(f.tip().distance_to(tip) < .0005)
+        var lengths := Vector3(f.proximal.length(),f.middle.length(),f.distal.length())
+        assert(lengths.is_equal_approx(f.lengths))
+  demo._unhandled_key_input(key_event(KEY_B))
+  assert(not hands[0].skin.material_override.get_shader_parameter("painted"))
+  assert(not rig.disable_3d and not drawing.visible)
+  demo._unhandled_key_input(key_event(KEY_F))
+  assert(edge.toon_hands.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+  assert(edge.frame_sheet.visible and not edge.frame_mat.get_shader_parameter("wandering"))
+  demo._unhandled_key_input(key_event(KEY_M))
+  assert(edge.hands == null and edge.painting.visible and not edge.frame_sheet.visible)
+  demo._unhandled_key_input(key_event(KEY_M))
+  assert(edge.sheet.visible and edge.painting.material == edge.paint)
+  demo._unhandled_key_input(key_event(KEY_R))
+  assert(edge.hands.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+  assert(edge.toon_hands==model and model.wandering and model.painted)
+  assert(edge.painting.material == edge.light and edge.frame_sheet.visible)
+  demo._unhandled_key_input(key_event(KEY_D))
+  demo.seek(1.6)
+  demo.pose(demo.clock)
+  var passage: float = edge.freedom
+  demo._unhandled_key_input(key_event(KEY_P))
+  demo._unhandled_key_input(key_event(KEY_P))
+  demo._unhandled_key_input(key_event(KEY_C))
+  demo._unhandled_key_input(key_event(KEY_C))
+  assert(is_equal_approx(demo.elapsed,1.6) and is_equal_approx(edge.freedom,passage))
+  for stage in 5:
+    demo.seek(stage * demo.STAGE + .2)
+    demo.pose(demo.clock)
+    assert(demo.remaining == 5-stage and is_equal_approx(edge.freedom,.25*stage))
+    assert(demo.card.visible and edge.removal < 0.)
+    assert(model.actors.filter(func(actor): return actor.visible).size() == mini(4,5-stage))
+  assert(model.pads[0].z == 0.)
+  assert(edge.redemption.light.is_visible_in_tree() and demo.card.get_node("%DescriptionLabel").text.contains("1"))
+  demo._unhandled_key_input(key_event(KEY_DOWN))
+  demo._process(.68)
+  assert(demo.card.material == edge.redemption.dissolve and demo.card.visible)
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(.5)
+  assert(is_equal_approx(edge.removal,.68))
+  demo._unhandled_key_input(key_event(KEY_LEFT))
+  assert(edge.removal < .68)
+  demo._unhandled_key_input(key_event(KEY_RIGHT))
+  assert(is_equal_approx(edge.removal,.68))
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(.26)
+  assert(not demo.card.visible and edge.redemption.hand.is_visible_in_tree())
+  assert(demo.card.material == original)
+  demo._process(2.)
+  assert(not edge.redemption.visible and demo.paused)
+  demo.seek(.62)
+  demo.pose(demo.clock)
+  assert(demo.card.visible and demo.card.material == edge.redemption.dissolve)
+  demo._unhandled_key_input(key_event(KEY_R))
+  assert(demo.card.material == original and demo.remaining == 5 and not edge.redemption.visible)
+  for count in [5,10]:
+    demo._unhandled_key_input(key_event(KEY_TAB))
+    assert(demo.row.cards.size() == count and demo.row.cards[demo.row.slot] == demo.card)
+  var slow := key_event(KEY_ENTER)
+  slow.shift_pressed = true
+  demo._unhandled_key_input(slow)
+  demo._process(1.)
+  assert(demo.row.cards.is_empty() and edge.removal > 0. and edge.removal < .5)
+  demo._unhandled_key_input(key_event(KEY_V))
+  assert(demo.card.visible and not edge.painting.visible and not edge.redemption.visible)
+  demo.free()
 
 func check_beckon_styles() -> void:
   var paths := {"a2": "vfx_heal_osty/spirit_asset.png", "b4": "fire/flame_paricle_tex.png"}

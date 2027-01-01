@@ -62,6 +62,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
+| `pnpm preview guilty` | [guilty.tscn](preview/guilty.tscn) | ↑↓ 切换剩余场次，剩 1 场再按 ↓ 或随时按回车模拟战后移除，Shift + 回车慢放。D 从 5 场播到救赎，也可加 `--story` 启动。空格暂停，← → 步进，C 同帧切换 [Godot XR Tools 手型](preview/guilty/grips/README.md) 和旧版平面手，P 对照游走和定点抓握，R 重置。B 检查指节白模，F 只看丝带与薄雾，A 开关卡图，M 轮换组合、光影与旧版 3D，V 看原版。H 切换大小，Tab 切换单卡、五张和十张手牌。 |
 | `pnpm preview debris` | [debris.tscn](preview/debris.tscn) | 鼠标拨动，左键提起晃动，上拖后松手打出。按回车重播打出，S 慢放，空格看完整演示。H 切换[十张手牌](#碎屑独立预览)，也可加 `--hand` 直接进入。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |

@@ -2,12 +2,20 @@ extends "res://previewCode/shared/single_card.gd"
 
 const Apparition := preload("res://previewCode/guilty/apparition.gd")
 const HandRow := preload("res://previewCode/guilty/hand_row.gd")
-const MODES := ["新版 · 风格化手影","仅卡面光影","旧版 3D 对照"]
+const MODES := ["扣框与光影","仅卡面光影","旧版 3D"]
+const STAGE := 1.9
+const CHANGE := .66
+const END := Apparition.Redemption.END
 var edge := Apparition.new()
 var row := HandRow.new()
 var fog_only := false
 var paused := false
 var remaining := 5
+var elapsed := -1.
+var lead_in := 0.
+var speed := 1.
+var _start_clock := 0.
+var _last_size := Vector2.ZERO
 var painted := true:
   set(value):
     painted = value
@@ -26,6 +34,7 @@ func _ready() -> void:
   edge.bind_card(card)
   set_remaining(remaining)
   hint.z_index = 20
+  if OS.get_cmdline_user_args().has("--story"): play(true)
   pose(0.)
 
 func set_remaining(count: int) -> void:
@@ -33,11 +42,50 @@ func set_remaining(count: int) -> void:
   edge.set_freedom((5.-remaining)/4.)
   set_guilty_text(card,remaining)
 
+func _reset() -> void:
+  elapsed = -1.
+  edge.removal = -1.
+  edge.mode = Apparition.Mode.COMBINED
+  clock = 0.
+  effects = true
+  painted = true
+  edge.animate_art = true
+  paused = false
+  fog_only = false
+  hand_size = false
+  set_remaining(5)
+
+func play(story: bool, slow := false) -> void:
+  var phase := clock if not story and remaining == 1 and elapsed < 0. else 0.
+  # A deck removal is shown on its own, even if begun from the hand demo.
+  if not row.cards.is_empty(): set_count(0)
+  _reset()
+  _start_clock = phase
+  lead_in = 5.*STAGE if story else 0.
+  speed = .35 if slow else 1.
+  seek(0.)
+
+# Sample an absolute time so stepping backwards, replaying and pausing
+# restore the same fingers, count, flecks and card visibility.
+func seek(at: float) -> void:
+  elapsed = clampf(at,0.,lead_in+END)
+  clock = _start_clock + elapsed
+  var completed := 4 if lead_in == 0. else mini(4,floori(elapsed/STAGE))
+  var transition := 0.
+  if completed < 4:
+    transition = smoothstep(STAGE-CHANGE,STAGE,elapsed-completed*STAGE)
+  var count := 5-completed-roundi(transition)
+  if remaining != count: set_remaining(count)
+  edge.set_freedom((completed+transition)/4.)
+  edge.removal = elapsed-lead_in if elapsed >= lead_in else -1.
+  if elapsed >= lead_in+END: paused = true
+
 func set_count(n: int) -> void:
   row.show_count(self,n)
   hand_size = false
 
 func pose(seconds: float, dt := 0.) -> void:
+  _last_size = size
   clock = fposmod(seconds,Apparition.LOOP)
   edge.visible = effects
   if row.cards.is_empty():
@@ -50,63 +98,91 @@ func pose(seconds: float, dt := 0.) -> void:
     edge.pose(clock,nestled,row.cards[row.slot-1],row.cards[row.slot+1],fog_only)
   if not hint.visible: return
   hint.position = Vector2((size.x-hint.size.x)*.5, size.y-59. if row.cards.is_empty() else 25.)
-  hint.text = "M  %s    ↑↓  剩 %d 场    Tab  单卡 / 五张 / 十张    A  卡图    B  手型    F  雾    空格  %s    ← →  步进    H  大小    V  %s    R  重播" % [
-    MODES[edge.mode], remaining, "继续" if paused else "暂停", "原版" if effects else "动效"]
+  if edge.removal >= 0.:
+    var stage := "已移除" if edge.removal >= END else "救赎"
+    hint.text = "%s  ·  %.2f s    回车  重播    Shift + 回车  慢放    空格  暂停 / 继续    ← →  步进    D  全程    R  重置" % [stage,edge.removal]
+  else:
+    hint.text = "↑↓ 剩 %d 场   D 全程   回车 救赎   C %s   P %s   M %s   Tab 手牌   A 卡图   B 白模   F 薄雾与丝   空格 %s   ← → 步进   H 大小   V 原版   R 重置" % [
+      remaining, "新手型" if edge.toon_hands==edge.spectral else "旧手型", "游走" if edge.toon_hands.wandering else "定点", MODES[edge.mode], "继续" if paused else "暂停"]
 
 func _process(delta: float) -> void:
-  pose(clock if paused else clock+delta,delta)
+  if paused and row.cards.is_empty() and _last_size == size: return
+  if not paused:
+    if elapsed >= 0.: seek(elapsed+delta*speed)
+    else: clock += delta
+  pose(clock,delta)
 
 func _input(event: InputEvent) -> void:
   if event is InputEventMouseMotion and not row.cards.is_empty():
     row.hover(make_canvas_position_local(event.position))
 
 func _unhandled_key_input(event: InputEvent) -> void:
-  if not event.is_pressed() or event.is_echo(): return
-  match event.keycode:
-    KEY_ESCAPE: get_tree().quit()
-    KEY_V: effects = not effects
-    KEY_M:
-      effects = true
-      fog_only = false
-      edge.animate_art = true
-      edge.mode = (edge.mode + 1) % MODES.size()
-    KEY_UP, KEY_DOWN:
-      effects = true
-      fog_only = false
-      edge.animate_art = true
-      set_remaining(remaining + (1 if event.keycode==KEY_UP else -1))
-    KEY_1: set_count(0)
-    KEY_5: set_count(5)
-    KEY_0: set_count(10)
-    KEY_TAB: set_count(5 if row.cards.is_empty() else (10 if row.cards.size()==5 else 0))
-    KEY_H:
-      if not row.cards.is_empty(): set_count(0)
-      hand_size = not hand_size
-    KEY_SPACE: paused = not paused
-    KEY_A:
-      effects = true
-      fog_only = false
-      edge.animate_art = not edge.animate_art
-    KEY_B:
-      if edge.mode == Apparition.Mode.LIGHT_ONLY: edge.mode = Apparition.Mode.COMBINED
-      effects = true
-      fog_only = false
-      painted = not painted
-    KEY_F:
-      if edge.mode == Apparition.Mode.LIGHT_ONLY: edge.mode = Apparition.Mode.COMBINED
-      effects = true
-      fog_only = not fog_only
-    KEY_LEFT, KEY_RIGHT:
-      paused = true
-      clock += (1. if event.keycode == KEY_RIGHT else -1.)/30.
-    KEY_R:
-      edge.mode = Apparition.Mode.COMBINED
-      set_remaining(5)
-      clock = 0.
-      effects = true
-      painted = true
-      edge.animate_art = true
-      paused = false
-      fog_only = false
-      hand_size = false
+  if not (event is InputEventKey and event.pressed) or event.echo: return
+  var key: Key = event.keycode
+  if key in [KEY_ENTER,KEY_KP_ENTER,KEY_D] or (key == KEY_DOWN and remaining == 1):
+    play(key == KEY_D,event.shift_pressed)
+  elif key == KEY_SPACE:
+    if edge.removal >= END: seek(0.)
+    paused = not paused
+  elif key in [KEY_LEFT, KEY_RIGHT]:
+    paused = true
+    var step := (1. if key == KEY_RIGHT else -1.)/30.
+    if elapsed >= 0.: seek(elapsed+step)
+    else: clock += step
+  elif key == KEY_ESCAPE:
+    get_tree().quit()
+    return
+  elif key == KEY_R:
+    edge.toon_hands.wandering = true
+    edge.use_sketch(false)
+    _reset()
+  elif key == KEY_C:
+    effects = true
+    fog_only = false
+    edge.mode = Apparition.Mode.COMBINED
+    painted = true
+    edge.use_sketch(edge.toon_hands==edge.spectral)
+  elif key == KEY_P:
+    effects = true
+    fog_only = false
+    edge.mode = Apparition.Mode.COMBINED
+    edge.toon_hands.wandering = not edge.toon_hands.wandering
+  elif key in [KEY_V,KEY_M,KEY_UP,KEY_DOWN,KEY_1,KEY_5,KEY_0,KEY_TAB,KEY_H,KEY_A,KEY_B,KEY_F]:
+    var was_removing := edge.removal >= 0.
+    if elapsed >= 0.:
+      elapsed = -1.
+      edge.removal = -1.
+      set_remaining(remaining)
+    match key:
+      KEY_V: effects = not effects
+      KEY_M:
+        effects = true
+        fog_only = false
+        edge.animate_art = true
+        edge.mode = (edge.mode + 1) % MODES.size()
+      KEY_UP, KEY_DOWN:
+        effects = true
+        fog_only = false
+        edge.animate_art = true
+        if not was_removing: set_remaining(remaining + (1 if key == KEY_UP else -1))
+      KEY_1: set_count(0)
+      KEY_5: set_count(5)
+      KEY_0: set_count(10)
+      KEY_TAB: set_count(5 if row.cards.is_empty() else (10 if row.cards.size()==5 else 0))
+      KEY_H:
+        if not row.cards.is_empty(): set_count(0)
+        hand_size = not hand_size
+      KEY_A:
+        effects = true
+        fog_only = false
+        edge.animate_art = not edge.animate_art
+      KEY_B, KEY_F:
+        if edge.mode == Apparition.Mode.LIGHT_ONLY: edge.mode = Apparition.Mode.COMBINED
+        effects = true
+        if key == KEY_B:
+          fog_only = false
+          painted = not painted
+        else:
+          fog_only = not fog_only
+  else: return
   pose(clock)
