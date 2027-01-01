@@ -38,4 +38,4 @@ From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynam
 • [b]Toxic[/b]  Held at turn end, bubbles surge across the card and burst along the sides. Play it and the liquid gathers into a single drop as the frame goes dark.
 • [b]Dazed[/b]  Light trails sway with the helmet. When the card enters your hand, the blue butterflies speed up for one lap.
 
-[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]HD previews[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]Report an issue[/url]
+[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]HD previews[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]Report an issue[/url]  ·  [url=https://discord.gg/kp42MT3AGC]Discord[/url]  ·  [url=https://qm.qq.com/q/f3b6QQhxcs]QQ Group[/url]

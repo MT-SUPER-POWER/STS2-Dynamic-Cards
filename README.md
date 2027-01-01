@@ -6,6 +6,8 @@
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
+  <a href="https://discord.gg/kp42MT3AGC"><img src="https://img.shields.io/badge/Discord-%E4%BA%A4%E6%B5%81%E7%BE%A4-5865f2?logo=discord&amp;logoColor=white&amp;style=flat-square" alt="Discord 交流群" /></a>
+  <a href="https://qm.qq.com/q/f3b6QQhxcs"><img src="https://img.shields.io/badge/QQ-%E4%BA%A4%E6%B5%81%E7%BE%A4-12b7f5?logo=qq&amp;logoColor=white&amp;style=flat-square" alt="QQ 交流群" /></a>
 </div>
 
 **[v0.8.1](CHANGELOG.md#v081) · 「霉运」运行时热修（镜面文字同步、防原牌闪回与碎裂飞入弃牌堆锁轨）**
@@ -157,4 +159,4 @@
 
 ---
 
-[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
+[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Discord 交流群](https://discord.gg/kp42MT3AGC) · [QQ 交流群](https://qm.qq.com/q/f3b6QQhxcs) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)

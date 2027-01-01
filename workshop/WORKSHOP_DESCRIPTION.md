@@ -38,4 +38,4 @@
 • [b]毒素[/b]　回合末留在手中时，气泡涌上整张牌并沿两侧卡框翻卷破裂；主动打出时毒液收成一滴，卡框熄灭。
 • [b]晕眩[/b]　光带随头盔轻晃，进入手牌时蓝蝶加速绕飞一圈。
 
-[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]高清演示[/url]　·　[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]问题反馈[/url]
+[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]高清演示[/url]　·　[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]问题反馈[/url]　·　[url=https://discord.gg/kp42MT3AGC]Discord 交流群[/url]　·　[url=https://qm.qq.com/q/f3b6QQhxcs]QQ 交流群[/url]
