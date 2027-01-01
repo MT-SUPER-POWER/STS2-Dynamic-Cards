@@ -13,6 +13,7 @@ const BODIES := [
 ]
 const STRANDS := 9
 const STEPS := 26
+const JOINT_STEPS := 10
 const EXTENT := Vector2(224, 286)
 static var formation: ArrayMesh
 static var sand_band: ArrayMesh
@@ -77,6 +78,20 @@ func build() -> ArrayMesh:
           verts.append(Vector2(p.x,p.y))
           uv.append(Vector2(p.z,float(i + (BODIES.size() if outline else 0))))
           normals.append(Color(n.x,n.y,n.z))
+  # Negative row numbers distinguish the wakes (-1) from the forearm
+  # (-2), contact shadow (-3) and hooked tip (-4) in the same two passes.
+  for side in [-1.,1.]:
+    for part in 3:
+      # Sample along the bone so its tip can curl inwards over the bevel.
+      for j in JOINT_STEPS+1:
+        var k := verts.size()
+        var u := float(j)/JOINT_STEPS
+        for v in [0.,1.]:
+          verts.append(Vector2(v,u) if part == 0 else Vector2(u,v))
+          uv.append(Vector2(side,-2.-part))
+          normals.append(Color.WHITE)
+        if j:
+          indices.append_array([k-2,k-1,k, k,k-1,k+1])
   return finish()
 
 static func ring(parent: CanvasItem, back: bool) -> MeshInstance2D:

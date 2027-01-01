@@ -139,34 +139,57 @@ vec4 wind(vec2 p, float d, float s, float pixel) {
   bed.a *= mix(.78,.47,base);
   bed.rgb = mix(bed.rgb,vec3(.70,.47,.26),.21);
 
-  // Two interlacing, wind-swept ribbons. A dark leeward edge keeps the
-  // sunlit sand visible against the sandfall and the cyan play halo.
+  // The long windward slope narrows to a bright edge. A shorter,
+  // darker slip face lets the wave read over the arena's gold sandfall.
   float arc = s * TAU/1380.;
-  float billow = sin(6.*arc-3.4*phase)+.42*sin(13.*arc-5.3*phase);
+  vec2 grip = contact_at(s);
+  float billow = sin(5.*arc-3.1*phase)+.38*sin(12.*arc-4.9*phase);
   float trail = cos(3.*arc-2.3*phase+.52*billow);
-  float sway = 4.7*billow+3.*trail+5.*stretch;
-  float fan = 6.+4.*danger+6.*crest_light+8.*impact;
-  float rail = 5.+sway+(.41+.19*billow)*fan+9.*impact;
-  float wave = x-rail;
-  float bank = (2.4+1.6*danger+2.9*crest_light+4.*impact)*(.84+.23*trail);
-  float torn = wave+2.6*(grit-.5)+1.7*(ripple-.5);
-  float feather = 1.-smoothstep(.2,1.22,abs(torn)/bank);
-  float cover = .49+.34*crest_light+.27*impact+.18*trail;
-  vec3 amber = mix(vec3(.51,.224,.072),vec3(.996,.725,.282),smoothstep(-.5,.64,wave/bank+.45*grain));
-  float hem = 1.-smoothstep(.1,1.4+pixel*.43,abs(torn-bank*.35));
-  amber = mix(amber,vec3(1.,.89,.55),hem*(.33+.64*crest_light+.63*impact));
-  float shade = 1.-smoothstep(.4,2.,abs(torn+bank*.32)/bank);
-  bed = over_sand(bed,vec3(.23,.10,.065),.58*shade*cover);
-  bed = over_sand(bed,amber,clamp(cover*feather,0.,.98));
-  float second = x-4.+3.2*billow+4.1*trail-2.*impact;
-  float thread = 1.-smoothstep(.25,1.2+.64*depth+.46*pixel,abs(second+grit-.5));
-  bed = over_sand(bed,mix(vec3(.80,.40,.085),HONEY,grain),
-    thread*(.53+.31*crest_light+.15*cos(8.*arc-phase*4.)));
-  float flash = impact*(1.-smoothstep(.0,17.,abs(d-4.)))*(.54+.46*grain);
-  bed = over_sand(bed,vec3(1.,.83,.39),flash);
+  float swirl = sin(2.*arc-pulse.w*(2.*TAU/1380.)+.50*trail);
+  float breakaway = min(1.,impact+grip.y);
+  float rush = max(crest_light,breakaway);
+  float cut = 1.-.51*base;
+  float shoulder = .5+.5*cos(4.*arc-2.08*phase+.35*billow);
+  float caught = grip.x*(1.-smoothstep(8.,42.,d));
+  float top = 1.-smoothstep(109.,218.,arc_distance(s,690.));
+  float ridge = (4.+2.*danger+4.9*billow+7.*swirl+7.5*rush+3.*stretch-6.*grip.x);
+  ridge += 11.*breakaway+3.*ripple+4.*top;
+  // Staggered strokes cross the bevel. Their ends fray into grains;
+  // the thin foot passes beneath the card without obscuring the maw.
+  float crown = (1.6+3.*shoulder+6.*rush+1.5*danger)*cut*(1.-.48*grip.x);
+  float ray = x-ridge + (ripple-.5)*4.6 + 2.*(grit-.5);
+  float f = ray/crown;
+  float strand = sin(f*7.1+grit*1.3+billow*.7);
+  float space = smoothstep(.11,.82,.03+.43*shoulder+.85*rush+.26*bend+.19*crest);
+  float cover = min(1.,mix(.18,1.,space)*(.74+.21*danger)*(.82+.28*grain)+.16*top);
+  float outline = 1.-smoothstep(.93,1.37+pixel*.08,abs(f+.09));
+  float dune = 1.-smoothstep(.59,1.02,abs(f)+.44*(grit-.5)+.37*(grain-.5));
+  float shelf = smoothstep(-.53,-.16,f+.26*grit);
+  float sun = smoothstep(.28,.57,f+.27*grain);
+  vec3 paint = mix(vec3(.52,.241,.083),vec3(.92,.565,.197),shelf);
+  paint = mix(paint,vec3(1.,.833,.45),sun);
+  paint += (.071*strand+.15*(grain-.5)+.068*trail)*vec3(1.,1.,.59);
+  float line_light = 1.-smoothstep(.2,1.25+.59*pixel,abs(ray-.44*crown));
+  paint = mix(paint,vec3(1.,.96,.69),line_light*(.32+.58*rush));
+  bed = over_sand(bed,vec3(.209,.106,.073),.68*outline*cover);
+  bed = over_sand(bed,paint,dune*cover);
+
+  // A second current folds across the first and slips under the two
+  // catches. It is broken into small illuminated streaks by the ripples.
+  float trace = x-2.4+3.9*billow+4.6*trail+3.5*swirl-3.*rush+2.*(ripple-.5);
+  float thread = 1.-smoothstep(.16,1.42+1.6*depth+.39*pixel,abs(trace));
+  float thread_gold = smoothstep(-1.3,1.1,trace+1.8*grain);
+  vec3 silk_ink = mix(vec3(.53,.205,.052),vec3(1.,.9,.53),thread_gold);
+  bed = over_sand(bed,silk_ink,thread*(.36+.47*smoothstep(.2,.7,grit+.27*rush)));
+  float tongue = x-ridge-7.-crown+5.8*trail+6.*billow;
+  float tuft = (1.-smoothstep(.2,1.24+2.11*rush,abs(tongue+1.7*(grit-.5))))*rush;
+  bed = over_sand(bed,HONEY,tuft*(.27+.58*grain));
+  float flash = breakaway*(1.-smoothstep(.0,22.,abs(d-6.)))*(.47+.5*grain);
+  bed = over_sand(bed,vec3(1.,.81,.35),flash);
   // The front of the sand moves just outside the playable outline.
   float label = max(clear_of_title(p),smoothstep(148.,163.,abs(p.x)));
   bed.a *= label*smoothstep(28.,35.,length(p-medallion));
+  bed.a *= 1.-.78*(grip.x-caught);
   return bed;
 }
 

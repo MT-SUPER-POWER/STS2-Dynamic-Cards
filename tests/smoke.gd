@@ -485,6 +485,8 @@ func check_escape_comparison() -> void:
     assert(sample.label.text == demo.TITLES[i])
     assert((sample.fx.gape > 0.0) == (i > 0))
     assert((sample.fx.fangs > 0.0) == (i >= 2))
+    assert((sample.fx.grasp.x == 1.) == (i > 0))
+    assert((sample.fx.grasp.y == 1.) == (i >= 2))
     assert((sample.fx.tension > 0.0) == (i == 3))
     if i < 3:
       assert(sample.view.position.y == home.y and sample.fx.socket != demo.frame.socket)
@@ -538,6 +540,8 @@ func check_escape_layers() -> void:
   demo._process(3.25)
   assert(art.view.position.y == both.view.position.y and trim.pit.visible and both.pit.visible)
   assert(trim.fx.gusts.layers == both.fx.gusts.layers)
+  assert(art.fx.grasp == Vector4.ZERO)
+  assert(trim.fx.grasp == both.fx.grasp and both.fx.grasp == Vector4(1.,1.,0.,0.))
   assert(trim.fx.lean == both.fx.lean and not is_zero_approx(both.fx.lean))
   demo._process(1.55)
   assert(trim.fx.cloud.visible and both.fx.cloud.visible and art.fx.cloud == null)
@@ -600,6 +604,8 @@ func check_escape_discard() -> void:
   var body := demo.card.get_node("%CardContainer") as CanvasItem
   var grid: MultiMesh
   for interrupt in [true, false]:
+    if not interrupt:
+      demo._unhandled_key_input(key_event(KEY_1))
     demo._unhandled_key_input(key_event(KEY_P))
     demo._process(.80)
     assert(demo.sand_demo and demo.pile.visible and demo.discard == null)
@@ -608,7 +614,9 @@ func check_escape_discard() -> void:
     var flight := demo.discard
     assert(flight and flight.rerouted.size() == 3 and body.get_parent() == demo.card)
     assert(demo.frame.burst_mesh.get_parent() == demo.frame)
-    assert(demo.cost == 2 and demo.count == 5)
+    assert(demo.cost == 2 and demo.count == (5 if interrupt else 2))
+    if not interrupt:
+      assert(demo.frame.grasp == Vector4(1.,1.,0.,0.))
     if grid:
       assert(grid == flight.stream.multimesh)
     grid = flight.stream.multimesh
@@ -621,7 +629,10 @@ func check_escape_discard() -> void:
     demo._process(.4)
     assert(is_equal_approx(flight.elapsed, .105))
     demo._unhandled_key_input(key_event(KEY_SPACE))
-    demo._process(.18)
+    # Both hooks must have cleared the card before the discard print freezes.
+    demo._process(1./6.-.105)
+    assert(not flight.frozen and demo.frame.grasp == Vector4.ZERO)
+    demo._process(.285-1./6.)
     assert(flight.frozen and flight.capture.render_target_update_mode == SubViewport.UPDATE_DISABLED)
     assert(flight.sheet.material.get_shader_parameter("age") == flight.stream.material.get_shader_parameter("age"))
     if interrupt:
@@ -956,16 +967,23 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
+  var held := Vector4(1.,1.,0.,0.)
+  assert(fx.grasp == held and other.grasp == held)
+  assert(fx.rear_orbit.material.get_shader_parameter("forearm") == fx.worm.forearm)
+  assert(fx.front_orbit.material.get_shader_parameter("finger") == fx.worm.finger)
   first.escape_generated(.12)
   first._process(.06)
-  assert(fx.pulse.z == 0.)
+  assert(fx.pulse.z == 0. and fx.grasp == Vector4.ZERO)
   first._process(.31)
+  assert(fx.grasp.x > 0. and fx.grasp.y == 0. and other.grasp == held)
   assert(fx.pulse.x == 0. and fx.pulse.z > .99 and other.pulse.z == 0.)
   for mat in [fx.dunes, fx.grains.material, fx.front_orbit.material, fx.rear_orbit.material]:
     assert(mat.get_shader_parameter("pulse") == fx.pulse)
+    assert(mat.get_shader_parameter("grasp") == fx.grasp)
   first.card_drawn()
   first._process(.18)
   assert(fx.pulse.x < 0. and fx.pulse.z > .99 and not fx.cloud.visible)
+  assert(fx.grasp.x > fx.grasp.y and other.grasp == held)
   first._process(.59)
   assert(fx.pulse.z == 0.)
   first.begin_drag()
@@ -1001,7 +1019,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   first.finish_play(false)
   first._process(0.3)
   assert(not fx.burrow.visible and not fx.cloud.visible)
-  assert(fx.lean == 0. and fx.pulse.z == 0.)
+  assert(fx.lean == 0. and fx.pulse.z == 0. and fx.grasp == held)
   first.begin_drag()
   first._process(0.05)
   var landing: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
@@ -1011,11 +1029,15 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   first._process(0.12)
   assert(fx.cloud.visible and not other.cloud.visible)
   assert(fx.pulse.x == 362. and fx.pulse.z > .95 and other.pulse.z == 0.)
+  # The right grip by the boot slips first. The neighbour never lets go.
+  assert(fx.grasp.x > .5 and fx.grasp.y < .1 and fx.grasp.z > 0.)
+  assert(other.grasp == held)
   assert(fx.wind.extension > 0.9 and fx.wind.recovery > 0)
   assert(other.wind.extension == 0 and other.wind.stones == idle)
   assert(fx.trail == Transform2D.IDENTITY)
   # The last dust must stay put while the game turns the card into discard.
   first._process(0.12)
+  assert(fx.grasp == Vector4.ZERO and other.grasp == held)
   var dust: Transform2D = fx.cloud.get_global_transform_with_canvas()
   cards[0].rotation += 0.9
   cards[0].scale *= 0.6
@@ -1031,6 +1053,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
       frame._process(1.0 / 60.0)
   for frame in copies:
     assert(frame.effect.fangs == 0 and not frame.effect.cloud.visible)
+    assert(frame.effect.grasp == Vector4(1.,0.,0.,0.))
     assert(not frame.effect.burrow.visible and not frame.effect.burrow.foreground.visible)
     var socket = frame.effect.socket
     var floor_fx = frame.effect.burrow

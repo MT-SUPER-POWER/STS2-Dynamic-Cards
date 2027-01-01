@@ -19,6 +19,7 @@ void vertex() {
   float arc = s * TAU / 1380.;
   float impact = pressure_wave(s);
   float sweep = passing_crest(s);
+  vec2 grip = contact_at(s);
   float lower = foot(s);
   vec2 layer = layer_at(s);
   // Fine grains are carried higher and stay airborne behind the front.
@@ -29,9 +30,10 @@ void vertex() {
   float spread = (.36 + 1.20*layer.x)*(16.+13.*danger);
   float stream = -1.+5.*layer.y+8.*grain+spray*spread+lift;
   stream += 6.*sweep + 5.*pull.y*seam + impact*(10.+19.*grain);
+  stream += grip.x*(5.-11.*grain) + grip.y*(17.+25.*grain);
   vec2 p = edge_point(s,stream*(1.-.62*lower));
   p.y += pull.x*lower*13.*grain;
-  COLOR.rgb = mix(COLOR.rgb,vec3(1.,.89,.56),.77*impact);
+  COLOR.rgb = mix(COLOR.rgb,vec3(1.,.89,.56),.77*max(impact,grip.y));
   // A few grains cross the gap between the painted tread and the
   // passing current. Keep third-party portraits clear in frame-only mode.
   if (join_art && INSTANCE_ID%11 == 0) {
@@ -50,6 +52,24 @@ void vertex() {
     } else {
       COLOR.a *= 1.-smoothstep(.0,.16,follow);
     }
+  } else if (INSTANCE_ID%8 == 3) {
+    // A pinch of sand slips past the tip and falls onto the next
+    // passing wave. The kick flings it out along the opening joint.
+    float side = INSTANCE_ID%16 == 3 ? -1. : 1.;
+    vec2 hook = side < 0. ? grasp.xz : grasp.yw;
+    float held = max(hook.x,hook.y);
+    if (held > .13) {
+      float u = fract(seed + phase*(1.62 + .95*grain));
+      float jet = sin(u*PI);
+      float y = grip_height(side,phase);
+      float outflow = u*(13.+28.*grain)+jet*(6.+7.*cos(seed*4.));
+      p.x = side*(137.+outflow + hook.y*(14.+24.*grain));
+      p.y = y+39.*u*u-jet*(6.+11.*grain)+7.*cos(seed*2.);
+      COLOR.a *= jet*smoothstep(.13,.72,held)*(.50+.45*sweep+.43*hook.y);
+      COLOR.rgb = mix(COLOR.rgb,vec3(1.,.86,.51),.7);
+    } else {
+      COLOR.a *= 1.-smoothstep(0.,.13,held);
+    }
   }
   float fade = clear_of_title(p) * smoothstep(30.,39.,length(p-medallion));
   fade *= 1.-smoothstep(205.,224.,abs(p.x));
@@ -58,7 +78,7 @@ void vertex() {
   // Rotate the diamond into a square. Its half-width and the filter
   // margin are in screen pixels, including the card's zoom in the hand.
   float scale = max(.1,length((CANVAS_MATRIX * MODEL_MATRIX)[0].xy));
-  size_px = (.63 + .97*grain + .26*sweep + .6*impact) * .707107 * scale;
+  size_px = (.63 + .97*grain + .55*sweep + .62*max(impact,grip.y)) * .707107 * scale;
   local = (UV*2.-1.) * (size_px + FILTER);
   vec2 q = vec2(local.x-local.y,local.x+local.y) * vec2(1.,1.16) * (.707107 / scale);
   float a = seed + travel;

@@ -52,6 +52,7 @@ var lean := 0.0
 var arrival_start := -1.0
 var from_draw := false
 var pulse := Vector4.ZERO
+var grasp := Vector4.ZERO
 var lap_offset := float(hash(get_instance_id()) & 65535)/65536.
 
 # Triggered by pile preview or a successful draw, never by bind/reload.
@@ -73,6 +74,8 @@ func drive() -> void:
   var stamp := (1.-smoothstep(.0,.083,minf(lap,1.-lap))) * (1.-tension)
   var elapsed := phase-arrival_start
   var entry := clampf(elapsed/(.56 if from_draw else .76),0.,1.) if arrival_start >= 0. else 1.
+  if socket:
+    grasp = grip(entry)
   var origin := -578. if from_draw else 0.
   var power := smoothstep(0.,.12,entry) * (1.-smoothstep(.72,1.,entry))
   var distance := 762.*entry
@@ -212,9 +215,32 @@ func bind(icon: TextureRect, use_art := true) -> void:
   for orbit in [front_orbit,rear_orbit]:
     orbit.material.set_shader_parameter("medallion", pit)
     orbit.material.set_shader_parameter("orbit_start", offset)
+    if worm.forearm and worm.finger:
+      orbit.material.set_shader_parameter("forearm",worm.forearm)
+      orbit.material.set_shader_parameter("finger",worm.finger)
   dunes.set_shader_parameter("medallion", pit)
   grains.material.set_shader_parameter("medallion", pit)
   rim_fx.set_shader_parameter("medallion", pit)
+
+# At two ticks one hook takes the lower edge. On the last tick the
+# other reaches the boot. An accepted kick frees the nearer one first.
+func grip(progress: float) -> Vector4:
+  if not worm.forearm or not worm.finger:
+    return Vector4.ZERO
+  var left := smoothstep(.36,.65,danger)
+  var right := smoothstep(.69,.98,danger)
+  # Let the wave from the cost icon or the foot reach each catch before
+  # its joint folds in. The grip follows the wave even during an early play.
+  if progress < 1.:
+    left *= smoothstep(.15 if from_draw else .24, .38 if from_draw else .46, progress)
+    right *= smoothstep(.32 if from_draw else .39, .54 if from_draw else .61, progress)
+  if age >= DURATION:
+    return Vector4(left,right,0.,0.)
+  var recover := smoothstep(.68,.98,age)
+  var far := smoothstep(.095,.166,age)
+  var near := smoothstep(STRIKE,.127,age)
+  return Vector4(left*(1.-far+recover), right*(1.-near+recover),
+    left*4.*far*(1.-far), right*4.*near*(1.-near))
 
 func pose(time: float, pressure: float, lift: float, release: float, spray: Transform2D, drift_x := 0.) -> void:
   if phase == time and danger == pressure and tension == lift and age == release and trail == spray and lean == drift_x:
@@ -252,6 +278,7 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
   for mat in [dunes, grains.material, front_orbit.material, rear_orbit.material]:
     mat.set_shader_parameter("pulse", pulse)
     mat.set_shader_parameter("pull", pull)
+    mat.set_shader_parameter("grasp", grasp)
   dunes.set_shader_parameter("phase", phase)
   dunes.set_shader_parameter("danger", danger)
   var motion := Vector4(gusts.travel, phase, danger, tension)
