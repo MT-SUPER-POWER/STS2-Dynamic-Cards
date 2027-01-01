@@ -107,7 +107,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
-| `pnpm preview debris` | [debris.tscn](preview/debris.tscn) | 鼠标拨动，左键提起晃动，上拖后松手打出。按回车重播打出，S 慢放，空格看完整演示。H 切换[十张手牌](#碎屑独立预览)，也可加 `--hand` 直接进入。 |
+| `pnpm preview debris` | [debris.tscn](preview/debris.tscn) | 鼠标拨动，左键提起晃动，上拖后松手打出。按回车重播打出，S 慢放，空格看完整演示。H 切换[十张手牌](#碎屑独立预览)，也可加 `--hand` 直接进入。加 `--combat` 从战斗视角看飞溅范围。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |
 | `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 数字 1～4 直达对应沙坑计数，也可按 ↑ ↓ 调整。上拖后左右晃动，观察洞口和触肢。松手打出或按 D 演示挣脱，轻拉、右键或 Esc 撤回。Tab 放大原画，S 切换四分之一速度，空格暂停或继续。 |
@@ -145,12 +145,13 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 `pnpm preview debris` 和 Godot F6 运行同一个[单卡场景](preview/debris.tscn)。默认手动操作。鼠标划过卡图，观察螺丝和碎岩的回转。按住左键左右晃动，轻拉松手或按右键、Esc 放回。向上拖到提示「松开打出」时松手，模拟花 1 点能量打出。小碎片先烧尽，岩块与管件跟着解体，最后大螺丝烧红消散。
 
 - **回车** 演示一次提牌和打出，**空格** 循环演示晃动、撤回和打出，**S** 切换慢放。
-- **H** 切换十张手牌。也可用 `pnpm preview debris --hand` 或勾选根节点的 Hand。预览会演示迫降陨石撞击抽牌堆、火光依次扫过十张碎屑。移动鼠标看邻牌避让，打出一张看剩余手牌收拢。**D** 重播。
+- **战斗视角**　运行 `pnpm preview debris --combat`，或勾选根节点的 Combat。手牌放在屏幕下沿，陨石以局内常速落下。第一轮破碎按窗口范围展开，大螺丝和弯管冲向上方。第二轮火星与尘土跟随每张新牌。可按 **S** 慢放、**D** 重播。
+- **H** 切换十张手牌。也可用 `pnpm preview debris --hand` 或勾选根节点的 Hand。看陨石在抽牌堆旁炸开，零件抛向十张新牌，击中牌沿时扬尘。右侧的火光跟随「迫降」飞进弃牌堆。移动鼠标看邻牌避让，打出一张看剩余手牌收拢。**D** 重播。
 - **A / F** 分别切换卡图和卡框，**V** 对照原版，**R** 恢复当前模式的默认动效。加 `--clean` 隐藏提示。
 
-预览用本机素材模拟入手、出牌和费用。局内和预览共用岩体网格、撞击和烧蚀着色器。四种岩体通过 Blender 切面制作，源几何在 `Sts2DynamicCardsCode/debris/rock_shapes.gd`。如需重做几何，可运行 `blender --background --factory-startup --python scripts/debris-rocks.py`。普通构建无需 Blender。
+预览用本机素材模拟入手、出牌和费用，共用局内的撞击、碎片、拖尾和烧蚀效果。`--hand` 将牌面抬到画面中部，两种视角都模拟起牌和回弹。局内只读取新牌的位置，逐张播放动效，手牌布局与操作时机由游戏控制。四种岩体通过 Blender 切面制作，源几何在 `Sts2DynamicCardsCode/debris/rock_shapes.gd`。如需重做几何，可运行 `blender --background --factory-startup --python scripts/debris-rocks.py`。普通构建无需 Blender。
 
-在 `pnpm play` 的离线单人战斗中，手牌有空位时用控制台 `card CRASH_LANDING` 加入迫降。确认它只把碎屑补进空位，抽牌堆图标只作为落点。也可用 `card COLLISION_COURSE` 检查单张入手。轻拉松手应回弹，主动花 1 点能量打出后应只消耗选中的那一张。分别检查卡框、卡图开关，自动打出、其他来源消耗和回合末弃牌仍沿用原版演出。
+在 `pnpm play` 的离线单人战斗中，手牌有空位时用控制台 `card CRASH_LANDING` 加入迫降。分别试只剩一个空位和多个空位。检查两种情况下第一次爆炸的飞溅范围一致，碎屑只补进空位，原有手牌不闪光，抽牌堆计数不变。「迫降」进入弃牌堆时，火尾应跟随实际飞牌轨迹。关闭碎屑卡框后，爆炸、飞散和附加火尾都应关闭。也可用 `card COLLISION_COURSE` 检查单张入手。轻拉松手应回弹，主动花 1 点能量打出后应只消耗选中的那一张。分别检查卡框、卡图开关，自动打出、其他来源消耗和回合末弃牌仍沿用原版演出。
 
 ### 霉运回合末模拟
 

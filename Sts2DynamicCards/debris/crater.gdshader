@@ -60,11 +60,11 @@ void fragment() {
   float spikes = radial*2.7+.26+.15*sin(radial*10.);
   float offset = hash(floor(spikes)+6.);
   float tooth = max(.0,1.-abs(fract(spikes)-.50)*2.);
-  float star = 99.+(89.+296.*offset)*pow(tooth,1.4+1.3*offset);
+  float star = 71.+(32.+111.*offset)*pow(tooth,1.4+1.3*offset);
   float arc = length(p*vec2(.92,p.y>0. ? 2.7 : .97));
-  float flare = arc / (star*(.42+smoothstep(.0,.111,t))+.01)+t*3.35;
+  float flare = arc / (star*(.42+smoothstep(.0,.111,t))+.01)+t*5.47;
   vec3 plasma = mix(vec3(1.,1.,.89),vec3(1.,.23,.009),smoothstep(.86,1.23,flare));
-  float white = 1.-smoothstep(1.11,1.34,flare);
+  float white = 1.-smoothstep(.83,1.46,flare);
   c = mix(c,plasma,white);
   a = max(a,white);
   float ring = abs(dist-550.*(1.-exp(-4.1*t))-.24*ridge);
@@ -72,6 +72,6 @@ void fragment() {
   float glow = exp(-arc*.0062)*(1.-smoothstep(.03,.65,t));
   c += vec3(1.,.63,.27)*wave + vec3(1.,.25,.025)*glow;
   a += wave+glow;
-  float fade = (1.-smoothstep(1.47,2.47,t))*(1.-smoothstep(292.,378.,abs(p.y)))*(1.-smoothstep(553.,667.,abs(p.x)));
+  float fade = (1.-smoothstep(.12,.42,t))*(1.-smoothstep(292.,378.,abs(p.y)))*(1.-smoothstep(553.,667.,abs(p.x)));
   COLOR = vec4(c,min(1.,a)*fade*COLOR.a);
 }
