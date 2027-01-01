@@ -4,7 +4,7 @@
 
 GDRE Tools (Godot Reverse Engineering Tools) v2.6.0 provides a full CLI interface for decompiling Godot games. All commands require `--headless` flag to skip GUI.
 
-**Executable:** `D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe`
+**Executable:** Configure `<GdreToolsPath>` in your local `Directory.Build.props` (or set `GDRE_TOOLS_PATH`).
 
 ## Input Types
 
@@ -20,7 +20,7 @@ GDRE Tools can process:
 ## Basic Syntax
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" --headless <command> [options]
+& "<GdreToolsPath>" --headless <command> [options]
 ```
 
 ## Commands
@@ -30,7 +30,7 @@ GDRE Tools can process:
 Recovers entire project including scripts, resources, scenes, translations, and C# assemblies.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --recover="<PCK/EXE/APK/DIR>" `
     --output="<output_dir>"
@@ -60,33 +60,33 @@ Recovers entire project including scripts, resources, scenes, translations, and 
 
 ```powershell
 # Full EXE recovery (recommended for STS2)
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
-    --recover="D:\Game\Steam\steamapps\common\Slay the Spire 2\SlayTheSpire2.exe" `
-    --output="D:\Game\Sts2Code"
+    --recover="<Sts2Path>\SlayTheSpire2.exe" `
+    --output="<Sts2DecompiledPath>"
 
 # Full PCK recovery
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --recover="game.pck" `
     --output="output"
 
 # Scripts only
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --recover="game.exe" `
     --output="output" `
     --scripts-only
 
 # With include filter
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --recover="game.exe" `
     --output="output" `
     --include="res://scripts/**/*.gdc"
 
 # With exclude filter
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --recover="game.exe" `
     --output="output" `
@@ -100,7 +100,7 @@ Recovers entire project including scripts, resources, scenes, translations, and 
 Extracts files without decompiling scripts or converting binary resources.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --extract="<PCK/EXE/APK>" `
     --output="<output_dir>"
@@ -111,7 +111,7 @@ Extracts files without decompiling scripts or converting binary resources.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --extract="game.pck" `
     --output="extracted"
@@ -124,7 +124,7 @@ Extracts files without decompiling scripts or converting binary resources.
 Lists all files in a PCK/EXE/APK without extracting.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --list-files="<PCK/EXE/APK>"
 ```
@@ -132,9 +132,9 @@ Lists all files in a PCK/EXE/APK without extracting.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
-    --list-files="D:\Game\Steam\steamapps\common\Slay the Spire 2\SlayTheSpire2.exe"
+    --list-files="<Sts2Path>\SlayTheSpire2.exe"
 ```
 
 ---
@@ -144,7 +144,7 @@ Lists all files in a PCK/EXE/APK without extracting.
 Decompile a specific GDC (GDScript bytecode) file to text.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --decompile="<GDC_FILE>"
 ```
@@ -158,7 +158,7 @@ Decompile a specific GDC (GDScript bytecode) file to text.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --decompile="res://scripts/main.gdc"
 ```
@@ -170,7 +170,7 @@ Decompile a specific GDC (GDScript bytecode) file to text.
 Compile GDScript text files to bytecode.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --compile="<GD_FILE>" `
     --bytecode="<VERSION>"
@@ -184,7 +184,7 @@ Compile GDScript text files to bytecode.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --compile="res://scripts/main.gd" `
     --bytecode="4.3.0"
@@ -197,7 +197,7 @@ Compile GDScript text files to bytecode.
 Convert binary scene/resource files (.tres, .tscn, .res, .scn) to text format.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --bin-to-txt="<FILE>"
 ```
@@ -205,7 +205,7 @@ Convert binary scene/resource files (.tres, .tscn, .res, .scn) to text format.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --bin-to-txt="res://scenes/main.tscn"
 ```
@@ -217,7 +217,7 @@ Convert binary scene/resource files (.tres, .tscn, .res, .scn) to text format.
 Convert text scene/resource files to binary format.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --txt-to-bin="<FILE>"
 ```
@@ -225,7 +225,7 @@ Convert text scene/resource files to binary format.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --txt-to-bin="res://scenes/main.tscn"
 ```
@@ -237,7 +237,7 @@ Convert text scene/resource files to binary format.
 Create a new PCK file from a directory.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --pck-create="<DIR>" `
     --pck-version=<0|1|2> `
@@ -255,7 +255,7 @@ Create a new PCK file from a directory.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --pck-create="my_project" `
     --pck-version=2 `
@@ -270,7 +270,7 @@ Create a new PCK file from a directory.
 Replace files in an existing PCK.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --pck-patch="<ORIGINAL_PCK>" `
     --patch-file="<SRC>=<DEST>" `
@@ -288,7 +288,7 @@ Replace files in an existing PCK.
 **Example:**
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --pck-patch="game.pck" `
     --patch-file="res://scripts/main.gdc=res://scripts/main.gdc" `
@@ -302,7 +302,7 @@ Replace files in an existing PCK.
 List all available GDScript bytecode versions.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --list-bytecode-versions
 ```
@@ -314,7 +314,7 @@ List all available GDScript bytecode versions.
 Export all bytecode definitions to JSON files.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --dump-bytecode-versions="<OUTPUT_DIR>"
 ```
@@ -326,7 +326,7 @@ Export all bytecode definitions to JSON files.
 Patch translation files from CSV.
 
 ```powershell
-& "D:\Game\Godot\GDRE_tools-v2.6.0-windows\gdre_tools.exe" `
+& "<GdreToolsPath>" `
     --headless `
     --patch-translations="<CSV_FILE>=<SRC_PATH>"
 ```

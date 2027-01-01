@@ -2721,6 +2721,42 @@ func check_bad_luck_runtime(preview: Node, scene: PackedScene) -> void:
   assert(fx_a.surface.get_shader_parameter("guides") == fx_b.surface.get_shader_parameter("guides"))
   assert(fx_a.surface.get_shader_parameter("paths") == fx_b.surface.get_shader_parameter("paths"))
 
+  # Imprint sync updates mirror text after NCard.UpdateVisuals changes labels post-bind.
+  var title_node := cards[0].get_node("%TitleLabel") as Label
+  var prev_title := title_node.text
+  title_node.text = "Broken Card"
+  f_a.bad_luck_sync_imprint()
+  title_node.text = "霉运"
+  var desc_node := cards[0].get_node("%DescriptionLabel") as RichTextLabel
+  var had_desc_size := desc_node.has_theme_font_size_override("normal_font_size")
+  var prev_desc_size := desc_node.get_theme_font_size("normal_font_size")
+  # Queue a deferred font-size shrink before sync_imprint to match MegaRichTextLabel.SetTextAutoSize.
+  Callable(desc_node, "add_theme_font_size_override").bind("normal_font_size", 16).call_deferred()
+  f_a.bad_luck_sync_imprint()
+  var synced_title := fx_a._imprint_root.get_node_or_null("TitleLabel") as Label
+  assert(synced_title != null and synced_title.visible and synced_title.text == "霉运")
+  await process_frame
+  var synced_desc := fx_a._imprint_root.get_node_or_null("DescriptionLabel") as RichTextLabel
+  assert(synced_desc != null and synced_desc.visible and synced_desc.get_theme_font_size("normal_font_size") == 16)
+  if had_desc_size:
+    desc_node.add_theme_font_size_override("normal_font_size", prev_desc_size)
+  else:
+    desc_node.remove_theme_font_size_override("normal_font_size")
+  title_node.text = prev_title
+
+  # Reparenting (_exit_tree/_enter_tree) must not restore hidden vanilla parts.
+  preview.remove_child(cards[0])
+  preview.add_child(cards[0])
+  for path in vanilla_paths:
+    assert(not cards[0].get_node(path).visible)
+
+  # Reload reuse fast-path must re-hide vanilla nodes forced back visible by NCard.Reload.
+  cards[0].get_node("%Frame").visible = true
+  cards[0].get_node("%TitleBanner").visible = true
+  f_a.bad_luck_reloaded()
+  assert(not cards[0].get_node("%Frame").visible)
+  assert(not cards[0].get_node("%TitleBanner").visible)
+
   # Hover updates only the focused card without creating the lazy 3D shatter viewport.
   focused[0] = 0
   f_a._process(0.15)
@@ -2729,15 +2765,23 @@ func check_bad_luck_runtime(preview: Node, scene: PackedScene) -> void:
   assert(fx_b.surface.get_shader_parameter("motion").w == 0.0)
   assert(fx_a.stage == null and fx_b.stage == null)
 
-  # Turn-end lift & strike (normal + instant) activate lazy 3D shatter with shared static GlassMesh.
+  # Flying an idle card is rejected so ordinary discards never falsely shatter.
+  assert(not f_a.bad_luck_fly(Vector2(960, 440), Vector2(1866, 1025), 750.0, 1.375, 1.175, 2.25))
+  assert(fx_a.active_mode == BadLuck.Mode.IDLE)
+
+  # Turn-end lift & strike hold poised at u=0 until NCardFlyVfx._Ready takes over.
   focused[0] = -1
   f_a.status_triggered(0.25)
   assert(fx_a.active_mode == BadLuck.Mode.LIFT and fx_b.active_mode == BadLuck.Mode.IDLE)
   f_a._process(0.12)
   f_a.bad_luck_strike(false, false)
   assert(fx_a.active_mode == BadLuck.Mode.STRIKE)
-  f_a._process(0.30)
-  assert(fx_a.stage != null)
+  f_a._process(0.60)
+  assert(fx_a.active_mode == BadLuck.Mode.STRIKE)
+  assert(fx_a.top_level and fx_a.get_parent() == cards[0])
+  assert(fx_a.global_position.is_equal_approx(cards[0].global_position))
+  assert(fx_a.stage != null and fx_a.falling.visible)
+  assert(fx_a.glass.get_shader_parameter("pile_path").w == 0.0)
   f_b.bad_luck_strike(false, true)
   assert(fx_b.active_mode == BadLuck.Mode.STRIKE)
   f_b._process(0.05)
@@ -2746,6 +2790,23 @@ func check_bad_luck_runtime(preview: Node, scene: PackedScene) -> void:
   var shards_b: Array = fx_b.stage.find_children("*", "MeshInstance3D", true, false)
   assert(shards_a.size() == 1 and shards_b.size() == 1)
   assert(shards_a[0].mesh == shards_b[0].mesh and shards_a[0].mesh == fx_a.glass_mesh)
+
+  # Real flight handoff advances u along the Bezier curve and cleans up at arrival.
+  var fly_start := Vector2(960, 440)
+  var fly_end := Vector2(1866, 1025)
+  var fly_arc := 750.0
+  assert(f_a.bad_luck_fly(fly_start, fly_end, fly_arc, 1.375, 1.175, 2.25))
+  assert(fx_a.active_mode == BadLuck.Mode.FLY)
+  f_a._process(0.25)
+  var mid_path: Vector4 = fx_a.glass.get_shader_parameter("pile_path")
+  var mid_u := mid_path.w
+  var expected_anchor := fly_start.lerp(fly_end, mid_u) + Vector2(0.0, -2.0 * fly_arc * mid_u * (1.0 - mid_u))
+  assert(mid_u > 0.0 and mid_u < 1.0 and fx_a.visible and fx_a.falling.visible)
+  assert(fx_a.top_level and fx_a.get_parent() == cards[0])
+  assert(fx_a.global_position.is_equal_approx(expected_anchor))
+  f_a._process(1.2)
+  assert(not fx_a.visible and fx_a.stage == null)
+  assert(not fx_a.top_level and fx_a.get_parent() == f_a)
 
   # Returning to hand resets active mode and releases/disables the lazy 3D stage.
   f_a.bad_luck_returned()

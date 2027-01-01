@@ -1,7 +1,7 @@
 name: 功能与配置建议 · Feature & Config Request
 description: 建议新增配置开关、显示选项或与其他 Mod 的兼容支持 · Suggest config options, display toggles, or mod compatibility features
 title: "[Feature] "
-labels: ["enhancement"]
+type: "Feature"
 body:
   - type: markdown
     attributes:

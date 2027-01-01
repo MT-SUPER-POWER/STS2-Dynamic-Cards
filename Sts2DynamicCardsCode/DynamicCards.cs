@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Settings;
@@ -105,6 +106,65 @@ public static partial class DynamicCards
     }
   }
 
+  // v0.115.0: NCard.Reload runs before NCard.UpdateVisuals, which populates
+  // %TitleLabel and %DescriptionLabel. Sync BadLuck's mirror imprint whenever
+  // visuals refresh so pooled and newly created cards never show stale or
+  // placeholder text. Recheck method signature on updates.
+  [HarmonyPatch(typeof(NCard), nameof(NCard.UpdateVisuals))]
+  private static class UpdateVisualsPatch
+  {
+    private static void Postfix(NCard __instance)
+    {
+      if (__instance.Model is BadLuck && AttachedFrame(__instance) is { } frame)
+        frame.Call("bad_luck_sync_imprint");
+    }
+  }
+
+  private static readonly System.Reflection.FieldInfo? FlyCardField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_card");
+  private static readonly System.Reflection.FieldInfo? FlyStartField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_startPos");
+  private static readonly System.Reflection.FieldInfo? FlyEndField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_endPos");
+  private static readonly System.Reflection.FieldInfo? FlyArcField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_arcDir");
+  private static readonly System.Reflection.FieldInfo? FlyDurationField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_duration");
+  private static readonly System.Reflection.FieldInfo? FlySpeedField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_speed");
+  private static readonly System.Reflection.FieldInfo? FlyAccelField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_accel");
+  private static readonly System.Reflection.FieldInfo? FlyTrailField =
+    AccessTools.Field(typeof(NCardFlyVfx), "_vfx");
+
+  // v0.115.0: NCardFlyVfx._Ready initializes the Bezier flight parameters and
+  // creates _vfx (NCardTrailVfx) right before PlayAnim() moves _card. Sync
+  // BadLuck's shattered turn-end shards to the real flight instead of a fixed
+  // timer, and hide _vfx only when shattered art takes over. Recheck private
+  // field names and _Ready order on updates.
+  [HarmonyPatch(typeof(NCardFlyVfx), nameof(NCardFlyVfx._Ready))]
+  private static class FlyPatch
+  {
+    private static void Postfix(NCardFlyVfx __instance)
+    {
+      if (FlyCardField?.GetValue(__instance) is not NCard card ||
+          card.Model is not BadLuck || !LocalContext.IsMine(card.Model) ||
+          AttachedFrame(card) is not { } frame)
+        return;
+      if (FlyStartField?.GetValue(__instance) is not Vector2 startPos ||
+          FlyEndField?.GetValue(__instance) is not Vector2 endPos ||
+          FlyArcField?.GetValue(__instance) is not float arcDir ||
+          FlyDurationField?.GetValue(__instance) is not float duration ||
+          FlySpeedField?.GetValue(__instance) is not float speed ||
+          FlyAccelField?.GetValue(__instance) is not float accel)
+        return;
+      var tookOver = frame.Call("bad_luck_fly", startPos, endPos, arcDir, duration, speed, accel).AsBool();
+      if (tookOver && CardOptions.Current.Active("bad_luck").HasFlag(Layers.Art) &&
+          FlyTrailField?.GetValue(__instance) is CanvasItem trail && GodotObject.IsInstanceValid(trail))
+        trail.Visible = false;
+    }
+  }
+
   internal static string? Kind(CardModel model) => model switch
   {
     Wither => "wither",
@@ -153,6 +213,7 @@ public static partial class DynamicCards
     {
       if (model.Pile?.Type != PileType.Hand) RemoveLock(card);
       if (model is Normality) existing.Frame.Call("normality_bound", model.Affliction is Bound);
+      if (model is BadLuck) existing.Frame.Call("bad_luck_reloaded");
       Diagnostics.RecordReuse();
       Diagnostics.StopTimer(Diagnostics.HookId.Refresh, t0);
       return;

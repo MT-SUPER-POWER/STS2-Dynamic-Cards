@@ -5,11 +5,11 @@ Animated artwork and frames for 14 original cards. This mod only changes visuals
 [b]Game version[/b]  public-beta · v0.115.0 or later
 
 [hr][/hr]
-[h2]v0.8.0 · Debris, Bad Luck, Diagnostics v2 & Stage-2 GPU Optimization[/h2]
+[h2]v0.8.1 · Bad Luck Runtime Hotfix[/h2]
 
-[b]New cards & optimization[/b]  Now supports 14 original cards: added Debris (with Crash Landing impact) and Bad Luck (silver mirror reflection, turn-end shatter into discard pile, and glass exhaust), each with separate Artwork/Frame toggles. Shipped Stage-2 GPU/CPU optimizations (Debris idle overdraw -79.4% and GPU vertex orbit path; Bad Luck frozen post-shatter 2D viewport, 700×720 3D shatter stage, and -49.9% idle crack primitives). Diagnostics now records rotating per-launch logs and exports a single sanitized .zip bundle.
+[b]Hotfix[/b]  Fixed Bad Luck stale compendium text, Broken Card placeholder text in inspect view, and clipped bottom keyword text; stopped reparenting from re-showing the vanilla purple frame mid-shatter; synced shattered flight to NCardFlyVfx via an analytical Bezier trajectory so shards fly into the discard pile in lockstep; and restored the lazy shatter-only 3D stage to 1400×1440 supersampling (zero idle cost).
 
-[b]Previous (v0.7.3)[/b]  Frantic Escape Sandworm GPU batching hotfix: single-card drag overhead -92.0% draw calls / -98.7% objects, locked 60 FPS in live Sandworm boss playtesting.
+[b]Previous (v0.8.0)[/b]  Now supports 14 original cards: added Debris (with Crash Landing impact) and Bad Luck (silver mirror reflection, turn-end shatter into discard pile, and glass exhaust), each with separate Artwork/Frame toggles. Shipped Stage-2 GPU/CPU optimizations (Debris idle overdraw -79.4% and GPU vertex orbit path; Bad Luck frozen post-shatter 2D viewport, lazy 1400×1440 3D shatter stage, and -49.9% idle crack primitives). Diagnostics now records rotating per-launch logs and exports a single sanitized .zip bundle.
 
 [hr][/hr]
 [h2]Card Effects[/h2]
@@ -38,4 +38,4 @@ From the main menu, open [b]Settings → General[/b] and scroll down to [b]Dynam
 • [b]Toxic[/b]  Held at turn end, bubbles surge across the card and burst along the sides. Play it and the liquid gathers into a single drop as the frame goes dark.
 • [b]Dazed[/b]  Light trails sway with the helmet. When the card enters your hand, the blue butterflies speed up for one lap.
 
-[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]HD previews[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]Report an issue[/url]
+[url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards]HD previews[/url]  ·  [url=https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues]Report an issue[/url]  ·  [url=https://discord.gg/kp42MT3AGC]Discord[/url]  ·  [url=https://qm.qq.com/q/f3b6QQhxcs]QQ Group[/url]

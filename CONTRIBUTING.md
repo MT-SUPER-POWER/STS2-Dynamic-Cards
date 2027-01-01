@@ -12,6 +12,8 @@
 | --- | --- |
 | `GodotPath` | Godot 可执行文件的完整路径，Windows 下包含 `.exe`。 |
 | `Sts2Path` | 游戏安装目录，通常能直接看到 `SlayTheSpire2.pck`。 |
+| `Sts2DecompiledPath` | （可选）本机反编译后的原版游戏参考源码目录，须位于仓库外且只读使用；可用环境变量 `STS2_DECOMPILED_PATH` 覆盖。 |
+| `GdreToolsPath` | （可选）GDRE Tools 可执行文件完整路径（仅提取游戏资源/本地化时需要）；可用环境变量 `GDRE_TOOLS_PATH` 覆盖。 |
 
 如果游戏资源包在别处，可在 PowerShell 中设置 `$env:STS2_GAME_PCK = 'E:/Games/Slay the Spire 2/SlayTheSpire2.pck'`，再从同一终端运行命令或启动编辑器。预览优先使用存在的文件，找不到时回到 `Sts2Path` 下查找。Node 脚本也支持用环境变量 `GodotPath` 临时指定可执行文件。
 
@@ -53,6 +55,49 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 ```
 
 只提交生成的两份引用程序集。禁止复制游戏原始 DLL、PCK 或 Steam 运行库到仓库。工坊上传仍由本机的独立流程完成。
+
+## 反编译游戏参考源码
+
+编写或排查 Harmony 补丁、核实原版卡牌实现与调用时机时，建议在仓库外单独准备一份只读的原版反编译参考目录。
+
+### 1. 准备工具
+
+- **Python 3**：用于运行仓库根目录下的 `scripts/decompile.py`。
+- **`ilspycmd`**：用于反编译 `sts2.dll` 的 C# 源码。
+  ```powershell
+  dotnet tool install -g ilspycmd
+  # 已安装时可用 dotnet tool update -g ilspycmd 升级
+  ```
+- **GDRE Tools**（仅提取 Godot 资源与本地化时需要）：从 [GDRETools/gdsdecomp Releases](https://github.com/GDRETools/gdsdecomp/releases) 下载对应平台版本并解压（例如 `gdre_tools.exe`）。
+
+### 2. 配置本机路径
+
+在仓库根目录的 `Directory.Build.props`（已被 `.gitignore` 忽略）中填写路径，也可通过环境变量或命令行参数临时覆盖：
+
+```xml
+<Sts2Path>你的游戏安装目录</Sts2Path>
+<Sts2DecompiledPath>仓库外的空目录，用于存放反编译参考</Sts2DecompiledPath>
+<GdreToolsPath>你的 gdre_tools.exe 完整路径</GdreToolsPath>
+```
+
+### 3. 一键运行反编译
+
+在仓库根目录执行 `pnpm decompile`（等价于 `python scripts/decompile.py`），脚本会自动按 `CLI 参数 → 环境变量 → Directory.Build.props` 解析路径并校验输出完整性：
+
+| 命令 | 说明 |
+| --- | --- |
+| `pnpm decompile` | 推荐：反编译 `sts2.dll` C# 源码到 `src/`，并用 GDRE Tools 提取本地化 JSON |
+| `pnpm decompile -- --csharp-only` | 仅反编译 C# 源码（约 45 秒，核实 Harmony 目标签名最快，无需 GDRE Tools） |
+| `pnpm decompile -- --resources-only` | 仅提取 Godot PCK 资源与本地化 |
+| `pnpm decompile -- --full-assets` | 完整恢复贴图、着色器与音频等 15k+ 资源（约 3–4 分钟） |
+
+- 为防止误覆盖旧版参考，脚本拒绝写入非空目录。游戏更新后请用 `--output-dir <新空目录>` 导出新快照对照差异。
+- 更多 GDRE Tools 原生命令与参数（如 `--include`、`--exclude`、单文件反编译）见 [GDRE CLI 指南](.agents/skills/sts2-decompile/guide/CLI.md)。
+
+### 4. 检索建议与红线
+
+- 可选在反编译目录中运行 `codegraph index` 建立索引，或初始化本地 `git` 仓库以便对照游戏版本更新的 `git diff`。
+- **严禁**将任何反编译源码、原始程序集或游戏资源提交到本 Mod 仓库。
 
 ## 按英文卡牌 ID 运行
 
@@ -176,5 +221,17 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - v0.115.0 的 `NCardExhaustQuickVfx.Create` 在手牌转正后执行。云烟只读取快速消耗特效的 `_anticipationDuration`（默认 0.2 秒），由 `PlayAnimation` 将特效移到战斗界面时触发散烟。升级游戏后核对这个时机是否仍与原版粒子同步。
 - 对照[离线战斗录像](demo/)检查黏液和虚空。轻拉黏液再取消，确认黏丝回弹。继续提牌时，黏丝应在松手前断开，回拖和打出都不应再次拉丝。将两张不同的虚空放到抽牌堆顶，一次抽两张，确认每张都绕转并亮起一次。
 - 提交时写清做过哪些验证，勿加入本机配置、游戏文件、产物或用户数据。代码统一用两个空格缩进，见 [.editorconfig](.editorconfig)。
+
+## 提交 Pull Request 与准入要求
+
+提交 PR 时请按 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填写完整信息，并在正文写明 `Closes #<issue>` 以自动联动 Project 看板状态。
+
+涉及新增卡牌动效、现有卡重写或着色器 / 渲染管线改动的 PR，**需先在本地完成以下三项并在 PR 中贴出结果，确认达标后再合入**：
+
+1. **效果演示**：附上 `pnpm preview <card_id>` 或局内实机的清晰截图、GIF 或录屏，展示关键触发时机与交互表现。
+2. **动效设置与开关筛选**：接入游戏内「设置 → 游戏设置 → 动态卡牌 → 动效设置」，确保支持「卡图（Art）」与「卡框（Frame）」独立开关、悬停预览，且关闭卡图时不修改原版 `%Portrait` 节点。
+3. **性能基准数据**：先在本地运行 `pnpm benchmark`（读取 `dist/benchmark.json`），在 PR 中贴出与 `vanilla x10` 的中位耗时、P95、CPU µs、Draw Calls 与图元数对比及测试 GPU 环境（统计口径见[性能报告](docs/reports/performance-report.md)）。
+
+非渲染类改动（如文档、CI、配置文案）可在对应项注明 `N/A`。未附齐必需验证材料的卡牌 / 渲染 PR 暂不合入。
 
 [构建与发布](.github/workflows/build.yml) 在推送和 PR 时构建 ZIP，也可手动运行。推送 `vX.Y.Z` 标签会创建 GitHub Release，带后缀的版本发布为预发布版。正式版发布后会自动调用 [Nexus Mods 发布](.github/workflows/nexus.yml) 复用同一份校验过的 ZIP 同步上传（也可手动指定 `tag` 并开启 `dry_run` 预览校验）；需先在仓库配置 Secret `NEXUSMODS_API_KEY`、Variable `NEXUSMODS_FILE_ID`（以及用于同步更新日志的可选 Variable `NEXUSMODS_MOD_ID`），未配置时自动触发会安全跳过，不影响 GitHub Release。Steam 工坊单独更新，见[发布流程](.agents/skills/sts2-workshop-release/SKILL.md)。

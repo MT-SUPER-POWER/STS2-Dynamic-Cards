@@ -1,8 +1,8 @@
 /*
  * Steamworks UGC 原生接口封装（供 scripts/workshop-publish.mts 引用，不直接运行）。
  *
- * 仅支持 Windows x64 与 x64 版 Node.js，通过 koffi 加载 dist/steam_api64.dll 调用
- * SteamAPI_ISteamUGC_v020 与 SteamAPI_ISteamUtils_v010。
+ * 仅支持 Windows x64 与 x64 版 Node.js，通过 koffi 加载本机游戏目录中的 steam_api64.dll 调用
+ * SteamAPI_ISteamUGC_v020 与 SteamAPI_ISteamUtils_v010（可用 STS2_STEAM_API 覆盖，并兼容 dist/steam_api64.dll）。
  *
  * 导出 publishUpdates({ appId, itemId, updates, onCreated })：
  * - itemId 为 0n 时先调用 CreateItem 并在确认后立即触发 onCreated 持久化条目 ID
@@ -10,6 +10,8 @@
  * - 超时或中断时切勿盲目重复创建，请先在 Steam 创意工坊页面核对结果
  */
 
+import {existsSync, readFileSync} from 'node:fs';
+import {dirname, join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
@@ -83,7 +85,7 @@ interface SteamworksApi {
   readSubmitResult: (utils: unknown, call: bigint) => SubmitResult;
 }
 
-const steamLibraryPath = fileURLToPath(new URL('../dist/steam_api64.dll', import.meta.url));
+const defaultRepoRoot = fileURLToPath(new URL('..', import.meta.url));
 const invalidUpdateHandle = 0xffffffffffffffffn;
 const submitItemUpdateCallback = 3404;
 const submitTimeoutMs = 10 * 60 * 1000;
@@ -98,8 +100,58 @@ const resultLabels: Record<number, string> = {
   25: '达到 Steam 限额',
 };
 
+function readBuildProp(repoRoot: string, name: string): string | undefined {
+  const file = join(repoRoot, 'Directory.Build.props');
+  if (!existsSync(file)) return undefined;
+  const xml = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const value = xml
+    .match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1]
+    .trim()
+    .replaceAll('&amp;', '&');
+  return value || undefined;
+}
+
+export function resolveSteamLibraryPath(options?: {
+  env?: NodeJS.ProcessEnv;
+  repoRoot?: string;
+}): string {
+  const env = options?.env ?? process.env;
+  const repoRoot = options?.repoRoot ?? defaultRepoRoot;
+
+  const explicit = env.STS2_STEAM_API?.trim();
+  if (explicit) {
+    if (!existsSync(explicit)) {
+      throw new Error(`STS2_STEAM_API 指向的文件不存在：${explicit}`);
+    }
+    return explicit;
+  }
+
+  const sts2Roots: string[] = [];
+  const envPath = env.STS2_PATH?.trim();
+  if (envPath) sts2Roots.push(envPath);
+  const propPath = readBuildProp(repoRoot, 'Sts2Path');
+  if (propPath) sts2Roots.push(propPath);
+  const pckPath = env.STS2_GAME_PCK?.trim();
+  if (pckPath) sts2Roots.push(dirname(pckPath));
+
+  const candidates: string[] = [];
+  for (const root of sts2Roots) {
+    candidates.push(join(root, 'data_sts2_windows_x86_64', 'steam_api64.dll'));
+    candidates.push(join(root, 'steam_api64.dll'));
+  }
+  candidates.push(join(repoRoot, 'dist', 'steam_api64.dll'));
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+
+  throw new Error(
+    '未找到 steam_api64.dll。请在 Directory.Build.props 中配置 <Sts2Path> 指向游戏目录，或通过环境变量 STS2_STEAM_API 指定路径。',
+  );
+}
+
 function bindSteamworks(koffi: KoffiModule): SteamworksApi {
-  const library = koffi.load(steamLibraryPath);
+  const library = koffi.load(resolveSteamLibraryPath());
   // These types and interface versions match the Windows x64 Steamworks DLL in the game installation.
   const tagList = koffi.struct({strings: 'const char **', count: 'int32_t'});
   const submitResult = koffi.struct({

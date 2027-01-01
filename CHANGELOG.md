@@ -4,6 +4,10 @@
 
 - **[愧疚（Guilty）独立预览](preview/guilty.tscn)**　使用 [Godot XR Tools 手模与五种握姿](preview/guilty/grips/README.md)。稍微放大四只鬼手，手指松开后再换位。悬停时指尖扣住牌框，柔影和接触阴影随手指抬落变化。紫色丝带分层绕过画框和牌底。收小并柔化画内两侧的手影，留出金手周围的空间。剩 1 场时最后一只鬼手抓空，战后移除时金手独自升入光里。`pnpm preview guilty --story` 可看全程，C 同帧对照新旧手型，B 看白模，P 对照定点抓握，F 单看丝带与薄雾，回车重播救赎。未加入正式 Mod。
 
+## v0.8.1
+
+- **霉运（Bad Luck）运行时热修**：修复图鉴复用残留旧牌文字、点开大图显示 `Broken Card` 占位文本以及 `MegaRichTextLabel` 延迟缩字号导致底部「永恒。」被裁切的问题（补充 `NCard.UpdateVisuals` 与递增序号延迟重同步，并在 `Reload` 同卡复用路径重隐原版节点）；移除 `_exit_tree()` 误恢复原版节点逻辑，彻底消除回合末碎裂瞬间紫框原牌重新露出的异常；新增 `NCardFlyVfx._Ready` 同步与无双变换 `reparent(_card) + top_level` 解析贝塞尔锁轨，使碎裂镜片在扣血停驻后与弃牌动画严丝合缝飞入弃牌堆；同时将仅碎裂期懒创建的 3D 舞台恢复为 `1400×1440`（`0.5×` 超采样，常态零开销）并补齐 `tests/smoke.gd` 回归断言。
+
 ## v0.8.0
 
 - **碎屑（Debris）二阶段 GPU 优化**：将 `steam`/`damage`/`glow` 覆盖层由全框 `ColorRect` 替换为跨实例共享的紧凑/空心静态 `ArrayMesh` 以收紧空转遮罩网格（待机片元填充 `-79.4%`）；将稳态碎岩、火星与再入尾焰轨道通过共享 `orbit.gdshaderinc` 迁至 GPU 顶点着色器，跳过待机期 18 体 / 17 碎岩 CPU 循环与数组上传，并合并每帧参数上传与标量化拖拽物理热路径。详见[性能报告](docs/reports/performance-report.md)。

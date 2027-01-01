@@ -30,7 +30,6 @@
   <Target Name="BundleMod" AfterTargets="Build" Condition="'$(IsInnerGodotExport)' != 'true'">
     <MakeDir Directories="$(Bundle)" />
     <Copy SourceFiles="$(TargetPath);$(AssemblyName).json" DestinationFolder="$(Bundle)" />
-    <Copy SourceFiles="$(Sts2DataDir)/steam_api64.dll" DestinationFolder="dist" Condition="'$(GameReferences)' != '$(StubDir)' and Exists('$(Sts2DataDir)/steam_api64.dll')" />
     <Error Condition="!Exists('$(GodotPath)')" Text="Set GodotPath in Directory.Build.props to the Godot 4.5.1 Mono executable." />
     <Delete Files="$(Bundle)/$(AssemblyName).pck" />
     <Exec Command="&quot;$(GodotPath)&quot; --headless --export-pack $(AssemblyName) &quot;$(Bundle)/$(AssemblyName).pck&quot;"

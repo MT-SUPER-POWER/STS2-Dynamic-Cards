@@ -6,11 +6,13 @@
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3859597404"><img src="https://img.shields.io/badge/Steam-Workshop-1b4965?logo=steam&amp;style=flat-square" alt="Steam Workshop" /></a>
   <a href="https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/actions/workflows/build.yml"><img src="https://img.shields.io/badge/GitHub-Actions-2864b2?logo=githubactions&amp;style=flat-square" alt="GitHub Actions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-43856c?style=flat-square" alt="GPL-3.0" /></a>
+  <a href="https://discord.gg/kp42MT3AGC"><img src="https://img.shields.io/badge/Discord-%E4%BA%A4%E6%B5%81%E7%BE%A4-5865f2?logo=discord&amp;logoColor=white&amp;style=flat-square" alt="Discord 交流群" /></a>
+  <a href="https://qm.qq.com/q/f3b6QQhxcs"><img src="https://img.shields.io/badge/QQ-%E4%BA%A4%E6%B5%81%E7%BE%A4-12b7f5?logo=qq&amp;logoColor=white&amp;style=flat-square" alt="QQ 交流群" /></a>
 </div>
 
-**[v0.8.0](CHANGELOG.md#v080) · 新增「碎屑」「霉运」、诊断系统升级与二阶段 GPU 优化**
+**[v0.8.1](CHANGELOG.md#v081) · 「霉运」运行时热修（镜面文字同步、防原牌闪回与碎裂飞入弃牌堆锁轨）**
 
-现已支持 **14 张**原版卡牌：新增[碎屑](workshop/asset/Debris.gif)与迫降联动、[霉运](workshop/asset/BadLuck.gif)银镜反射及碎裂/消耗演出；升级分片黑匣子与 `.zip` 一键诊断导出（[#24](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/24)）；同步完成碎屑与霉运二阶段 GPU/CPU 优化（详见[性能报告](docs/reports/performance-report.md)）。上个版本：[v0.7.3 狂乱逃离沙虫战性能优化](CHANGELOG.md#v073)。
+修复[霉运](workshop/asset/BadLuck.gif)图鉴错字、大图 `Broken Card` 与底部「永恒。」截断，消除回合末碎裂时原版紫框闪回，并同步 `NCardFlyVfx` 解析贝塞尔轨迹让碎镜与弃牌动画严丝合缝飞入弃牌堆；同时将仅碎裂期懒创建的 3D 舞台恢复为 `1400×1440` 超采样（常态零开销）。上个版本：[v0.8.0 新增碎屑/霉运、诊断升级与二阶段 GPU 优化](CHANGELOG.md#v080)。
 
 [在哔哩哔哩观看演示](https://www.bilibili.com/video/BV1yW2jz9Egf/) · [YouTube](https://youtu.be/y16M1RB35yc)
 
@@ -161,4 +163,4 @@
 
 ---
 
-[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)
+[更新日志](CHANGELOG.md) · [问题反馈](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Discord 交流群](https://discord.gg/kp42MT3AGC) · [QQ 交流群](https://qm.qq.com/q/f3b6QQhxcs) · [开发指南](CONTRIBUTING.md) · [架构说明](docs/architecture.md) · [单选与多选预览 `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [离线局内测试 `pnpm play`](CONTRIBUTING.md#离线局内测试)

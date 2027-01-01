@@ -213,6 +213,23 @@ func bad_luck_returned() -> void:
   if effect is BadLuck:
     effect.returned()
 
+func bad_luck_sync_imprint() -> void:
+  if effect is BadLuck and not is_queued_for_deletion():
+    effect.sync_imprint()
+
+func bad_luck_reloaded() -> void:
+  if effect is BadLuck and not is_queued_for_deletion():
+    effect.on_card_reloaded()
+
+func bad_luck_fly(start_pos: Vector2, end_pos: Vector2, arc_dir: float,
+    duration: float, speed: float, accel: float) -> bool:
+  if effect is BadLuck and not is_queued_for_deletion():
+    var took_over: bool = effect.begin_fly(start_pos, end_pos, arc_dir, duration, speed, accel)
+    if took_over:
+      age = 0.0
+    return took_over
+  return false
+
 func _present_wither(delta: float, immediate := false) -> void:
   if not effect.is_node_ready() or is_queued_for_deletion():
     return

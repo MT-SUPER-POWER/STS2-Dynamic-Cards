@@ -28,7 +28,7 @@ const RELEASE := .20
 const GONE := 1.10
 const SHEET := Vector2i(336, 428)
 const SCALE := 2.0
-const STAGE_SIZE := Vector2i(700, 720)
+const STAGE_SIZE := Vector2i(1400, 1440)
 const STRIKE_WAIT := .25
 const SPLIT_NORMAL := .20
 const SPLIT_FAST := .10
@@ -54,7 +54,7 @@ const VANILLA_PARTS := [
 ]
 const IMPRINT_PARTS := ["TitleBanner", "TitleLabel", "DescriptionLabel", "TypePlaque"]
 
-enum Mode { IDLE, LIFT, STRIKE, EXHAUST }
+enum Mode { IDLE, LIFT, STRIKE, FLY, EXHAUST }
 
 class ExhaustCarrier extends Node2D:
   var released := false
@@ -160,6 +160,9 @@ var glass_mesh: ArrayMesh:
     return GlassMesh.mesh()
 
 var _card: Control
+var _host_frame: Node
+var _imprint_root: Control
+var _imprint_sync_seq := 0
 var _vanilla_nodes: Array[CanvasItem] = []
 var _vanilla_visible: Array[bool] = []
 var _chip_mats: Array[ShaderMaterial] = []
@@ -183,7 +186,6 @@ var _chip_last_inertia := Vector2(NAN, NAN)
 var _chip_last_pile := Vector4(NAN, NAN, NAN, NAN)
 var _chip_last_split := NAN
 var _detached := false
-var _detached_canvas := false
 var _last_clock := 0.0
 var _focus := 0.0
 var _look := Vector2.ZERO
@@ -194,6 +196,13 @@ var _strike_split := SPLIT_NORMAL
 var _play_pos := Vector2.ZERO
 var _play_scale := 0.8
 var _discard_pos := Vector2.ZERO
+var _fly_start := Vector2.ZERO
+var _fly_end := Vector2.ZERO
+var _fly_arc := FLIGHT_ARC
+var _fly_duration := FLIGHT_DURATION
+var _fly_speed := FLIGHT_SPEED
+var _fly_accel := FLIGHT_ACCEL
+var _fly_time := 0.0
 var _exhaust_anticipation := 0.4
 var _exhaust_carrier: ExhaustCarrier
 var _current_fall := -1.0
@@ -224,6 +233,7 @@ func _make_rect(parent: Node, dimensions: Vector2, material: ShaderMaterial) -> 
 
 func bind(card: Control, artwork := true, frame := true) -> void:
   _card = card
+  _host_frame = get_parent()
   _detached = false
   show_art = artwork
   show_frame = frame
@@ -265,24 +275,10 @@ func bind(card: Control, artwork := true, frame := true) -> void:
     fingers.set_shader_parameter("painting", art)
     fingers.set_shader_parameter("guides", mask)
 
-    # Duplicate the card's inscription onto the mirror before hiding originals.
-    if _card != null:
-      for part in IMPRINT_PARTS:
-        var orig := _card.get_node_or_null("%" + part) as Control
-        if orig == null:
-          continue
-        var imprint := orig.duplicate(0) as Control
-        imprint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        print_face.add_child(imprint)
-        if part == "TitleBanner":
-          ribbon = ShaderMaterial.new()
-          ribbon.shader = Ribbon
-          imprint.material = ribbon
-        elif part == "TitleLabel":
-          imprint.add_theme_color_override("font_outline_color", Color("251e42"))
-          imprint.add_theme_constant_override("outline_size", 5)
-        elif part == "TypePlaque":
-          imprint.self_modulate = Color("cfdaed")
+    # Dedicated inscription container kept beneath fractures so cracks draw over text.
+    _imprint_root = Control.new()
+    _imprint_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    print_face.add_child(_imprint_root)
 
     # Shared static GPU fracture mesh (idle subset while uncracked; full mesh during cracks).
     faults_mat = ShaderMaterial.new()
@@ -303,6 +299,7 @@ func bind(card: Control, artwork := true, frame := true) -> void:
           _vanilla_nodes.append(node)
           _vanilla_visible.append(node.visible)
           node.visible = false
+    sync_imprint()
 
   var chip_surface: Texture2D = sheet.get_texture() if show_art else bg
   var shared_chips := LooseGlass.mesh() if show_frame else null
@@ -394,7 +391,7 @@ func _ensure_stage() -> void:
   var fade := ShaderMaterial.new()
   fade.shader = Fringe
   falling.material = fade
-  falling.scale = Vector2.ONE
+  falling.scale = Vector2(0.5, 0.5)
   falling.hide()
   add_child(falling)
   # Keep falling shards between front mirror and foreground hand/front chips.
@@ -414,6 +411,96 @@ func _release_stage() -> void:
   falling = null
   shards = null
   glass = null
+
+func _request_sheet_redraw() -> void:
+  if not show_art or not is_instance_valid(sheet):
+    return
+  _sheet_frozen = false
+  _sheet_freeze_frame = -1
+  _sheet_disabled = false
+  sheet.render_target_update_mode = SubViewport.UPDATE_ONCE
+  if _sheet_rid.is_valid():
+    RenderingServer.viewport_set_update_mode(_sheet_rid, RenderingServer.VIEWPORT_UPDATE_ONCE)
+
+func sync_imprint() -> void:
+  if _detached or not show_art or not is_instance_valid(_imprint_root) or not is_instance_valid(_card):
+    return
+  _rebuild_imprint()
+  # Increment seq on every call so a later sync_imprint() after
+  # MegaRichTextLabel.SetTextAutoSize()'s CallDeferred("AdjustFontSize")
+  # supersedes any earlier deferred rebuild from bind().
+  _imprint_sync_seq += 1
+  _sync_imprint_deferred.call_deferred(_imprint_sync_seq)
+
+func _sync_imprint_deferred(seq: int) -> void:
+  if seq != _imprint_sync_seq:
+    return
+  if _detached or not show_art or not is_instance_valid(_imprint_root) or not is_instance_valid(_card):
+    return
+  _rebuild_imprint()
+
+func _rebuild_imprint() -> void:
+  for child in _imprint_root.get_children():
+    _imprint_root.remove_child(child)
+    child.queue_free()
+  ribbon = null
+  for part in IMPRINT_PARTS:
+    var orig := _card.get_node_or_null("%" + part) as Control
+    if orig == null:
+      continue
+    var imprint := orig.duplicate(0) as Control
+    imprint.visible = true
+    imprint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _imprint_root.add_child(imprint)
+    if part == "TitleBanner":
+      ribbon = ShaderMaterial.new()
+      ribbon.shader = Ribbon
+      ribbon.set_shader_parameter(P_LOOK, _look)
+      imprint.material = ribbon
+    elif part == "TitleLabel":
+      imprint.add_theme_color_override("font_outline_color", Color("251e42"))
+      imprint.add_theme_constant_override("outline_size", 5)
+    elif part == "TypePlaque":
+      imprint.self_modulate = Color("cfdaed")
+    elif part == "DescriptionLabel" and imprint is RichTextLabel and orig is RichTextLabel:
+      var dst := imprint as RichTextLabel
+      var src := orig as RichTextLabel
+      for key in ["normal_font_size", "bold_font_size", "italics_font_size", "bold_italics_font_size", "mono_font_size"]:
+        if src.has_theme_font_size_override(key):
+          dst.add_theme_font_size_override(key, src.get_theme_font_size(key))
+      dst.parse_bbcode(src.text)
+  _request_sheet_redraw()
+
+func on_card_reloaded() -> void:
+  if _detached:
+    return
+  if show_art:
+    for node in _vanilla_nodes:
+      if is_instance_valid(node):
+        node.visible = false
+    sync_imprint()
+
+func begin_fly(start_pos: Vector2, end_pos: Vector2, arc_dir: float,
+    duration: float, speed: float, accel: float) -> bool:
+  if _detached or (active_mode != Mode.STRIKE and active_mode != Mode.LIFT) or arc_dir <= 1.0:
+    return false
+  _cancel_exhaust()
+  active_mode = Mode.FLY
+  _fly_start = start_pos
+  _fly_end = end_pos
+  _fly_arc = arc_dir
+  _fly_duration = maxf(0.05, duration)
+  _fly_speed = maxf(0.01, speed)
+  _fly_accel = accel
+  _fly_time = 0.0
+  _play_pos = start_pos
+  _play_scale = _card_scale(_play_scale)
+  visible = true
+  _ensure_stage()
+  _enter_top_level_flight(start_pos)
+  _apply_visuals(_last_clock, 0.0, _look, CONTACT + PortraitCracks.DURATION + FRACTURED,
+    RELEASE + 0.18, _flight_pile_path(0.0), 1.0, Vector2.ZERO)
+  return true
 
 func _restore_vanilla() -> void:
   for i in _vanilla_nodes.size():
@@ -588,45 +675,47 @@ func detach() -> void:
     sheet = null
     _sheet_rid = RID()
   _restore_vanilla()
+  if get_parent() != _host_frame:
+    queue_free()
   _card = null
   hide()
 
-func _exit_tree() -> void:
-  if _detached_canvas:
-    _detached_canvas = false
-  if not _detached:
+func _notification(what: int) -> void:
+  if what == NOTIFICATION_PREDELETE and not _detached:
     _restore_vanilla()
 
 func _enter_top_level_flight(anchor: Vector2) -> void:
+  # %OverlayContainer is a descendant of NCard.Body (%CardContainer), which
+  # NCardFlyVfx darkens (White -> Black) and shrinks (1.0 -> 0.1). Reparent
+  # directly under _card (whose Modulate stays White) and enable top_level so
+  # global_transform is in exact viewport canvas coordinates with zero rotation
+  # and zero double-transform (never use canvas_item_set_parent with top_level).
+  if is_instance_valid(_card) and get_parent() != _card:
+    reparent(_card, false)
   if not top_level:
     top_level = true
     modulate = Color.WHITE
-  # %OverlayContainer is a descendant of NCard.Body (%CardContainer), which
-  # NCardFlyVfx darkens (White -> Black) and shrinks (1.0 -> 0.1). top_level
-  # decouples transform only, not modulate; reparent the canvas item directly
-  # to _card (whose Modulate stays White) while shards fly independently.
-  if not _detached_canvas and is_inside_tree() and is_instance_valid(_card) and _card.is_inside_tree():
-    RenderingServer.canvas_item_set_parent(get_canvas_item(), _card.get_canvas_item())
-    _detached_canvas = true
   global_transform = Transform2D(0.0, Vector2.ONE * _play_scale, 0.0, anchor)
 
 func _reset_top_level() -> void:
-  if _detached_canvas:
-    _detached_canvas = false
-    if is_inside_tree():
-      var parent := get_parent()
-      if parent is CanvasItem and parent.is_inside_tree():
-        RenderingServer.canvas_item_set_parent(get_canvas_item(), (parent as CanvasItem).get_canvas_item())
   if top_level:
     top_level = false
     transform = Transform2D.IDENTITY
     modulate = Color.WHITE
+  if is_instance_valid(_host_frame) and get_parent() != _host_frame:
+    reparent(_host_frame, false)
 
 func _pile_path_at(u: float) -> Vector4:
   if u >= 1.0:
     return Vector4.ZERO
   var delta := (_discard_pos - _play_pos) / _play_scale
   return Vector4(delta.x, delta.y, 2.0 * FLIGHT_ARC / _play_scale, u)
+
+func _flight_pile_path(u: float) -> Vector4:
+  if u >= 1.0:
+    return Vector4.ZERO
+  var delta := (_fly_end - _fly_start) / _play_scale
+  return Vector4(delta.x, delta.y, 2.0 * _fly_arc / _play_scale, u)
 
 func _card_scale(fallback := 1.0) -> float:
   if is_instance_valid(_card):
@@ -738,22 +827,29 @@ func update(clock: float, delta: float, hovered: bool, mouse_pos: Vector2) -> vo
         _ensure_stage()
         var split_t := _phase_time - wait
         var split_val := 1.0 if _strike_split <= 0.0 else clampf(split_t / _strike_split, 0.0, 1.0)
-        var s := maxf(0.0, split_t - _strike_split)
-        var u := clampf((FLIGHT_SPEED * s + 0.5 * FLIGHT_ACCEL * s * s) / FLIGHT_DISTANCE, 0.0, 1.0)
-        var total_fly := _strike_split + FLIGHT_DURATION
-        var fall_clock := lerpf(RELEASE, GONE, clampf(split_t / maxf(total_fly, 0.001), 0.0, 1.0))
-        var pile_path := _pile_path_at(u)
-        if fall_clock < GONE:
-          # Isolate both transform and modulate from NCard.Body during split & discard flight.
-          var anchor := _play_pos.lerp(_discard_pos, u) + Vector2(0.0, -2.0 * FLIGHT_ARC * u * (1.0 - u))
-          if is_instance_valid(_card) and _card.global_position.distance_squared_to(_play_pos) > 16.0:
-            anchor = _card.global_position
-          _enter_top_level_flight(anchor)
-        else:
-          _reset_top_level()
-          _release_stage()
+        var fall_clock := lerpf(RELEASE, RELEASE + 0.18, split_val)
+        var pile_path := _pile_path_at(0.0)
+        # Hold shards poised at _card.global_position until NCardFlyVfx._Ready
+        # triggers begin_fly(); never fly off early while damage resolves.
+        var anchor := _card.global_position if is_instance_valid(_card) else _play_pos
+        _enter_top_level_flight(anchor)
         _apply_visuals(clock, 0.0, _look, CONTACT + PortraitCracks.DURATION + FRACTURED,
           fall_clock, pile_path, split_val, Vector2.ZERO)
+
+    Mode.FLY:
+      _fly_time += _fly_speed * delta
+      _fly_speed += _fly_accel * delta
+      var u := clampf(_fly_time / _fly_duration, 0.0, 1.0)
+      var fall_clock := lerpf(RELEASE + 0.18, GONE, u)
+      var pile_path := _flight_pile_path(u)
+      if u < 1.0:
+        var anchor := _fly_start.lerp(_fly_end, u) + Vector2(0.0, -2.0 * _fly_arc * u * (1.0 - u))
+        _enter_top_level_flight(anchor)
+      else:
+        _reset_top_level()
+        _release_stage()
+      _apply_visuals(clock, 0.0, _look, CONTACT + PortraitCracks.DURATION + FRACTURED,
+        fall_clock, pile_path, 1.0, Vector2.ZERO)
 
     Mode.EXHAUST:
       _phase_time += delta

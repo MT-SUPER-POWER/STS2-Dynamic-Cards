@@ -1,13 +1,13 @@
 name: Bug 与性能反馈 · Bug & Performance Report
 description: 报告显示异常、掉帧或与其他 Mod 冲突的问题 · Report a visual bug, FPS drop, or mod conflict
 title: "[Bug] "
-labels: ["bug"]
+type: "Bug"
 body:
   - type: input
     id: mod_version
     attributes:
       label: Mod 版本 · Mod version
-      placeholder: "例：v0.2.1"
+      placeholder: "例：v0.8.1"
     validations:
       required: true
 
@@ -20,17 +20,35 @@ body:
       required: true
 
   - type: dropdown
+    id: symptom
+    attributes:
+      label: 问题类型 · Symptom
+      options:
+        - 视觉/渲染异常 · Visual glitch
+        - 掉帧/卡顿 · FPS drop / performance
+        - 闪退/报错 · Crash / error
+        - 与其他 Mod 冲突 · Mod conflict
+        - 其他 · Other
+
+  - type: dropdown
     id: cards
     attributes:
       label: 涉及卡牌 · Affected card(s)
       multiple: true
       options:
+        - Debris · 碎屑
+        - Bad Luck · 霉运
+        - Soot · 煤灰
         - Wither · 凋萎
         - Normality · 凡庸
+        - Regret · 悔恨
+        - Ascender's Bane · 进阶之灾
         - Beckon · 呼唤
         - Slimed · 黏液
+        - Frantic Escape · 狂乱逃离
         - Void · 虚空
         - Burn · 灼伤
+        - Toxic · 毒素
         - Dazed · 晕眩
         - All / Other · 全部或其他
 
@@ -53,4 +71,4 @@ body:
     id: logs
     attributes:
       label: 日志、截图或录像 · Logs, screenshots, or clips (optional)
-      description: 可粘贴游戏运行日志，或直接将截图拖入此处 · Paste game runtime logs or drag screenshots here
+      description: 建议同时附上 `data/diagnostics-*.zip`（设置 → 游戏设置 → 动态卡牌 → 动效设置 → 导出诊断，或控制台 `dc export`）与 `godot.log`（控制台 `getlogs` 或 `%APPDATA%\SlayTheSpire2\logs\godot.log`），也可以直接拖入截图或录像 · Please attach both `data/diagnostics-*.zip` (Card Effects → Export Diagnostics, or `dc export`) and `godot.log` (console `getlogs` or `%APPDATA%\SlayTheSpire2\logs\godot.log`), plus screenshots/clips if visual
