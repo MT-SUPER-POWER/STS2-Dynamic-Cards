@@ -4,6 +4,9 @@ uniform float phase;
 uniform float strength;
 uniform float collapse;
 uniform vec2 radius;
+uniform vec2 centre;
+uniform vec2 face_size;
+uniform sampler2D body_art : source_color, filter_linear_mipmap, repeat_disable;
 varying vec4 tint;
 void vertex() {
   tint = COLOR;
@@ -24,8 +27,10 @@ float noise(vec2 p) {
 }
 
 void fragment() {
-  vec2 p = (UV - .5)*vec2(500.,170.);
-  vec2 q = p / radius;
+  vec2 p = UV*vec2(500.,220.) - vec2(250.,135.);
+  vec2 ground = vec2(radius.x, max(radius.y, radius.x*.29));
+  vec2 q = p / ground;
+  if (length(q) > 2.1 && abs(p.x) > radius.x) discard;
   float a = atan(q.y,q.x);
   float t = phase * 1.36 + collapse*1.1;
   float grain = hash(floor(p*1.57));
@@ -44,5 +49,17 @@ void fragment() {
   color = mix(color,vec3(1.,.82,.37), smoothstep(.78,1.,bands)*rim*grain);
   color += .16*(grain-.5) * rim;
   float alpha = max(body, dust) * (1. - smoothstep(212.,248.,abs(p.x)));
+  // A glimpse of the original blue mantle and its soft underside
+  // between the lip and the sand. It sinks back under the near bank.
+  vec2 neck = (p-centre)/max(face_size,vec2(1.));
+  if (abs(neck.x)<1. && neck.y > .0 && p.y < ground.y) {
+    vec2 uv = vec2(.48+neck.x*.46,.29+neck.y*.23);
+    vec4 hide = texture(body_art,uv);
+    float chin = sqrt(max(.0,1.-neck.x*neck.x));
+    float cover = smoothstep(.09,.32,neck.y)*(1.-smoothstep(.58,1.,p.y/ground.y+.28*(1.-chin)));
+    cover *= 1.-smoothstep(.78,.94,abs(neck.x)+.04*neck.y);
+    color = mix(color,hide.rgb*(.66+.13*chin),cover*hide.a);
+    alpha = max(alpha,cover*hide.a);
+  }
   COLOR = vec4(color,alpha*strength) * tint;
 }

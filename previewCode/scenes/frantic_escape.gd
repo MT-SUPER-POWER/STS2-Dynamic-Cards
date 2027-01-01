@@ -5,8 +5,9 @@ const Burrow := preload("res://Sts2DynamicCardsCode/frantic_escape/burrow.gd")
 const LIFT := 155.0
 const PLAY_AT := 0.78
 const COUNTS := [4, 2, 1, 1]
-const TITLES := ["沙坑 4   ·   常态", "沙坑 2   ·   流沙", "沙坑 1   ·   露齿", "提牌   ·   沙虫洞口"]
+const TITLES := ["沙坑 4   ·   常态", "沙坑 2   ·   流沙", "沙坑 1   ·   露齿", "提牌   ·   扑咬 / 撤回"]
 const COMPARE_PERIOD := 4.8
+const BITE_AT := 3.12
 @export var compare := false
 
 class Sample:
@@ -83,12 +84,17 @@ func compare_states() -> void:
   # The three reference cards stay at rest. Only the fourth card moves,
   # leaving its burrow anchored at the original lower edge.
   var height := size.y - (72.0 if hint.visible else 0.0)
-  var zoom := minf(size.x / 1600.0, height / 740.0)
+  # Leave the outer orbit and the fourth card's lateral reach on screen.
+  var zoom := minf(size.x / 1810., height / 740.)
   var home := height * 0.5 + 16 * zoom
   # Start with the hole open so it is visible in a still preview too.
-  var beat := fposmod(clock + 1.86, COMPARE_PERIOD)
-  travel = smoothstep(0.32, 1.10, beat) * (1 - smoothstep(3.94, 4.66, beat))
-  sway = 9 * sin(TAU * beat / COMPARE_PERIOD) * travel
+  var cycle := clock + 1.86
+  var beat := fposmod(cycle, COMPARE_PERIOD)
+  var accepted := floori(cycle / COMPARE_PERIOD) % 2 == 0
+  release = clampf(beat-BITE_AT, 0., Sand.DURATION) if accepted and beat >= BITE_AT else Sand.DURATION
+  var retract := smoothstep(3.43, 4.04, beat) if accepted else smoothstep(3.27, 4.33, beat)
+  travel = smoothstep(.32, 1.10, beat) * (1.-retract)
+  sway = (12.*sin(beat*3.3) + 18.*sin(beat*1.25))*travel
   atmosphere.set_shader_parameter("phase", clock)
   for i in samples.size():
     var sample := samples[i]
@@ -97,16 +103,29 @@ func compare_states() -> void:
     sample.view.position = Vector2(x, home)
     sample.label.position = Vector2(x, home + 294 * zoom) - sample.label.size * 0.5
     var lift := 0.0
+    var sample_pressure := pressure_for_count(COUNTS[i])
+    var elapsed := Sand.DURATION
+    var spray := Transform2D.IDENTITY
     if sample.view == card:
       lift = travel
       burrow.scale = card.scale
       burrow.position = card.position + Vector2(0, 207 * zoom)
-      var offset := Vector2(sway, -106 * lift)
+      elapsed = release
+      var kick := 10.*sin(PI*smoothstep(.0,.26,elapsed))
+      var offset := Vector2(sway, -106.*lift - kick)
       card.position += offset * zoom
-      burrow.pose(clock, lift, Sand.DURATION, offset, true)
-    sample.fx.pose(clock, pressure_for_count(COUNTS[i]), lift, Sand.DURATION, Transform2D.IDENTITY)
+      burrow.pose(clock, lift, elapsed, offset, true)
+      if elapsed < Sand.DURATION:
+        var x_at_kick := 12.*sin(BITE_AT*3.3)+18.*sin(BITE_AT*1.25)
+        spray.origin = Vector2(x_at_kick, -106.) - offset
+      var played := accepted and beat >= BITE_AT
+      card.get_node("%EnergyLabel").text = "2" if played else "1"
+      if played:
+        sample_pressure = move_toward(sample_pressure, pressure_for_count(2), maxf(0., elapsed-.31)*1.5)
+    sample.fx.pose(clock, sample_pressure, lift, elapsed, spray)
   hint.position = Vector2((size.x - hint.size.x) * 0.5, size.y - hint.size.y - 18)
-  hint.text = "S  %s     空格  %s     R  重置" % ["常速" if slow else "慢放", "暂停" if automatic else "继续"]
+  hint.text = "第四张  %s     S  %s     空格  %s     R  重置" % [
+    "打出" if accepted else "撤回", "常速" if slow else "慢放", "暂停" if automatic else "继续"]
 
 func reset_demo() -> void:
   art = false
@@ -182,11 +201,12 @@ func _process(delta: float) -> void:
   card.get_node("%EnergyLabel").text = str(cost)
   frame.visible = effects
   frame.socket.visible = effects
+  frame.rear_orbit.visible = effects
   surface.material = frame.wind if effects else null
   detail.material = surface.material
   # The hole belongs to the hand, not to the card. Calculate its tether
   # from the card's current lower edge in the hole's own coordinate space.
-  burrow.position = Vector2(size.x*0.5, size.y - 28 if hand_size else size.y * 0.5 + 337)
+  burrow.position = Vector2(size.x*0.5, size.y - Burrow.FLOOR_MARGIN if hand_size else size.y * 0.5 + 337)
   burrow.scale = Vector2.ONE * (1.0 if hand_size else 1.55)
   var edge := burrow.transform.affine_inverse() * (card.get_transform() * Vector2(0, 207))
   burrow.pose(clock, travel, release, edge, effects and not art)

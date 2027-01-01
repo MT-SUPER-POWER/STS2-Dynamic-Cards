@@ -1,5 +1,9 @@
 # Changelog
 
+## 未发布
+
+- **[狂乱逃离（#33）](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues/33)**　提牌时，沙石从卡角落入无厌沙虫口中，前后两对触肢随牌偏转。打出时沙虫扑起，七颗牙合拢后沉回沙里。嘴、牙和触肢沿用游戏原画，Blender 曲面托起口缘和喉咙。16 块碎岩在卡框前后独立翻滚。`pnpm preview frantic_escape --compare` 可对照沙坑三档、打出与撤回。
+
 ## v0.8.1
 
 - **霉运（Bad Luck）运行时热修**：修复图鉴复用残留旧牌文字、点开大图显示 `Broken Card` 占位文本以及 `MegaRichTextLabel` 延迟缩字号导致底部「永恒。」被裁切的问题（补充 `NCard.UpdateVisuals` 与递增序号延迟重同步，并在 `Reload` 同卡复用路径重隐原版节点）；移除 `_exit_tree()` 误恢复原版节点逻辑，彻底消除回合末碎裂瞬间紫框原牌重新露出的异常；新增 `NCardFlyVfx._Ready` 同步与无双变换 `reparent(_card) + top_level` 解析贝塞尔锁轨，使碎裂镜片在扣血停驻后与弃牌动画严丝合缝飞入弃牌堆；同时将仅碎裂期懒创建的 3D 舞台恢复为 `1400×1440`（`0.5×` 超采样，常态零开销）并补齐 `tests/smoke.gd` 回归断言。

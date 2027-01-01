@@ -19,17 +19,32 @@ func configure(surface: TextureRect, portrait: TextureRect) -> void:
     surface.texture = artwork
     surface.material = wind
   if show_frame:
-    # Only the floor is behind the game's frame. Its foreground belongs
-    # to this overlay and never replaces a card or takes mouse events.
+    # The far jaw, sand and rear pair sit behind the game's frame.
+    # The foreground remains owned by our overlay.
     burrow = Burrow.new()
     burrow.show_behind_parent = true
     burrow.hide()
     portrait.get_node("%Frame").add_child(burrow)
     burrow.bind(worm, self)
     burrow.foreground.hide()
+    visibility_changed.connect(sync_extras)
+    sync_extras()
+
+# The rear orbit, cost and pit are siblings of the overlay. Hiding
+# the overlay alone must not leave them on a pooled or concealed card.
+func sync_extras() -> void:
+  var shown := is_visible_in_tree()
+  if is_instance_valid(rear_orbit):
+    rear_orbit.visible = shown
+  if is_instance_valid(socket):
+    socket.visible = shown
+  if is_instance_valid(burrow) and is_instance_valid(burrow.foreground):
+    burrow.visible = shown and burrow.foreground.visible
 
 func detach() -> void:
-  for extra in [burrow, socket]:
+  if visibility_changed.is_connected(sync_extras):
+    visibility_changed.disconnect(sync_extras)
+  for extra in [burrow, socket, rear_orbit]:
     if is_instance_valid(extra):
       extra.hide()
       extra.queue_free()
@@ -62,7 +77,7 @@ func update(time: float, delta: float, count: int) -> void:
   hole_age = minf(DURATION, hole_age + delta)
   if pulling or lift > 0:
     var viewport := get_viewport_rect().size
-    anchor = Vector2(slot * viewport.x, viewport.y - 28)
+    anchor = Vector2(slot * viewport.x, viewport.y - Burrow.FLOOR_MARGIN)
     var edge := canvas * FOOT - anchor
     if pulling:
       lift = clampf(-edge.y / 130.0, 0, 1)
@@ -75,7 +90,7 @@ func update(time: float, delta: float, count: int) -> void:
       var host := parent.get_global_transform_with_canvas()
       if not is_zero_approx(host.determinant()):
         burrow.transform = host.affine_inverse() * Transform2D(0.0, anchor)
-        burrow.pose(time, lift, hole_age, edge, true)
+        burrow.pose(time, lift, hole_age, edge, true, canvas.x)
   # The play tween carries the card upwards for the first 0.25 s in
   # v0.115.0. Follow the boot until then. Freeze the entire spray in
   # viewport space as the card spins and shrinks on its way to discard.

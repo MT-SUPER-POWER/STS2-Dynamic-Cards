@@ -49,7 +49,10 @@ const vec3 RUST = vec3(.65, .235, .043);
 const vec3 AMBER = vec3(1., .65, .105);
 const vec3 HONEY = vec3(1., .866, .51);
 
-#include "res://Sts2DynamicCards/frantic_escape/gravel.gdshaderinc"
+vec4 over_sand(vec4 base, vec3 color, float coverage) {
+  float a = base.a + (1.-base.a)*coverage;
+  return vec4(mix(base.rgb,color,coverage/max(a,.0001)),a);
+}
 
 // A travelling pocket lifts dust off the bed. Its broken leading edge
 // thins into separated wisps while the heavier grains stay near the rim.
@@ -128,7 +131,7 @@ vec4 wind(vec2 p, float d, float s, float pixel) {
   bed = dust_cloud(bed,eddy,s,d,radius,grain);
   // Let sand pass behind the title and the energy medallion.
   bed.a *= clear_of_title(p) * smoothstep(28.,35.,length(p-medallion));
-  return gravel(bed,p,d,ripple,grit,grain,pixel);
+  return bed;
 }
 
 void fragment() {
@@ -136,6 +139,6 @@ void fragment() {
   float pixel = length(dFdx(p));
   vec2 q = abs(p) - vec2(120.,181.);
   float d = length(max(q,vec2(0.))) + min(max(q.x,q.y),0.) - 28.;
-  if (d < -19. || d > 91.) discard;
+  if (d < -19. || d > 73.) discard;
   COLOR = wind(p,d,perimeter(p),pixel) * tint;
 }

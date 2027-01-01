@@ -5,28 +5,53 @@ uniform float phase;
 uniform float strength;
 uniform float elapsed;
 uniform vec2 bottom;
+uniform vec2 foot_axis;
+uniform float rise;
 
 varying vec4 shade;
+varying vec2 chip;
 
 void vertex() {
   float seed = INSTANCE_CUSTOM.x;
-  float f = fract(INSTANCE_CUSTOM.y + phase * (2.0 + 0.51 * sin(seed * 4.6)));
-  float y = f * f;
-  if (elapsed < 1.0 && y < smoothstep(0.0, 0.23, elapsed)) {
-    VERTEX = vec2(0.0);
-    shade = vec4(0.0);
+  float track = INSTANCE_CUSTOM.z;
+  float lane = INSTANCE_CUSTOM.w;
+  bool rock = INSTANCE_ID % 29 == 0;
+  float f = fract(INSTANCE_CUSTOM.y + phase*(rock ? .92+.18*cos(seed) : 1.87+.48*sin(seed*4.6)));
+  float y = f*f;
+  vec2 start = bottom + track*foot_axis;
+  vec2 end = vec2(.39*track,-rise+3.);
+  // The two outer streams bow out before curling back under the hooks.
+  // The lighter grains spiral longer. A slanted card sheds sand from
+  // its actual corners, including when the cursor is pulled sideways.
+  float curl = sin(phase*3.7 + lane - f*4.);
+  float bend = (track*.26+curl*15.)*(rock ? .47 : 1.);
+  vec2 p = mix(start,end,y);
+  p.x += bend*sin(PI*y) + (4.+9.*y)*sin(seed) + 4.*cos(phase*3.+lane);
+  float fade = smoothstep(.0,.17,f)*(1.-smoothstep(.65,1.,f));
+  if (elapsed < 1.) fade *= smoothstep(elapsed*5.,elapsed*5.+.24,y);
+  shade = vec4(COLOR.rgb,COLOR.a*strength*fade);
+  chip = vec2(-3.);
+  if (rock) {
+    float a = seed+phase*4.7;
+    vec2 axis = vec2(cos(a),sin(a));
+    chip = VERTEX*2.;
+    VERTEX = p+mat2(axis,vec2(-axis.y,axis.x))*chip*(3.2+1.9*cos(seed))*fade;
   } else {
-    float track = INSTANCE_CUSTOM.z;
-    float lane = INSTANCE_CUSTOM.w;
-    vec2 p = mix(bottom, vec2(track * 0.63, -1.0), y);
-    p.x += track * (1.0 - y) + (6.0 + 10.0 * y) * sin(seed) + 4.2 * cos(4.0 * y + phase * 3.0 + lane);
-    vec2 seg = vec2(-track * 0.006, 1.0 + 3.0 * f);
-    vec2 perp = normalize(vec2(seg.y, -seg.x)) * 0.44;
-    VERTEX = p + seg * (VERTEX.y + 0.5) + perp * (VERTEX.x * 2.0);
-    shade = vec4(COLOR.rgb, COLOR.a * strength * sin(PI * f) * (0.62 + 0.35 * cos(seed * 3.0)));
+    vec2 tangent = end-start+vec2(PI*bend*cos(PI*y),0.);
+    vec2 axis = tangent/max(1.,length(tangent));
+    vec2 seg = axis*(.75+min(3.5,length(tangent)*.029)*f);
+    VERTEX = p + seg*(VERTEX.y+.5) + vec2(axis.y,-axis.x)*VERTEX.x*.94;
+    shade.a *= .66+.31*cos(seed*3.);
   }
+  if (fade < .001) VERTEX = vec2(0.);
 }
 
 void fragment() {
-  COLOR = shade;
+  vec4 tint = shade;
+  if (chip.x > -2.) {
+    if (abs(chip.y)+.62*abs(chip.x) > 1.08) discard;
+    tint.rgb = chip.y > .33*chip.x ? vec3(.066,.08,.147) : vec3(.23,.41,.54);
+    if (chip.y < -.29-.6*abs(chip.x+.2)) tint.rgb = vec3(1.,.67,.21);
+  }
+  COLOR = tint;
 }

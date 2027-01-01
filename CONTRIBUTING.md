@@ -128,8 +128,9 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 第一次出牌时检查右下角链环。链头、链身和末端应先后摆动，链环不应被拉成长条。按 3 重播传锁，卡框应在锁链到达时依次泛起朱紫色。等锁扣合上，观察各张牌的链尾是否仍有轻微余摆。检查灼伤的长说明，文字应盖在链条上，链条仍与立绘上的斜链连在一起。
 - 按 Q 给左边的黏液和中间的凡庸加上女王的绿色魂缚，右边保留普通手牌作对照。再按 Q 移除魂缚。用 V 关闭动效或按 D、X 解除凡庸时，黏液的绿色魂缚应保留。
 - 狂乱逃离的独立预览从沙坑 4、耗能 1 开始。按 H 模拟手牌遮挡，按 2 查看费用图标中的沙坑，按 1 露出牙齿。上拖后撤回或打出，按 R 复原。Tab 放大后，按 V 可对照高清原图。
-- 运行 `pnpm preview frantic_escape --compare`，或在 `preview/frantic_escape.tscn` 的根节点勾选 Compare 后按 F6。前三张固定展示沙坑 4、2、1 时的费用图标，第四张循环提起和放回，展示洞口与触肢。按 S 慢放，空格暂停，R 重置。录制时加 `--clean` 可隐藏操作提示并保留四个标签。
-- 实战中对照无厌沙虫的沙坑计数。多张狂乱逃离在手时，撤回应保持计数和耗能不变。打出后，其他手牌的费用圈跟随新的沙坑计数，只有打出的那张加费。触肢与口器直接读取游戏纹理，升级游戏后核对 `the_insatiable.atlas` 与 `sandworm.gd` 的坐标，以及 `NCardPlay.Finished` 和 `OnPlayWrapper` 的时机。
+- 运行 `pnpm preview frantic_escape --compare`，或在 `preview/frantic_escape.tscn` 根节点勾选 Compare 后按 F6。前三张固定展示沙坑 4、2、1。第四张交替演示打出和撤回。打出时牙齿合拢，费用从 1 变成 2。撤回时触肢缩回，费用不变。按 S 慢放，空格暂停，R 重置。加 `--clean` 隐藏操作提示并保留四个标签。
+- 洞口曲面用 `blender --background --factory-startup --python scripts/escape-worm.py` 重建。脚本只写出 `worm_shapes.gd` 的顶点和三角面。虫身、嘴和触肢在加载时读取本机原画，碎岩复用碎屑的网格。
+- 实战中对照无厌沙虫的沙坑计数。打出后，其他手牌的费用圈跟随新的沙坑计数，只有打出的那张加费。升级游戏后核对 `the_insatiable.atlas` 和 `sandworm.gd` 的裁切坐标，尤其是张嘴的 `teeth retractin`、闭嘴的 `teeths` 和两段触肢，并检查 `NCardPlay.Finished` 和 `OnPlayWrapper` 的时机。
 - 毒素的回合末演示持续 0.88 秒。前 0.4 秒冒出新泡，余下时间让气泡逐颗破裂、卡框流速回落。主动打出时，框上的绿光向两侧收拢，毒液在 0.26 秒内凝成一滴消失。战斗中按原版时机移牌和消耗，只有预览会自动补回。空格可交替演示，`pnpm preview toxic --clean` 隐藏提示。
 - 运行 `pnpm preview regret --compare`，或在 `preview/regret.tscn` 的根节点勾选 Compare 后按 F6，查看 [悔恨三档同屏](assets/Regret-stages.mp4)。三张牌分别模拟 1、3、4 张手牌。点击任一张或按 Shift + 回车同步慢放，回车按正常速度重播。战斗中各自按原版回合末记录的手牌数结算，只有 4 张及以上会撕裂并喷出碎片。
 - 除狂乱逃离外，空格切换自动和手动演示。V 切换原版和动效，R 重置演示。Wither、Normality、Regret、Ascender's Bane、Beckon、Frantic Escape 和 Soot 支持 H 在放大尺寸和手牌尺寸之间切换。默认只显示一张卡。

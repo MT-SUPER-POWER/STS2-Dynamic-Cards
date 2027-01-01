@@ -232,7 +232,7 @@ func apply_static_ablations(f: Node2D, cfg: Dictionary) -> void:
     return
   if cfg.get("hide_dunes", false):
     for child in eff.get_children():
-      if child is ColorRect and child.material == eff.dunes:
+      if child is MeshInstance2D and child.material == eff.dunes:
         child.hide()
   if cfg.get("hide_grains", false) and is_instance_valid(eff.grains):
     eff.grains.hide()
