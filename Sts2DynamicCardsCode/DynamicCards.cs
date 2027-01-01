@@ -154,8 +154,19 @@ public static partial class DynamicCards
   {
     private static void Postfix(NCardFlyVfx __instance)
     {
-      if (FlyCardField?.GetValue(__instance) is not NCard card ||
-          card.Model is not BadLuck || !LocalContext.IsMine(card.Model) ||
+      if (FlyCardField?.GetValue(__instance) is not NCard card) return;
+      // v0.115.0: CardPileCmd moves the played CrashLanding to Discard
+      // before _Ready. Follow only that view during its own resolution.
+      // Recheck the private _card field and pile ordering on updates.
+      if (card.Model is CrashLanding landing && landing.Pile?.Type == PileType.Discard &&
+          LocalContext.IsMine(landing) && NPlayerHand.Instance is { } hand &&
+          Landings.TryGetValue(hand, out var cast) && cast.Active && ReferenceEquals(cast.Source, landing) &&
+          cast.Impact is { } impact && GodotObject.IsInstanceValid(impact) && !impact.IsQueuedForDeletion())
+      {
+        impact.Call("follow", __instance, card);
+        return;
+      }
+      if (card.Model is not BadLuck || !LocalContext.IsMine(card.Model) ||
           AttachedFrame(card) is not { } frame)
         return;
       if (FlyStartField?.GetValue(__instance) is not Vector2 startPos ||
@@ -347,13 +358,14 @@ public static partial class DynamicCards
   // v0.115.0: CrashLanding.OnPlay awaits damage, then adds Debris to Hand
   // one by one. Scope the flash to this hand and this unfinished play.
   // Recheck that order, the UI anchor and Add callbacks on game updates.
-  private sealed class DebrisWindow(Node2D? impact = null)
+  private sealed class DebrisWindow(Node2D? impact = null, CrashLanding? source = null)
   {
     // Instant mode can finish damage or create the exhaust VFX before
     // OnPlayWrapper even returns its Task. Null means inside that call.
     public Task? Resolution;
     public bool Active => Resolution?.IsCompleted != true;
     public readonly Node2D? Impact = impact;
+    public readonly CrashLanding? Source = source;
     public int Count;
   }
 
@@ -361,7 +373,7 @@ public static partial class DynamicCards
   private static readonly ConditionalWeakTable<Debris, DebrisWindow> PaidPlays = new();
   private static PackedScene? impactScene;
 
-  private static DebrisWindow? BeginLanding()
+  private static DebrisWindow? BeginLanding(CrashLanding source)
   {
     var layers = CardOptions.Current.Active("debris");
     if (layers == Layers.None || NPlayerHand.Instance is not { } hand) return null;
@@ -376,12 +388,12 @@ public static partial class DynamicCards
         impact.Call("start", pile, PlayTravel < 0.11f ? .23f : .37f);
       }
     }
-    var window = new DebrisWindow(impact);
+    var window = new DebrisWindow(impact, source);
     Landings.AddOrUpdate(hand, window);
     return window;
   }
 
-  private static void Arrive(NPlayerHand hand, NCard card, Debris model, Node2D frame)
+  private static void Arrive(NPlayerHand hand, Debris model, Node2D frame)
   {
     PaidPlays.Remove(model);
     if (!Landings.TryGetValue(hand, out var window) || !window.Active)
@@ -392,7 +404,7 @@ public static partial class DynamicCards
     int index = window.Count++;
     var impact = window.Impact;
     float delay = GodotObject.IsInstanceValid(impact) && !impact.IsQueuedForDeletion()
-      ? impact.Call("register", card).AsSingle() : .087f * index;
+      ? impact.Call("register", frame).AsSingle() : .087f * index;
     frame.Call("debris_arrived", index, true, delay);
   }
 
@@ -423,7 +435,7 @@ public static partial class DynamicCards
       switch (model)
       {
         case Debris debris:
-          Arrive(__instance, card, debris, frame);
+          Arrive(__instance, debris, frame);
           break;
         case Normality:
           frame.Call("normality_returned");
@@ -551,7 +563,7 @@ public static partial class DynamicCards
           __state = new(NCard.FindOnTable(beckon), null);
           break;
         case CrashLanding landing when LocalContext.IsMine(landing):
-          __state = new(null, BeginLanding());
+          __state = new(null, BeginLanding(landing));
           break;
         case Debris debris when !isAutoPlay && resources.EnergySpent == 1 &&
             LocalContext.IsMine(debris) && CardOptions.Current.Active("debris") != Layers.None:

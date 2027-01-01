@@ -89,7 +89,9 @@ test('scene options follow the Godot user argument separator', () => {
   assert.deepEqual(previewScenes(['debris', '--hand', '--clean']), [
     ['res://preview/debris.tscn', '--', '--hand', '--clean'],
   ]);
-  assert.throws(() => previewArgs(['debris', '--combat']), /Unsupported/);
+  assert.deepEqual(previewScenes(['debris', '--combat', '--clean']), [
+    ['res://preview/debris.tscn', '--', '--combat', '--clean'],
+  ]);
   assert.deepEqual(previewScenes(['bad_luck', '--combat', '--clean']), [
     ['res://preview/bad_luck.tscn', '--', '--combat', '--clean'],
   ]);

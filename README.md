@@ -104,8 +104,8 @@
   </tr>
   <tr>
     <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/Debris-hand.gif"><img src="workshop/asset/Debris-hand.gif" width="100%" alt="碎屑迫降十张手牌演示，陨石从远处加速砸向抽牌堆并依次点亮十张碎屑，悬停抬牌后打出一张高速烧蚀" /></a><br />
-      <b>碎屑</b> · 迫降陨石、十张入手与打出烧蚀 · <a href="workshop/asset/Debris.gif">单卡动图</a>
+      <a href="workshop/asset/Debris-Wide.gif"><img src="workshop/asset/Debris-Wide.gif" width="100%" alt="迫降陨石在抽牌堆旁炸开，螺丝和弯管飞向屏幕上沿，小碎片依次击中十张新牌" /></a><br />
+      <b>碎屑</b> · 迫降破碎与十张入手（常速 / ¼ 慢放） · <a href="workshop/asset/Debris-hand.gif">手牌</a> · <a href="workshop/asset/Debris.gif">单卡</a>
     </td>
     <td width="50%" align="center" valign="middle">
       <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="100%" alt="霉运五张手牌回合末模拟，依次演示普通弃牌、快速弃牌时整面碎镜飞向弃牌堆，以及手牌消耗时镜片翻转坠落" /></a><br />
@@ -119,7 +119,7 @@
 | --- | --- |
 | [愧疚](preview/guilty.tscn) | 鬼手扣住牌边，沿手腕方向缓缓滑脱，留下浅浅的抓痕。悬停时指尖扣得更紧，仍会滑脱并换位。随着剩余场次减少，紫雾退去，金光渐亮。卡框和卡图都开启时，第五场战斗后从奖励页返回地图，牌面化作金尘，金手独自升入光里。[五档同屏预览](CONTRIBUTING.md#愧疚与战后地图)可对照新版与当前游戏效果。新版鬼手从雾中舒展指尖，抬腕后依次扣住牌边。 |
 | [霉运](workshop/asset/BadLuck.gif) | 银镜随视角映出倒影，24 片碎玻璃环绕镜边浮动，悬停时指尖逼近。回合末抬起触镜后裂纹蔓延，扣血时整面银镜碎裂并沿弧线飞入弃牌堆；手牌消耗时镜片翻转坠落。支持卡框与卡图独立开关。[实战模拟动图](workshop/asset/BadLuck-combat.gif) · [交互预览](CONTRIBUTING.md#霉运回合末模拟) |
-| [碎屑](workshop/asset/Debris.gif) | 迫降陨石砸向抽牌堆并依次点亮新生成的碎屑，岩块与金属片独立翻滚环绕卡框。提牌晃动时压力表转红，主动花 1 费打出后卡框与碎岩先烧蚀解体，大螺丝最后烧尽。[十张手牌动图](workshop/asset/Debris-hand.gif) · [交互预览](CONTRIBUTING.md#碎屑独立预览) |
+| [碎屑](workshop/asset/Debris.gif) | 迫降陨石在抽牌堆旁炸开，飞散的零件逐张落向新牌，沿牌框溅起火星与尘土。提牌晃动时压力表转红，主动花 1 费打出后卡框与碎岩先烧蚀解体，大螺丝最后烧尽。[旧版十张手牌动图](workshop/asset/Debris-hand.gif) · [交互预览](CONTRIBUTING.md#碎屑独立预览) |
 | [凋萎](workshop/asset/Wither.gif) | 抽入手牌时双手先后抓住边框，悬停时停稳。+1 露出掌骨，+2 长出尖爪。回合末逐张扣紧，从浅抓痕、凹陷与细裂到边框崩碎，松手后复原。[三档同屏对比](workshop/asset/Wither-stages.gif) · [三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [凡庸](workshop/asset/Normality-hand.gif) | 四角锁链错落飘荡，前两次出牌各收紧一条。第三次，锁链和朱紫色光晕从凡庸向两边逐张传开。锁扣合上后，底端的链节仍轻轻摇摆。随后入手的牌也会上锁。弃掉最后一张凡庸，锁链松开落下。消耗它，锁扣裂开，链节飞散。女王的绿色魂缚独立保留。新回合凡庸解锁。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
 | [悔恨](assets/Regret-stages.mp4) | 薄雾掠过立绘，手牌越多，绕框的黑影越密。回合末按手牌总数（含悔恨）结算。1 张拖住脚踝，2～3 张拉扯肩腰，4 张起黑带撕开人物，碎片迎面飞出。三档结算后黑带都会收回。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
