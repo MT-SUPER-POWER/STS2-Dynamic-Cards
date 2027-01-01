@@ -1,7 +1,8 @@
 name: 新卡牌动效 / 视觉改进 · Card VFX Idea
 description: 提议新的动态卡牌特效，或优化现有卡牌的视觉表现 · Suggest a new card animation or polish an existing one
 title: "[Card] "
-labels: ["enhancement"]
+type: "Feature"
+labels: ["card-vfx"]
 body:
   - type: markdown
     attributes:
