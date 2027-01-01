@@ -1,10 +1,10 @@
 extends "res://previewCode/shared/single_card.gd"
 
-const Apparition := preload("res://previewCode/guilty/apparition.gd")
+const Apparition := preload("res://Sts2DynamicCardsCode/guilty/guilty_frame.gd")
 const HandRow := preload("res://previewCode/guilty/hand_row.gd")
-const MODES := ["扣框与光影","仅卡面光影","旧版 3D"]
-const STAGE := 1.9
-const CHANGE := .66
+const MODES := ["扣框与光影","仅卡面光影"]
+const STAGE := 1.9/Apparition.HAND_RATE
+const CHANGE := .66/Apparition.HAND_RATE
 const END := Apparition.Redemption.END
 var edge := Apparition.new()
 var row := HandRow.new()
@@ -20,7 +20,7 @@ var _pointer := Vector2(-1.,-1.)
 var painted := true:
   set(value):
     painted = value
-    edge.set_painted(value)
+    edge.spectral.painted = value
 
 func _ready() -> void:
   if not mount_game(): return
@@ -31,8 +31,7 @@ func _ready() -> void:
   add_child(shade)
   show_card("guilty",edge)
   caption.hide()
-  card.get_node("%Portrait").texture = load("res://images/packed/card_portraits/curse/guilty.png")
-  edge.bind_card(card)
+  edge.bind_card(card,true,true,self)
   set_remaining(remaining)
   hint.z_index = 20
   if OS.get_cmdline_user_args().has("--story"): play(true)
@@ -90,6 +89,8 @@ func pose(seconds: float, dt := 0.) -> void:
   _last_size = size
   clock = fposmod(seconds,Apparition.ROUTE_LENGTH)
   edge.visible = effects
+  # Only the standalone scene simulates the game's deletion of the card.
+  card.visible = edge.removal < Apparition.Redemption.GONE
   if row.cards.is_empty():
     card.position = size * .5 - Vector2(0, 8 if hint.visible else 0)
     card.scale = Vector2.ONE * (.80 if hand_size else 1.77)
@@ -104,8 +105,8 @@ func pose(seconds: float, dt := 0.) -> void:
     var stage := "已移除" if edge.removal >= END else "救赎"
     hint.text = "%s  ·  %.2f s    回车  重播    Shift + 回车  慢放    空格  暂停 / 继续    ← →  步进    D  全程    R  重置" % [stage,edge.removal]
   else:
-    hint.text = "↑↓ 剩 %d 场   D 全程   回车 救赎   C %s   P %s   M %s   Tab 手牌   A 卡图   B 白模   F 薄雾与丝   空格 %s   ← → 步进   H 大小   V 原版   R 重置" % [
-      remaining, "新手型" if edge.toon_hands==edge.spectral else "旧手型", "雾中出没" if edge.toon_hands.wandering else "定点", MODES[edge.mode], "继续" if paused else "暂停"]
+    hint.text = "↑↓ 剩 %d 场   D 全程   回车 救赎   P %s   M %s   Tab 手牌   A 卡图   B 白模   F 薄雾与丝   空格 %s   ← → 步进   H 大小   V 原版   R 重置" % [
+      remaining, "雾中出没" if edge.spectral.wandering else "定点", MODES[edge.mode], "继续" if paused else "暂停"]
 
 func _process(delta: float) -> void:
   if paused and row.cards.is_empty() and _last_size == size: return
@@ -114,7 +115,7 @@ func _process(delta: float) -> void:
     else:
       clock += delta
       var hover := over_card(_pointer) if row.cards.is_empty() else row.focus==row.slot
-      edge.spectral.aim(hover and _pointer.x>=0. and effects and not fog_only,delta)
+      edge.spectral.aim(hover and _pointer.x>=0. and effects and not fog_only,delta*Apparition.HAND_RATE)
   pose(clock,delta)
 
 func _input(event: InputEvent) -> void:
@@ -139,20 +140,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
     get_tree().quit()
     return
   elif key == KEY_R:
-    edge.toon_hands.wandering = true
-    edge.use_sketch(false)
+    edge.spectral.wandering = true
     _reset()
-  elif key == KEY_C:
-    effects = true
-    fog_only = false
-    edge.mode = Apparition.Mode.COMBINED
-    painted = true
-    edge.use_sketch(edge.toon_hands==edge.spectral)
   elif key == KEY_P:
     effects = true
     fog_only = false
     edge.mode = Apparition.Mode.COMBINED
-    edge.toon_hands.wandering = not edge.toon_hands.wandering
+    edge.spectral.wandering = not edge.spectral.wandering
   elif key in [KEY_V,KEY_M,KEY_UP,KEY_DOWN,KEY_1,KEY_5,KEY_0,KEY_TAB,KEY_H,KEY_A,KEY_B,KEY_F]:
     var was_removing := edge.removal >= 0.
     if elapsed >= 0.:

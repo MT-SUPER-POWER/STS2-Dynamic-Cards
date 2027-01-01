@@ -1,12 +1,13 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-#include "res://preview/guilty/vapour.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/vapour.gdshaderinc"
 
 // The painted hand, its captors and their shadows all come from the portrait.
 uniform sampler2D art : filter_linear, repeat_disable;
 uniform sampler2D sky_ink : filter_linear_mipmap, repeat_disable;
 uniform float cycle;
+uniform float grip_cycle;
 uniform float release;
 uniform float freedom : hint_range(0., 1.) = 0.;
 uniform bool wandering;
@@ -107,13 +108,12 @@ vec3 open_wrist(vec2 q, vec3 paper, out float edge) {
 
 void fragment() {
   vec2 p = UV*SIZE;
-  float t = cycle*10.;
-  float a = TAU*cycle;
+  float t = grip_cycle*10.;
+  float a = TAU*grip_cycle;
   float hold = 1.-freedom;
   float dawn = smoothstep(.08,1.,freedom);
 
-  // Preserve the timing of the ghost hands. Only the painted fingers
-  // take their grip directly from the fast contact cues.
+  // The painted fingers and wrist move in time with the outside grips.
   float first = phrase(t,vec4(2.13,2.65,2.83,3.74));
   float next = phrase(t,vec4(4.28,4.82,5.02,5.96));
   float grasp_l = phrase(t,vec4(1.48,2.33,2.85,3.63))+phrase(t,vec4(5.42,6.2,6.97,7.95));
@@ -189,7 +189,7 @@ void fragment() {
   float height = smoothstep(44.,674.,p.y);
   float streak;
   float haze;
-  vec3 violet_sky = breathing_sky(p,a,streak,haze);
+  vec3 violet_sky = breathing_sky(p,TAU*cycle,streak,haze);
   float air = smoothstep(54.,127.,abs(p.x-500.))*(1.-smoothstep(502.,623.,p.y));
   base = mix(base,violet_sky,(1.-body)*air);
   vec2 distance_to_sun = (p-vec2(490.+10.*sin(a),536.))/vec2(408.,325.);

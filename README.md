@@ -28,7 +28,7 @@
 在主菜单打开「设置 → 游戏设置」，向下滚动到「动态卡牌 → 动效设置」。无需 BaseLib。把鼠标移到卡名上即可预览，修改会自动保存。
 
 <p align="center">
-  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览煤灰，右侧是全局与 14 张卡牌的卡框、卡图开关" /></a>
+  <a href="workshop/asset/CardEffects.png"><img src="workshop/asset/CardEffects.png" width="800" alt="游戏内动效设置，左侧预览煤灰，右侧是全局和单卡的卡框、卡图开关" /></a>
 </p>
 
 - **只要卡框**　保留「全局」的「卡框」，取消勾选「卡图」，即可沿用游戏或其他 Mod 的立绘。
@@ -38,7 +38,7 @@
 
 ## 卡牌动效
 
-现已支持 **14 张**原版卡牌，均可独立开关卡框与卡图。同时开启卡框和卡图，即可看到煤灰整张烧穿的效果。
+当前源码支持 **15 张**原版卡牌，均可独立开关卡框与卡图。同时开启卡框和卡图，即可看到煤灰整张烧穿的效果。
 
 <div align="center">
 <table align="center">
@@ -117,7 +117,7 @@
 
 | 卡牌 · [更新记录](CHANGELOG.md) | 动效 |
 | --- | --- |
-| [愧疚](preview/guilty.tscn) | 紫色丝带绕框交织，暗雾沿牌边流动，四只鬼手从雾中探出扣住牌框、缓缓外滑脱手并留下渐淡的抓痕，悬停时暂缓换位。随剩余场次减少鬼手渐退，金手迎向光束；剩 1 场时最后一只鬼手抓空，战后移除时牌面化作金尘、金手升入光里。[交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [愧疚](preview/guilty.tscn) | 鬼手扣住牌边，沿手腕方向缓缓滑脱，留下浅浅的抓痕。悬停时指尖扣得更紧，仍会滑脱并换位。随着剩余场次减少，紫雾退去，金光渐亮。卡框和卡图都开启时，第五场战斗后从奖励页返回地图，牌面化作金尘，金手独自升入光里。[交互预览](CONTRIBUTING.md#愧疚与战后地图) |
 | [霉运](workshop/asset/BadLuck.gif) | 银镜随视角映出倒影，24 片碎玻璃环绕镜边浮动，悬停时指尖逼近。回合末抬起触镜后裂纹蔓延，扣血时整面银镜碎裂并沿弧线飞入弃牌堆；手牌消耗时镜片翻转坠落。支持卡框与卡图独立开关。[实战模拟动图](workshop/asset/BadLuck-combat.gif) · [交互预览](CONTRIBUTING.md#霉运回合末模拟) |
 | [碎屑](workshop/asset/Debris.gif) | 迫降陨石砸向抽牌堆并依次点亮新生成的碎屑，岩块与金属片独立翻滚环绕卡框。提牌晃动时压力表转红，主动花 1 费打出后卡框与碎岩先烧蚀解体，大螺丝最后烧尽。[十张手牌动图](workshop/asset/Debris-hand.gif) · [交互预览](CONTRIBUTING.md#碎屑独立预览) |
 | [凋萎](workshop/asset/Wither.gif) | 抽入手牌时双手先后抓住边框，悬停时停稳。+1 露出掌骨，+2 长出尖爪。回合末逐张扣紧，从浅抓痕、凹陷与细裂到边框崩碎，松手后复原。[三档同屏对比](workshop/asset/Wither-stages.gif) · [三档交互预览](CONTRIBUTING.md#按英文卡牌-id-运行) |

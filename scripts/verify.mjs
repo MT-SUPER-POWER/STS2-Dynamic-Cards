@@ -83,11 +83,16 @@ export function verify(folder) {
   assert(json.equals(readFileSync(join(folder, name + '.json'))), 'Stale manifest');
   for (const dir of [name, name + 'Code']) {
     for (const file of readdirSync(join(root, dir), {recursive: true})) {
-      if (!/\.(gd|gdshader|gdshaderinc|tscn)$/.test(file)) continue;
+      if (!/\.(gd|gdshader|gdshaderinc|tscn|res)$/.test(file)) continue;
       const key = dir + '/' + file.replaceAll('\\', '/');
       assert(pack.has(key) || pack.has(key + '.remap'), 'Missing ' + key);
     }
   }
+  // The game instantiates the imported hand scene, not the editor glTF.
+  const hand = pack.get(name + '/guilty/hand_l.gltf.import')?.toString('utf8');
+  const scene = hand?.match(/^path="res:\/\/([^"]+\.scn)"/m)?.[1];
+  assert(scene && pack.has(scene), 'Missing imported Guilty hand scene');
+  assert(pack.has(name + '/guilty/grips/README.md'), 'Missing Guilty hand credits and license');
   for (const file of pack.keys())
     assert(
       !/preview|Sts2BalanceMod|workshop|^(demo|nexus)\/|tests\/|libs\/|\.(cs|dll|pck)$/i.test(file),

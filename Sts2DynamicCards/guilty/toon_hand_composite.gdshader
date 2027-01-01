@@ -1,9 +1,9 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-#include "res://preview/guilty/vapour.gdshaderinc"
-#include "res://preview/guilty/edge.gdshaderinc"
-#include "res://preview/guilty/grip_fog.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/vapour.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/edge.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/grip_fog.gdshaderinc"
 
 uniform float freedom;
 uniform vec4 opacity;
@@ -33,25 +33,6 @@ vec4 ink(vec4 hand, vec2 p, vec4 root, vec2 wake, float dawn, bool lower, float 
   hand.rgb = mix(col,warm,dawn*.9);
   hand.rgb = mix(hand.rgb,vec3(.14,.065,.24),under*(1.-.74*smoothstep(-9.,16.,mist)));
   hand.a *= fade*(.53+.20*tips+.07*wake.y)*(lower ? .83 : 1.);
-  return hand;
-}
-
-// The vapour drifts in card space. A moving grip passes through this mask
-// without carrying an extra streak or a copy of its silhouette along.
-vec4 surface(vec4 hand, vec2 p, vec4 root, vec2 wake, float dawn) {
-  float along = dot(p-root.xy,root.zw);
-  vec2 wind = p/vec2(218.,292.) + vec2(.04*sin(cycle*TAU),cycle);
-  float billow = cloud_at(wind);
-  float curl = cloud_at(wind*2.+billow*.18);
-  float h = emergence(p,root,wake)+31.*billow+12.*curl;
-  float above = smoothstep(-19.,21.,h);
-  float tips = smoothstep(7.,56.,along);
-  float air = smoothstep(.05,.68,wake.x);
-  float glimmer = smoothstep(-.21,.28,billow+.36*curl);
-  vec3 veil = mix(vec3(.53,.39,.77),vec3(.89,.67,.65),dawn);
-  hand.rgb = mix(veil,hand.rgb,.38+.49*above);
-  float light = .19+.24*tips+.14*glimmer+.09*wake.y;
-  hand.a *= mix(.05,light,above)*(.22+.78*air);
   return hand;
 }
 
@@ -99,7 +80,6 @@ void fragment() {
   vec4 hand = vec4(fg.rgb/max(.001,fg.a),fg.a);
   float under = immersion[i];
   if (illustrated) hand = ink(hand,p,root,wake,dawn,i>=2,under);
-  else if (wandering) hand = surface(hand,p,root,wake,dawn);
 
   // Like Wither's grip, each digit has its own landing time. A hovering
   // fingertip throws a soft detached shadow. A planted pad also darkens

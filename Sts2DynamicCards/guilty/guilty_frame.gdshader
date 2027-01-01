@@ -2,9 +2,9 @@ shader_type canvas_item;
 render_mode unshaded;
 
 #include "res://Sts2DynamicCards/ascenders_bane/cloud.gdshaderinc"
-#include "res://preview/guilty/vapour.gdshaderinc"
-#include "res://preview/guilty/edge.gdshaderinc"
-#include "res://preview/guilty/grip_fog.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/vapour.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/edge.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/grip_fog.gdshaderinc"
 
 uniform float cycle;
 uniform float freedom;

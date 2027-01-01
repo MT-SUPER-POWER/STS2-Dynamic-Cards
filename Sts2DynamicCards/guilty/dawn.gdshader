@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded, blend_add;
 
-#include "res://preview/guilty/edge.gdshaderinc"
+#include "res://Sts2DynamicCards/guilty/edge.gdshaderinc"
 uniform float cycle;
 uniform float strength;
 uniform float release;

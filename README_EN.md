@@ -28,7 +28,7 @@ Requires **public-beta** · **v0.115.0** or later.
 From the main menu, open **Settings → General** and scroll down to **Dynamic Cards → Card Effects**. Hover over a card name to preview it. Changes save automatically. No BaseLib required.
 
 <p align="center">
-  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Soot preview and global and per-card controls for all 14 cards" /></a>
+  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Soot preview and global and per-card controls" /></a>
 </p>
 
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
@@ -38,7 +38,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 
 ## Card animations
 
-Now supports **14 original cards**, each with independent Frame and Artwork toggles. Enable both Frame and Artwork to see Soot burn away.
+The current source supports **15 original cards**, each with independent Frame and Artwork toggles. Enable both Frame and Artwork to see Soot burn away.
 
 <div align="center">
 <table align="center">
@@ -117,7 +117,7 @@ Now supports **14 original cards**, each with independent Frame and Artwork togg
 
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
-| [Guilty](preview/guilty.tscn) | Violet ribbons weave around the frame as dark mist curls along the edges. Four ghost hands reach from the mist to grip the rim, slide outward until they lose hold, and leave fading scratches; hovering pauses grip changes. As remaining combats decrease, the hands retreat and the golden hand reaches toward the light; at 1 left, the last ghost misses, and on post-combat removal the card dissolves into gold dust as the golden hand rises alone. [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
+| [Guilty](preview/guilty.tscn) | Ghost hands cling to the rim and slowly slip away, leaving faint scratches. Hovering tightens the grip as the hands continue to slip and reach for a new spot. Violet mist gives way to gold as the counter falls. With both layers enabled, the card dissolves into gold dust and the golden hand rises alone when you return to the map after the fifth combat. [Interactive preview](CONTRIBUTING.md#愧疚与战后地图) |
 | [Bad Luck](workshop/asset/BadLuck.gif) | The silver mirror reflects the room as 24 loose glass chips drift along its rim and a fingertip approaches on hover. At turn end, cracks spread across the portrait and text before the entire mirror shatters along an arc into the discard pile; exhausting in hand tumbles the shards downward. Supports independent Frame and Artwork toggles. [Combat preview GIF](workshop/asset/BadLuck-combat.gif) · [Interactive preview](CONTRIBUTING.md#霉运回合末模拟) |
 | [Debris](workshop/asset/Debris.gif) | Crash Landing launches a meteor into the draw pile and lights up each newly generated Debris card in turn. Rocks and metal shards tumble independently around the frame, lifting pushes the pressure gauge into the red, and playing it for 1 Energy ablates the frame and rocks before the giant screw burns away last. [Ten-card hand GIF](workshop/asset/Debris-hand.gif) · [Interactive preview](CONTRIBUTING.md#碎屑独立预览) |
 | [Wither](workshop/asset/Wither.gif) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Three-stage comparison](workshop/asset/Wither-stages.gif) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |

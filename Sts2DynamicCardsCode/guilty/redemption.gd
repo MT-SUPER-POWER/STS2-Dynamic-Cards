@@ -1,16 +1,16 @@
 extends Node2D
 
-# In CardPileCmd.RemoveFromDeck the local card is held for .50 s and
-# removed .40 s later. Only the light survives the simulated card node.
+# The map copy follows the native 0.50 s presentation / 0.40 s sweep.
+# Continue the light on the display layer after the paper is gone.
 const START := .50
 const GONE := .90
 const END := 2.5
 const IDLE_MOTES := 40
 const SKY := Rect2(-214, -308, 428, 494)
-const Dawn := preload("res://preview/guilty/dawn.gdshader")
-const Dissolve := preload("res://preview/guilty/dissolve.gdshader")
-const Afterglow := preload("res://preview/guilty/afterglow.gdshader")
-const Motes := preload("res://preview/guilty/motes.gdshader")
+const Dawn := preload("res://Sts2DynamicCards/guilty/dawn.gdshader")
+const Dissolve := preload("res://Sts2DynamicCards/guilty/dissolve.gdshader")
+const Afterglow := preload("res://Sts2DynamicCards/guilty/afterglow.gdshader")
+const Motes := preload("res://Sts2DynamicCards/guilty/motes.gdshader")
 
 var dissolve := ShaderMaterial.new()
 var dawn := ShaderMaterial.new()
@@ -24,10 +24,9 @@ var _portrait: CanvasGroup
 var _original: Material
 var _grouped := false
 
-func bind(card: Control) -> void:
+func bind(card: Control, art: Texture2D) -> void:
   _card = card
   _portrait = card.get_node("%PortraitCanvasGroup") as CanvasGroup
-  _original = card.material
   dissolve.shader = Dissolve
   dissolve.set_shader_parameter("smoke", load("res://images/vfx/noise_cloud_seamless.png"))
   dawn.shader = Dawn
@@ -38,7 +37,7 @@ func bind(card: Control) -> void:
   light.material = dawn
   add_child(light)
   glow.shader = Afterglow
-  glow.set_shader_parameter("painting", card.get_node("%Portrait").texture)
+  glow.set_shader_parameter("painting", art)
   hand.position = Vector2(-208,-328)
   hand.size = Vector2(416,430)
   hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,15 +58,25 @@ func bind(card: Control) -> void:
   dust.material = sparks
   add_child(dust)
 
+func release_card() -> void:
+  if is_instance_valid(_card):
+    _group(false)
+  _card = null
+  _portrait = null
+  _original = null
+
 # An empty Control can temporarily composite its own descendants like a
 # CanvasGroup. No screenshots, cloned cards or changes to individual labels.
 func _group(active: bool) -> void:
   if active == _grouped: return
   _grouped = active
-  _card.material = dissolve if active else _original
-  # Nested groups would read the same back buffer. The visible standalone
-  # portrait has no blur material and can draw straight into the parent.
-  if _portrait:
+  if active:
+    _original = _card.material
+    _card.material = dissolve
+  elif _card.material == dissolve:
+    _card.material = _original
+  # A revealed, unblurred portrait can draw into the outer group.
+  if is_instance_valid(_portrait):
     var inner := RenderingServer.CANVAS_GROUP_MODE_DISABLED if active else RenderingServer.CANVAS_GROUP_MODE_TRANSPARENT
     RenderingServer.canvas_item_set_canvas_group_mode(_portrait.get_canvas_item(),inner,
         _portrait.clear_margin,true,_portrait.fit_margin,_portrait.use_mipmaps)
@@ -78,12 +87,13 @@ func _group(active: bool) -> void:
   if not active: _card.queue_redraw()
 
 func pose(seconds: float, phase: float, strength: float, release: float, left: Vector4, right: Vector4) -> void:
-  transform = _card.get_transform()
-  z_index = _card.z_index
-  _group(seconds >= START and seconds < GONE)
-  if _grouped:
-    dissolve.set_shader_parameter("sweep", inverse_lerp(START,GONE,seconds))
-  _card.visible = seconds < GONE
+  if is_instance_valid(_card):
+    if get_parent() == _card.get_parent():
+      transform = _card.get_transform()
+      z_index = _card.z_index
+    _group(seconds >= START and seconds < GONE)
+    if _grouped:
+      dissolve.set_shader_parameter("sweep",clampf(inverse_lerp(START,GONE,seconds),0.,1.))
   visible = strength > .001 and seconds < END
   if not visible: return
   light.visible = seconds < .82
@@ -103,6 +113,4 @@ func pose(seconds: float, phase: float, strength: float, release: float, left: V
   sparks.set_shader_parameter("right_card",right)
 
 func _exit_tree() -> void:
-  if is_instance_valid(_card):
-    _group(false)
-    _card.show()
+  if is_instance_valid(_card): _group(false)
