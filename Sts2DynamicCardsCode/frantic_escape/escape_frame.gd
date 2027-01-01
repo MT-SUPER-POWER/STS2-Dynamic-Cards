@@ -33,12 +33,12 @@ func configure(surface: TextureRect, portrait: TextureRect) -> void:
     visibility_changed.connect(sync_extras)
     sync_extras()
 
-# The rear orbit, cost and pit are siblings of the overlay. Hiding
+# The distant dust, cost and pit are siblings of the overlay. Hiding
 # the overlay alone must not leave them on a pooled or concealed card.
 func sync_extras() -> void:
   var shown := is_visible_in_tree()
-  if is_instance_valid(rear_orbit):
-    rear_orbit.visible = shown
+  if is_instance_valid(background_wind):
+    background_wind.visible = shown
   if is_instance_valid(socket):
     socket.visible = shown
   if is_instance_valid(burrow) and is_instance_valid(burrow.foreground):
@@ -47,7 +47,7 @@ func sync_extras() -> void:
 func detach() -> void:
   if visibility_changed.is_connected(sync_extras):
     visibility_changed.disconnect(sync_extras)
-  for extra in [burrow, socket, rear_orbit]:
+  for extra in [burrow, socket, background_wind]:
     if is_instance_valid(extra):
       extra.hide()
       extra.queue_free()

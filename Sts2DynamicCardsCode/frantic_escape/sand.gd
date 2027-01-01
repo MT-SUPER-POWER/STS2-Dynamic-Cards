@@ -13,15 +13,15 @@ const DURATION := 1.0
 # Weight lands near (820,605), just behind the gold tread.
 const CONTACT := Vector2(80, -17)
 const STRIKE := 0.044
-const STREAM_COUNT := 514
+const STREAM_COUNT := 232
 const WIND_BY_COST := [0., .16, .53, .81, 1.]
 const WIND_RAMP := 1.85
-const Orbit := preload("orbit.gd")
+const Crosswind := preload("crosswind.gd")
 const BURST_COUNT := 420
 const WHIRLPOOL_COUNT := 56
 const MESH_BOUNDS := AABB(Vector3(-450.0, -450.0, -1.0), Vector3(900.0, 900.0, 2.0))
-var front_orbit: MeshInstance2D
-var rear_orbit: MeshInstance2D
+var foreground_wind: MeshInstance2D
+var background_wind: MeshInstance2D
 var wind := Portrait.new()
 var gusts := Gusts.new()
 var dunes := ShaderMaterial.new()
@@ -58,7 +58,7 @@ var wind_level := 0.
 var wind_time := 0.
 var _last_time := -1.
 var _last_cost := -1
-var lap_offset := float(hash(get_instance_id()) & 65535)/65536.
+var step_offset := float(hash(get_instance_id()) & 65535)/65536.
 
 # Triggered by pile preview or a successful draw, never by bind/reload.
 func arrive(time: float, drawn: bool, delay := 0.) -> void:
@@ -71,24 +71,23 @@ func reset_arrival() -> void:
   from_draw = false
   phase = -1.
 
-# The leading spiral meets the heel once per revolution. The flat sand
-# on the bevel carries a separate impact wave on creation, draw or play.
+# Scuff the ground under the boot. A draw kicks dust down from the
+# medallion, creation raises it at the foot and play releases it rightwards.
 func drive() -> void:
-  var lap := fposmod(wind_time/3.2 + lap_offset, 1.)
-  var stamp := (1.-smoothstep(.0,.083,minf(lap,1.-lap))) * (1.-tension)
+  var step_time := fposmod(wind_time/3.2 + step_offset,1.)
+  var stamp := (1.-smoothstep(.0,.083,minf(step_time,1.-step_time))) * (1.-tension)
   var elapsed := phase-arrival_start
   var entry := clampf(elapsed/(.56 if from_draw else .76),0.,1.) if arrival_start >= 0. else 1.
-  var origin := -578. if from_draw else 0.
-  var power := smoothstep(0.,.12,entry) * (1.-smoothstep(.72,1.,entry))
-  var distance := 762.*entry
+  var origin := -132. if from_draw else 0.
+  var power := smoothstep(0.,.12,entry)*(1.-smoothstep(.72,1.,entry))
+  var progress := entry
   if age < DURATION:
     entry = 1.
-    origin = 362.
-    var kick := clampf((age-STRIKE)/.38,0.,1.)
-    distance = 760.*kick*(1.72-.72*kick)
-    power = smoothstep(0.,.07,kick)*(1.-smoothstep(.64,1.,kick))
+    origin = CONTACT.x
+    progress = clampf((age-STRIKE)/.38,0.,1.)
+    power = smoothstep(0.,.07,progress)*(1.-smoothstep(.64,1.,progress))
     stamp = 0.
-  pulse = Vector4(origin,distance,power,362.+1380.*lap)
+  pulse = Vector4(origin,progress,power,stamp)
   if artwork:
     wind.set_shader_parameter("stride_cue",Vector4(stamp,entry,lean,wind_level))
 
@@ -165,14 +164,14 @@ func bind(icon: TextureRect, use_art := true) -> void:
   if not icon:
     return
   dunes.shader = Dunes
-  Orbit.dunes(self, dunes)
+  Crosswind.dunes(self, dunes)
   var host := icon.get_node("%Frame") as CanvasItem
-  rear_orbit = Orbit.ring(host, true)
+  background_wind = Crosswind.sheet(host, true)
   # Use card-local coordinates even if a pooled card starts at zero scale.
   var overlay := icon.get_node("%OverlayContainer") as CanvasItem
   var local := overlay.get_transform() * transform
-  rear_orbit.transform = host.get_transform().affine_inverse() * local
-  front_orbit = Orbit.ring(self, false)
+  background_wind.transform = host.get_transform().affine_inverse() * local
+  foreground_wind = Crosswind.sheet(self, false)
   if not shared_grains:
     shared_grains = make_grains()
   grains = MultiMeshInstance2D.new()
@@ -213,17 +212,14 @@ func bind(icon: TextureRect, use_art := true) -> void:
   texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
   socket = worm.mount(icon)
   pit = local.affine_inverse() * icon.get_transform() * (icon.size * .5)
-  var offset := lap_offset*1380.
-  for orbit in [front_orbit,rear_orbit]:
-    orbit.material.set_shader_parameter("medallion", pit)
-    orbit.material.set_shader_parameter("orbit_start", offset)
-    orbit.material.set_shader_parameter("join_art",use_art)
+  for layer in [foreground_wind,background_wind]:
+    layer.material.set_shader_parameter("medallion",pit)
+    layer.material.set_shader_parameter("join_art",use_art)
   dunes.set_shader_parameter("medallion", pit)
   grains.material.set_shader_parameter("medallion", pit)
   rim_fx.set_shader_parameter("medallion", pit)
 
-# Integrate angular speed instead of multiplying a running clock by the
-# cost. Discounts and higher costs cannot teleport stones across the art.
+# Integrate horizontal travel so a change in cost cannot jump the dust.
 static func strength_for_cost(cost: int) -> float:
   return WIND_BY_COST[clampi(cost,0,WIND_BY_COST.size()-1)]
 
@@ -273,20 +269,15 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
     cloud.scale = trail.get_scale()
     cloud.material.set_shader_parameter("age", age - STRIKE)
   gusts.sample(wind_time)
-  gusts.apply(dunes)
-  gusts.apply(grains.material)
   var pull := Vector2(tension, lean)
   var storm := Vector2(wind_time,wind_level)
-  for mat in [dunes, grains.material, front_orbit.material, rear_orbit.material]:
+  for mat in [dunes, grains.material, foreground_wind.material, background_wind.material]:
     mat.set_shader_parameter("pulse", pulse)
     mat.set_shader_parameter("pull", pull)
     mat.set_shader_parameter("storm", storm)
-  dunes.set_shader_parameter("phase", phase)
-  for orbit in [front_orbit,rear_orbit]:
-    orbit.material.set_shader_parameter("phase",phase)
-    orbit.material.set_shader_parameter("scatter", scatter)
-  grains.material.set_shader_parameter("phase", phase)
-  grains.material.set_shader_parameter("scatter",scatter)
+    mat.set_shader_parameter("gusts",gusts.passes)
+    mat.set_shader_parameter("phase", phase)
+    mat.set_shader_parameter("scatter",scatter)
   rim_fx.set_shader_parameter("phase", phase)
   rim_fx.set_shader_parameter("danger", danger)
   rim_fx.set_shader_parameter("vanish", vanish)
@@ -299,8 +290,8 @@ func pose(time: float, pressure: float, lift: float, release: float, spray: Tran
 # Each card supplies its own time and pressure to the same grain mesh.
 static func drift(i: int) -> Vector4:
   var seed := i * 2.39996
-  return Vector4(fposmod(seed, TAU), fposmod(i * 119.45, 1380.0),
-    73 + 28 * sin(2.47 * seed), 0.5 + 0.5 * sin(seed * 5.76))
+  return Vector4(fposmod(seed, TAU), fposmod(i * .3721, 1.),
+    .61 + .18 * sin(2.47 * seed), 0.5 + 0.5 * sin(seed * 5.76))
 
 static func make_grains() -> MultiMesh:
   var mesh := MultiMesh.new()
@@ -314,5 +305,5 @@ static func make_grains() -> MultiMesh:
     var v := drift(i)
     mesh.set_instance_transform_2d(i, Transform2D.IDENTITY)
     mesh.set_instance_custom_data(i, Color(v.x, v.y, v.z, v.w))
-    mesh.set_instance_color(i, Color("ffe193") if i % 3 else Color("d58029"))
+    mesh.set_instance_color(i, Color("e4c497") if i % 3 else Color("ad8052"))
   return mesh

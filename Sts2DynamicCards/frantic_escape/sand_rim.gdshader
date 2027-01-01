@@ -1,7 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-#include "res://Sts2DynamicCards/frantic_escape/current.gdshaderinc"
+uniform float phase;
+uniform vec2 medallion;
 
 uniform float danger;
 uniform float vanish;
@@ -16,7 +17,9 @@ const vec3 SLATE = vec3(87.0, 134.0, 171.0) / 255.0;
 
 float clearance(vec2 p) {
   if (p.y > -112.0) return 1.0;
-  return clear_of_title(p) * smoothstep(30.0, 39.0, length(p - medallion));
+  float banner = smoothstep(115.,137.,-p.y)*(1.-smoothstep(190.,207.,-p.y));
+  float clear = 1.-banner*(1.-smoothstep(159.,173.,abs(p.x)));
+  return clear*smoothstep(30.,39.,length(p-medallion));
 }
 
 void pick_quad(vec2 a, vec2 b, vec2 c, vec2 d, vec4 top, vec4 bottom, int corner,

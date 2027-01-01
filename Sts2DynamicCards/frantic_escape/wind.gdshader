@@ -152,8 +152,7 @@ void fragment() {
     dust = wake(dust,p - vec2(780.,612.),phase+1.84,309.);
     ink.rgb = mix(ink.rgb,dust,soil);
   }
-  // While the two fronts climb the bevel, a sheet of dust crossing the
-  // slope catches the light under the raised heel. Do not tint the ink.
+  // Sand thrown up on entry catches the light beneath the heel.
   if (gust > .0) {
     float line = p.y-.24*p.x+20.*sin(p.x*.009+phase*2.);
     float band_y = mix(652.,-180.,entry);
@@ -193,5 +192,10 @@ void fragment() {
   }
   float cover = max(smoothstep(.12,.54,tension),1.-smoothstep(.46,.75,release_age));
   ink.rgb = mix(ink.rgb,flyby(ink.rgb,p,stones[6]),1.-cover);
+  // Warm the painted red ground towards the room's rust and yellow ochre.
+  // The blue cloth, dark outlines and gold tread keep their painted values.
+  float red = smoothstep(.11,.56,ink.r-max(ink.g,ink.b));
+  vec3 clay = vec3(.73*ink.r,.302*ink.r+.77*ink.g,.113*ink.r+.82*ink.b);
+  ink.rgb = mix(ink.rgb,clay,red*.64);
   COLOR = ink * tint;
 }

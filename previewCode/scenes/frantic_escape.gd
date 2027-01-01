@@ -109,7 +109,7 @@ func _ready() -> void:
 
 # Keep the same starting wind and grit on every comparison card.
 func sync_flow(fx: Sand) -> void:
-  fx.lap_offset = .38
+  fx.step_offset = .38
   fx.gusts = Sand.Gusts.new(1535)
 
 func bind_art(view: Control, fx: Sand, use_frame := true, use_art := true) -> TextureRect:
@@ -163,7 +163,7 @@ func compare_states() -> void:
   # Keep the countdown references still. In layer mode all three
   # cards share the gesture, but only the two frame samples have pits.
   var height := size.y - (72.0 if hint.visible else 0.0)
-  # Leave the outer orbit and the fourth card's lateral reach on screen.
+  # Allow room for crosswind and the fourth card's lateral reach.
   var zoom := minf(size.x / (1460. if layers else 1810.), height / 740.)
   var home := height * 0.5 + 16 * zoom
   # The countdown view starts with the hole open. Layer mode starts at creation.
@@ -350,7 +350,7 @@ func _process(delta: float) -> void:
   card.get_node("%EnergyLabel").text = str(cost)
   frame.visible = effects
   frame.socket.visible = effects
-  frame.rear_orbit.visible = effects
+  frame.background_wind.visible = effects
   surface.material = frame.wind if effects else null
   detail.material = surface.material
   # The hole belongs to the hand, not to the card. Calculate its tether

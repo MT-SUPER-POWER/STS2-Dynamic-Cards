@@ -551,11 +551,11 @@ func check_escape_costs() -> void:
   demo._unhandled_key_input(key_event(KEY_1))
   demo._process(0.)
   assert(calm.fangs == 1. and gale.fangs == 1.)
-  var state: Vector2 = gale.front_orbit.material.get_shader_parameter("storm")
+  var state: Vector2 = gale.foreground_wind.material.get_shader_parameter("storm")
   demo._unhandled_key_input(key_event(KEY_4))
   demo._process(0.)
   assert(gale.fangs == 0. and gale.gape == 0.)
-  assert(gale.front_orbit.material.get_shader_parameter("storm") == state)
+  assert(gale.foreground_wind.material.get_shader_parameter("storm") == state)
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0.)
   assert(demo.count == 2 and gale.wind_time == 0.)
@@ -584,15 +584,15 @@ func check_escape_layers() -> void:
   assert(art.fx.wind.get_shader_parameter("stride_cue") == both.fx.wind.get_shader_parameter("stride_cue"))
   demo._process(3.25)
   assert(art.view.position.y == both.view.position.y and trim.pit.visible and both.pit.visible)
-  assert(trim.fx.gusts.layers == both.fx.gusts.layers)
-  assert(trim.fx.front_orbit.material.get_shader_parameter("trees"))
-  assert(not trim.fx.front_orbit.material.get_shader_parameter("join_art"))
-  assert(both.fx.front_orbit.material.get_shader_parameter("join_art"))
+  assert(trim.fx.gusts.passes == both.fx.gusts.passes)
+  assert(trim.fx.foreground_wind.material.get_shader_parameter("has_wood"))
+  assert(not trim.fx.foreground_wind.material.get_shader_parameter("join_art"))
+  assert(both.fx.foreground_wind.material.get_shader_parameter("join_art"))
   assert(art.fx.wind_level == trim.fx.wind_level and trim.fx.wind_level == both.fx.wind_level)
   assert(trim.fx.lean == both.fx.lean and not is_zero_approx(both.fx.lean))
   demo._process(1.55)
   assert(trim.fx.cloud.visible and both.fx.cloud.visible and art.fx.cloud == null)
-  assert(both.fx.pulse.x == 362. and both.fx.pulse.z > .95)
+  assert(both.fx.pulse.x == both.fx.CONTACT.x and both.fx.pulse.z > .95)
   assert(art.fx.wind.extension > .8 and trim.fx.wind.extension == 0.)
   demo._process(1.79)
   assert(both.fx.from_draw and both.fx.pulse.x < 0. and not both.pit.visible)
@@ -703,58 +703,41 @@ func check_escape_discard() -> void:
   demo.free()
 
 func check_escape_gusts() -> void:
-  # Fix only the test key. Every part of the rim should be able to
-  # accumulate sand and then clear, including the corners and the foot.
+  # An exposed bank only moves downwind. Return to the starting side
+  # happens offscreen, with a quiet interval before the next gust.
   var air := EscapePreview.Sand.Gusts.new(1535)
   var other := EscapePreview.Sand.Gusts.new(73)
-  var puff := Vector4(680, 140, 1, 0.4)
-  assert(air.transfer(puff, 610) < 0 and air.transfer(puff, -630) > 0)
-  puff.w *= -1
-  assert(air.transfer(puff, 610) > 0 and air.transfer(puff, -630) < 0)
-  var low := PackedFloat32Array()
-  var high := PackedFloat32Array()
-  var marks := [0, 139, 345, 550, 690, -550, -345, -139]
-  low.resize(marks.size())
-  high.resize(marks.size())
-  low.fill(1.0)
-  var onsets: Array[float] = []
-  var quiet := 0
-  var reverse := false
-  var forward := false
-  for i in range(1, 1201):
-    var now := i / 30.0
-    var previous := air.travel
-    var calm := air.front.z == 0.0
-    air.sample(now)
-    assert(air.travel > previous and air.travel - previous < 0.14)
-    assert(air.layer_at(-690).is_equal_approx(air.layer_at(690)))
-    assert(is_equal_approx(air.at_edge(-690), air.at_edge(690)))
-    if calm and air.front.z > 0.0:
-      onsets.append(now)
-      reverse = reverse or air.front.w < 0
-      forward = forward or air.front.w > 0
-    if air.front.z + air.eddy.z == 0.0:
-      quiet += 1
-    for j in marks.size():
-      var amount := air.layer_at(marks[j]).x
-      low[j] = minf(low[j], amount)
-      high[j] = maxf(high[j], amount)
-  assert(quiet > 0 and forward and reverse and onsets.size() > 5)
-  var gaps: Array[float] = []
-  for i in range(1, onsets.size()):
-    gaps.append(onsets[i] - onsets[i-1])
-  assert(gaps.max() - gaps.min() > 1.0)
-  for i in marks.size():
-    assert(low[i] < 0.3 and high[i] > 0.7)
-  # Seeking forward and replaying must agree with normal stepping.
+  air.sample(0.)
+  var start := air.passes.duplicate()
+  var fast := EscapePreview.Sand.Gusts.new(79)
+  fast.sample(0.)
+  var crossings := [0,0,0]
+  var quiet := [0,0,0]
+  for i in range(1,1201):
+    var previous := air.passes.duplicate()
+    var rapid := fast.passes.duplicate()
+    air.sample(i/30.)
+    fast.sample(i*2.03/30.)
+    for j in air.passes.size():
+      var gust := air.passes[j]
+      assert(gust.z > 0. and gust.w >= 0. and gust.w <= 1.)
+      if gust.x < previous[j].x:
+        assert(gust.w == 0. and previous[j].w == 0.)
+      if fast.passes[j].x < rapid[j].x:
+        assert(fast.passes[j].w == 0. and rapid[j].w == 0.)
+      if gust.w == 0.:
+        quiet[j] += 1
+      if previous[j].x < 0. and gust.x >= 0.:
+        assert(gust.w > .5)
+        crossings[j] += 1
+  for j in crossings.size():
+    assert(crossings[j] >= 8 and quiet[j] > 0)
   var direct := EscapePreview.Sand.Gusts.new(1535)
-  direct.sample(40.0)
-  other.sample(40.0)
-  assert(air.layers == direct.layers and air.layers != other.layers)
-  assert(air.front == direct.front and air.eddy == direct.eddy and air.travel == direct.travel)
-  air.sample(0.0)
-  air.sample(40.0)
-  assert(air.front == direct.front and air.layers == direct.layers and air.travel == direct.travel)
+  direct.sample(40.)
+  other.sample(40.)
+  assert(air.passes == direct.passes and air.passes != other.passes)
+  air.sample(0.)
+  assert(air.passes == start)
 
 func check_escape_preview(demo: EscapePreview) -> void:
   check_escape_gusts()
@@ -765,14 +748,15 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(frame.socket.get_parent() == icon and frame.socket.get_index() < energy.get_index())
   assert(frame.socket.position.is_equal_approx(icon.size * 0.5))
   assert(frame.pit.is_equal_approx(frame.to_local(frame.socket.global_position)))
-  assert(frame.grains.multimesh.instance_count == 514)
-  assert(frame.Orbit.BODIES.size() + frame.grains.multimesh.instance_count == 530)
-  assert(frame.front_orbit.mesh == frame.rear_orbit.mesh)
-  assert(frame.front_orbit.material != frame.rear_orbit.material)
-  assert(frame.rear_orbit.show_behind_parent and frame.rear_orbit.get_parent() == demo.card.get_node("%Frame"))
-  assert(frame.rear_orbit.global_transform.is_equal_approx(frame.front_orbit.global_transform))
-  assert(frame.rear_orbit.material.get_shader_parameter("back"))
-  assert(not frame.front_orbit.material.get_shader_parameter("back"))
+  assert(frame.grains.multimesh.instance_count == frame.STREAM_COUNT)
+  assert(frame.foreground_wind.material.get_shader_parameter("has_wood"))
+  assert(not frame.background_wind.material.get_shader_parameter("has_wood"))
+  assert(frame.foreground_wind.mesh == frame.background_wind.mesh)
+  assert(frame.foreground_wind.material != frame.background_wind.material)
+  assert(frame.background_wind.show_behind_parent and frame.background_wind.get_parent() == demo.card.get_node("%Frame"))
+  assert(frame.background_wind.global_transform.is_equal_approx(frame.foreground_wind.global_transform))
+  assert(frame.background_wind.material.get_shader_parameter("back"))
+  assert(not frame.foreground_wind.material.get_shader_parameter("back"))
   assert(frame.grains.material.get_shader_parameter("medallion").is_equal_approx(frame.pit))
   assert(frame.worm.lip.get_size() == Vector2(316, 419))
   assert(frame.worm.teeth.get_size() == Vector2(219, 146))
@@ -794,15 +778,16 @@ func check_escape_preview(demo: EscapePreview) -> void:
   # Six independently tumbling pieces and one brief foreground pass.
   # Snapshot the packed array before the next frame reuses its storage.
   var start: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
-  var initial: Vector2 = frame.front_orbit.material.get_shader_parameter("storm")
-  assert(initial == frame.rear_orbit.material.get_shader_parameter("storm"))
+  var original_gusts := frame.gusts.passes.duplicate()
+  var initial: Vector2 = frame.foreground_wind.material.get_shader_parameter("storm")
+  assert(initial == frame.background_wind.material.get_shader_parameter("storm"))
   assert(start.size() == 7 and start[6].x > 1000)
   demo._process(1.9)
   var moving: PackedVector4Array = frame.wind.get_shader_parameter("stones").duplicate()
-  var rolled: Vector2 = frame.front_orbit.material.get_shader_parameter("storm")
-  assert(rolled != initial and rolled == frame.rear_orbit.material.get_shader_parameter("storm"))
+  var rolled: Vector2 = frame.foreground_wind.material.get_shader_parameter("storm")
+  assert(rolled != initial and rolled == frame.background_wind.material.get_shader_parameter("storm"))
   assert(rolled == Vector2(frame.wind_time,frame.wind_level))
-  assert(frame.front_orbit.material.get_shader_parameter("phase") == frame.phase)
+  assert(frame.foreground_wind.material.get_shader_parameter("phase") == frame.phase)
   assert(moving[6].x > 0 and moving[6].x < 1000)
   for i in 6:
     assert(start[i].z == moving[i].z and start[i].w != moving[i].w)
@@ -810,18 +795,15 @@ func check_escape_preview(demo: EscapePreview) -> void:
   demo._unhandled_key_input(key_event(KEY_SPACE))
   demo._process(0.7)
   assert(frame.wind.get_shader_parameter("stones") == moving)
-  assert(frame.front_orbit.material.get_shader_parameter("storm") == rolled)
+  assert(frame.foreground_wind.material.get_shader_parameter("storm") == rolled)
   assert(is_equal_approx(frame.grains.material.get_shader_parameter("phase"), 1.9))
-  assert(frame.dunes.get_shader_parameter("front") == frame.gusts.front)
-  assert(frame.grains.material.get_shader_parameter("eddy") == frame.gusts.eddy)
-  assert(frame.grains.material.get_shader_parameter("layers") == frame.gusts.layers)
-  assert(frame.dunes.get_shader_parameter("layers") == frame.gusts.layers)
-  assert(is_equal_approx(frame.dunes.get_shader_parameter("travel"), frame.gusts.travel))
+  for mat in [frame.dunes,frame.grains.material,frame.foreground_wind.material,frame.background_wind.material]:
+    assert(mat.get_shader_parameter("gusts") == frame.gusts.passes)
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0)
   assert(frame.wind.get_shader_parameter("stones") == start)
-  assert(frame.front_orbit.material.get_shader_parameter("storm") == initial)
-  assert(frame.gusts.travel == 0.0 and frame.gusts.front.z == 0.0)
+  assert(frame.foreground_wind.material.get_shader_parameter("storm") == initial)
+  assert(frame.gusts.passes == original_gusts)
   demo._process(8.0)
   assert(demo.count == 4 and frame.scatter == 0.0 and frame.tension == 0.0)
   assert(frame.wind.get_shader_parameter("flight") == 0.0)
@@ -967,7 +949,7 @@ func check_escape_preview(demo: EscapePreview) -> void:
   assert(demo.card.position.y == demo.size.y - 50)
   demo._unhandled_key_input(key_event(KEY_V))
   demo._process(0)
-  assert(not frame.socket.visible and not frame.rear_orbit.visible)
+  assert(not frame.socket.visible and not frame.background_wind.visible)
   assert(demo.card.visible and demo.card.scale.x < 1 and not frame.visible)
   assert(demo.surface.texture == art and not demo.surface.material and not demo.detail.material)
   demo._unhandled_key_input(key_event(KEY_R))
@@ -1014,16 +996,18 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.worm == other.worm and fx.socket != other.socket and fx.cloud != other.cloud)
   assert(fx.grains.multimesh == other.grains.multimesh)
   assert(fx.grains.material != other.grains.material)
-  assert(fx.dunes != other.dunes and fx.gusts.layers != other.gusts.layers)
+  assert(fx.dunes != other.dunes and fx.gusts.passes != other.gusts.passes)
   assert(fx.gusts != other.gusts)
   assert(fx.wind != other.wind)
   var idle: PackedVector4Array = other.wind.get_shader_parameter("stones").duplicate()
   assert(fx.fangs == 1 and other.fangs == 1)
-  assert(fx.front_orbit.material.get_shader_parameter("trees"))
-  for n in [1,2,4]:
-    var tree = fx.rear_orbit.material.get_shader_parameter("stump%d" % n)
-    assert(tree.resource_path == fx.Orbit.WOOD % n)
-    assert(tree == other.front_orbit.material.get_shader_parameter("stump%d" % n))
+  var wood = fx.foreground_wind.material.get_shader_parameter("wood")
+  assert(wood.resource_path == fx.Crosswind.WOOD)
+  assert(wood == other.foreground_wind.material.get_shader_parameter("wood"))
+  for mat in [fx.foreground_wind.material,fx.background_wind.material]:
+    assert(mat.get_shader_parameter("has_sand"))
+    assert(mat.get_shader_parameter("clouds").resource_path == fx.Crosswind.CLOUD)
+    assert(mat.get_shader_parameter("sand").resource_path == fx.Crosswind.SAND)
   # Simulate two copies, a cost increase, a discount and a hidden value.
   var energy := cards[0].get_node("%EnergyLabel") as Label
   var calm: float = other.wind_level
@@ -1048,7 +1032,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.pulse.z == 0.)
   first._process(.31)
   assert(fx.pulse.x == 0. and fx.pulse.z > .99 and other.pulse.z == 0.)
-  for mat in [fx.dunes, fx.grains.material, fx.front_orbit.material, fx.rear_orbit.material]:
+  for mat in [fx.dunes, fx.grains.material, fx.foreground_wind.material, fx.background_wind.material]:
     assert(mat.get_shader_parameter("pulse") == fx.pulse)
     assert(mat.get_shader_parameter("storm") == Vector2(fx.wind_time,fx.wind_level))
   first.card_drawn()
@@ -1062,12 +1046,12 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(is_equal_approx(fx.grains.material.get_shader_parameter("phase"), fx.phase))
   assert(is_equal_approx(other.grains.material.get_shader_parameter("phase"), other.phase))
   assert(fx.phase > other.phase)
-  assert(fx.front_orbit.mesh == other.front_orbit.mesh)
-  assert(fx.front_orbit.material != other.front_orbit.material)
-  assert(fx.front_orbit.material.get_shader_parameter("storm") != other.front_orbit.material.get_shader_parameter("storm"))
+  assert(fx.foreground_wind.mesh == other.foreground_wind.mesh)
+  assert(fx.foreground_wind.material != other.foreground_wind.material)
+  assert(fx.foreground_wind.material.get_shader_parameter("storm") != other.foreground_wind.material.get_shader_parameter("storm"))
   assert(fx.burrow.mouth != other.burrow.mouth)
   assert(fx.burrow.mouth.get_shader_parameter("shut") == other.worm.shut)
-  assert(fx.gusts.travel > other.gusts.travel)
+  assert(fx.wind_time > other.wind_time)
   assert(fx.wind.get_shader_parameter("stones") != idle)
   assert(other.wind.get_shader_parameter("stones") == idle)
   var anchor: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
@@ -1079,10 +1063,10 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(is_equal_approx(fx.dunes.get_shader_parameter("pull").y, fx.lean))
   assert(is_equal_approx(fx.wind.get_shader_parameter("stride_cue").z, fx.lean))
   first.hide()
-  assert(not fx.socket.visible and not fx.rear_orbit.visible and not fx.burrow.visible)
+  assert(not fx.socket.visible and not fx.background_wind.visible and not fx.burrow.visible)
   first.show()
-  assert(fx.socket.visible and fx.rear_orbit.visible and fx.burrow.visible)
-  assert(fx.rear_orbit.global_transform.is_equal_approx(fx.front_orbit.global_transform))
+  assert(fx.socket.visible and fx.background_wind.visible and fx.burrow.visible)
+  assert(fx.background_wind.global_transform.is_equal_approx(fx.foreground_wind.global_transform))
   assert(fx.burrow.foot_axis.is_equal_approx(fx.get_global_transform_with_canvas().x))
   assert(fx.burrow.front_skin.get_shader_parameter("wrists") != fx.burrow.rear_skin.get_shader_parameter("wrists"))
   assert(fx.burrow.get_global_transform_with_canvas().origin.is_equal_approx(anchor))
@@ -1098,7 +1082,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   cards[0].position.y -= 190
   first._process(0.12)
   assert(fx.cloud.visible and not other.cloud.visible)
-  assert(fx.pulse.x == 362. and fx.pulse.z > .95 and other.pulse.z == 0.)
+  assert(fx.pulse.x == fx.CONTACT.x and fx.pulse.z > .95 and other.pulse.z == 0.)
   assert(fx.scatter > .9 and other.scatter == 0.)
   energy.text = "2"
   assert(fx.wind.extension > 0.9 and fx.wind.recovery > 0)
@@ -1126,7 +1110,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
     assert(not frame.effect.burrow.visible and not frame.effect.burrow.foreground.visible)
     var socket = frame.effect.socket
     var floor_fx = frame.effect.burrow
-    var back = frame.effect.rear_orbit
+    var back = frame.effect.background_wind
     var grains = frame.effect.grains
     frame.detach()
     assert(not back.visible)
@@ -1296,7 +1280,7 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
         else:
           assert(layer.effect.cloud == null and layer.effect.burrow == null)
           assert(layer.effect.grains == null)
-          assert(layer.effect.front_orbit == null and layer.effect.rear_orbit == null)
+          assert(layer.effect.foreground_wind == null and layer.effect.background_wind == null)
           assert(layer.surface.material == layer.effect.wind)
           assert(layer.effect.wind.extension > 0.99)
       if id == "regret":

@@ -7,8 +7,8 @@ varying vec4 shade;
 const vec2 CONTACT = vec2(80.0, -17.0);
 const float STRIKE = 0.044;
 const vec3 INK = vec3(53.0, 20.0, 36.0) / 255.0;
-const vec3 OCHRE = vec3(213.0, 128.0, 41.0) / 255.0;
-const vec3 SUN = vec3(255.0, 225.0, 147.0) / 255.0;
+const vec3 OCHRE = vec3(196.0, 139.0, 74.0) / 255.0;
+const vec3 SUN = vec3(248.0, 214.0, 159.0) / 255.0;
 const vec3 SHALE = vec3(29.0, 54.0, 85.0) / 255.0;
 const vec3 SLATE = vec3(87.0, 134.0, 171.0) / 255.0;
 

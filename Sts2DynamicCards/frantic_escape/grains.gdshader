@@ -1,10 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 #include "res://Sts2DynamicCards/frantic_escape/current.gdshaderinc"
-#include "res://Sts2DynamicCards/frantic_escape/air_path.gdshaderinc"
 
 uniform bool join_art;
-uniform float scatter;
 const float FILTER = .68;
 varying vec2 local;
 varying vec2 size_px;
@@ -12,63 +10,42 @@ varying vec2 size_px;
 void vertex() {
   float seed = INSTANCE_CUSTOM.x;
   float grain = INSTANCE_CUSTOM.w;
-  float offset = INSTANCE_CUSTOM.y/1380.;
-  float turn = storm.x/3.2+offset;
-  float speed = INSTANCE_CUSTOM.z/79.;
+  float drift = INSTANCE_CUSTOM.y;
+  float speed = INSTANCE_CUSTOM.z;
   float strength = storm.y;
-  float fine = sin(seed*11.+phase*3.8);
-  vec2 p;
-  vec2 flow = vec2(.964,-.266);
-  float fade = 1.;
-  float perspective = 1.;
-  if (INSTANCE_ID%4!=0) {
-    float lane = float((INSTANCE_ID/4)%4);
-    float spread = (grain-.5)*(32.+28.*strength)+7.*fine;
-    vec4 pos = air_path(turn*speed,lane,spread,scatter);
-    p = pos.xy;
-    vec2 tangent = air_path(turn*speed+.001,lane,spread,scatter).xy-p;
-    flow = tangent/max(.001,length(tangent));
-    p.y += 12.*sin(seed*4.+storm.x*3.1) + (grain-.5)*(11.+16.*strength);
-    fade = lane_weight(lane);
-    if (pos.z < 0.) fade *= smoothstep(0.,7.,card_edge(p))*.63;
-    perspective = pos.w;
-  } else {
-    // Flatter crosswind threads the roots. Each grain has its own
-    // start time and arc, so the stream carries on as the cost changes.
-    float u = fract(turn*1.89*speed);
-    float location = INSTANCE_CUSTOM.y+bed_shift+travel*75.;
-    vec2 layer = layer_at(location);
-    float gust = gust_at(front,location)+gust_at(eddy,location);
-    float height = float((INSTANCE_ID/4)%3);
-    float h = height==0. ? -185. : (height==1. ? 20. : 188.);
-    p = vec2(mix(-236.,236.,u),h+sin(seed)*27.);
-    p.y -= 65.*u+pull.x*17.+12.*sin(PI*u)+grain*13.;
-    p.y += 7.*fine + 6.*layer.y - 11.*gust;
-    fade = sin(u*PI)*(.29+.72*strength)*(.76+.45*layer.x+.28*gust);
+  int lane = INSTANCE_ID%3;
+  float u = fract(drift+storm.x*speed);
+  vec4 gust = gusts[lane];
+  float height = lane_height(lane);
+  float x = mix(-252.,252.,u);
+  float force = gust_at(gust,x);
+  // Suspended fines drift through the gust. Larger grains skip once
+  // close to the sand and slow down at the end of their flight.
+  float skip = sin(PI*u);
+  float y = height + .7*gust.y + (29.+strength*12.)*sin(seed*4.);
+  y -= x*.115+skip*(grain*8.+force*13.);
+  y += 3.*sin(phase*3.2+seed)+4.*pull.x;
+  vec2 p = vec2(x-14.*pull.y,y);
+  float fade = (.34+.65*force)*(.70+.39*strength);
+  if (lane==2) fade *= .58*(1.-pull.x*.54);
+  if (INSTANCE_ID%5==2) {
+    float caught = gust_at(gusts[0],-135.);
+    p = vec2(-153.+u*176.,21.+10.*sin(seed*7.)-(19.+24.*caught)*skip);
+    fade = sin(PI*u)*(.50+.38*caught)*(.55+.55*strength);
   }
-  p.x -= pull.y*8.;
   if (join_art && INSTANCE_ID%11==0) {
-    float beat = (1.-smoothstep(0.,144.,arc_distance(pulse.w,362.)))*(1.-pull.x);
-    float follow = max(beat,pressure_wave(362.));
-    float u = fract(seed+phase*1.86);
-    if (follow>.16) {
-      p = mix(vec2(81.,-17.),vec2(175.,-52.+21.*grain),u);
-      flow = normalize(vec2(1.,-.32+.33*cos(PI*u)));
-      p.y += 19.*sin(PI*u)*sin(seed*11.);
-      fade = smoothstep(.16,.59,follow)*sin(PI*u);
-    } else fade *= 1.-smoothstep(.0,.16,follow);
+    float step_down = pulse.w;
+    p = vec2(81.+u*130.,-17.-18.*u+sin(seed*6.)*21.*skip);
+    fade = step_down*skip;
   }
-  fade *= air_window(p,medallion,join_art);
-  fade *= 1.-smoothstep(213.,239.,abs(p.x));
-  fade *= 1.-smoothstep(258.,290.,abs(p.y));
-  COLOR.rgb = mix(COLOR.rgb,vec3(1.,.908,.63),.49*strength+.49*scatter);
-  COLOR.a *= fade*(.78+.22*fine);
-  float scale = max(.1,length((CANVAS_MATRIX * MODEL_MATRIX)[0].xy));
-  // Streaks follow the projected tangent, especially on the near pass.
-  float streak = smoothstep(.30,.95,grain)*(.45+strength+.64*scatter);
-  float radius = (.50+.58*grain+.33*strength+.46*scatter)*scale*perspective;
-  size_px = radius*vec2(1.+2.45*streak,1.-.31*streak);
+  fade *= readable(p,join_art)*margin(p);
+  fade *= smoothstep(.0,.13,u)*(1.-smoothstep(.8,1.,u));
+  COLOR.a *= fade*(.73+.27*sin(seed+phase*3.));
+  float scale = max(.1,length((CANVAS_MATRIX*MODEL_MATRIX)[0].xy));
+  float radius = (.65+.64*grain+.27*strength)*scale;
+  size_px = radius*vec2(1.1+.94*force+.77*strength,.82);
   local = (UV*2.-1.)*(size_px+FILTER);
+  vec2 flow = normalize(vec2(1.,-.115-.23*cos(PI*u)*grain));
   VERTEX = p+(flow*local.x+vec2(-flow.y,flow.x)*local.y)/scale;
 }
 
@@ -77,6 +54,5 @@ void fragment() {
   vec2 coverage = overlap/(2.*FILTER);
   vec2 q = local/max(vec2(.1),size_px);
   float point = 1.-smoothstep(.42,1.68,dot(q,q)*.77);
-  float shade = .88+.12*clamp(q.x,-1.,1.);
-  COLOR *= vec4(vec3(shade),coverage.x*coverage.y*(.36+.64*point));
+  COLOR.a *= coverage.x*coverage.y*(.36+.64*point);
 }

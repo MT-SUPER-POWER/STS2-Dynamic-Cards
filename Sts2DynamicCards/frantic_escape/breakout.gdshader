@@ -49,8 +49,8 @@ void fragment() {
   float impact = smoothstep(0.,.033,t) * (1.-smoothstep(.086,.58,t));
   float grain = hash(floor((q - vec2(t*315.,0.))*1.42));
   float opacity = front*width*gap*tail*impact;
-  vec3 ochre = mix(vec3(.47,.126,.031),vec3(1.,.64,.124),smoothstep(.18,.67,dust));
-  vec3 warm = mix(ochre,vec3(1.,.9,.58),(.80-.61*expansion)*fine + grain*.19);
+  vec3 ochre = mix(vec3(.44,.221,.087),vec3(.919,.715,.432),smoothstep(.18,.67,dust));
+  vec3 warm = mix(ochre,vec3(.984,.851,.63),(.80-.61*expansion)*fine + grain*.19);
   float fade = 1. - smoothstep(263.,315.,length((UV-.5)*640.));
   COLOR = vec4(warm,opacity*(.57 + .38*grain)*smoothstep(.11,.61,dust)*fade) * tint;
 }
