@@ -133,6 +133,8 @@ Now supports **14 original cards**, each with independent Frame and Artwork togg
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 | [Soot](workshop/asset/Soot.gif) | On draw, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Shift focus away and the ash settles. On exhaust, the wick burns through the artwork as pinholes spread inward from the scorched frame. Wisps of smoke rise from the last embers. |
 
+<br />
+
 ---
 
 <div align="center">
