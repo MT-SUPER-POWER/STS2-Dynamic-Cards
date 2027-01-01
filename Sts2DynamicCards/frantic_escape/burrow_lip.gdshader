@@ -28,10 +28,10 @@ void vertex() {
     thrown.y -= flash*(9.+36.*u + 13.*cos(seed*15.));
     p = mix(p,thrown,smoothstep(.0,.17,kick));
   }
-  rad = INSTANCE_CUSTOM.z*(1.+.36*flash);
+  rad = INSTANCE_CUSTOM.z*(.84+.16*flash);
   local = VERTEX * rad;
   VERTEX = p + local;
-  shade = vec4(mix(COLOR.rgb,vec3(1.,.88,.52),flash), COLOR.a * strength * sin(PI * u));
+  shade = vec4(mix(COLOR.rgb,vec3(1.,.88,.52),flash), COLOR.a * strength * sin(PI * u) * (.78-.19*flash));
 }
 
 void fragment() {

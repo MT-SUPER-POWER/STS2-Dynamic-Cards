@@ -8,7 +8,8 @@ const Sand := preload("res://Sts2DynamicCardsCode/frantic_escape/sand.gd")
 const SIZE := Vector2(512, 576)
 const GRID := Vector2i(138, 180)
 const KICK := Vector2(.94, .342)
-const FINISH := 1.42
+const FINISH := 1.24
+const LANDING := Vector2(.80, 1.075)
 static var grains: MultiMesh
 
 var capture: SubViewport
@@ -86,7 +87,8 @@ func advance(time: float, target: Vector2) -> void:
   stream.visible = time < FINISH
   # A short spray of grit marks contact. Cut it off before the return gust.
   burst.scale = Vector2.ONE * .51
-  burst.position = Sand.CONTACT * .49 + KICK * (42. * smoothstep(Sand.STRIKE,.106,time))
+  var contact := maxf(0., time-Sand.STRIKE)
+  burst.position = Sand.CONTACT * .49 + KICK * (33.*(1.-exp(-31.*contact)) + 238.*contact)
   burst.modulate.a = 1. - smoothstep(.096,.181,time)
 
 func restore() -> void:

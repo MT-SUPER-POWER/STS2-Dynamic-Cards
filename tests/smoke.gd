@@ -589,7 +589,11 @@ func check_escape_discard() -> void:
       assert(not flight.sheet.visible and flight.stream.visible)
       var dest: Vector2 = flight.stream.material.get_shader_parameter("target")
       assert((flight.transform * dest).is_equal_approx(demo.pile.position))
-      demo._process(.96)
+      demo._process(.16)
+      assert(demo.pile.scale.x*demo.pile.texture.get_width() > 95.)
+      demo._process(.33)
+      assert(not flight.visible and demo.card.modulate.a < 1.)
+      demo._process(.27)
     assert(not demo.sand_demo and demo.discard == null and not demo.pile.visible)
     assert(flight.rerouted.is_empty() and demo.card.modulate.a == 1.)
     await process_frame
@@ -804,18 +808,25 @@ func check_escape_preview(demo: EscapePreview) -> void:
       demo._process(0.02)
       assert(demo.burrow.radius == opening)
       var poised_height := demo.burrow.rise
+      var open_lip := demo.burrow.face_size
       assert(frame.wind.compression > 1.0 and frame.wind.extension == 0)
       assert(not frame.cloud.visible and frame.scatter == 0)
       demo._process(0.08)
       var closing := demo.burrow.radius
+      var lunge := demo.burrow.rise
+      assert(lunge > poised_height + 10.)
+      assert(demo.burrow.snap > 0. and demo.burrow.snap < 1.)
       assert(closing.x < opening.x and closing.y < opening.y * 0.72)
       assert(frame.wind.extension > 0.99 and frame.cloud.visible)
       var contact := frame.cloud.position + frame.cloud.size * 0.5
       assert(contact.is_equal_approx(frame.trail * frame.CONTACT))
       demo._process(0.10)
-      assert(demo.burrow.rise > poised_height + 10.)
+      # The head is already descending as the lips meet. Sand fills the
+      # old opening rather than leaving a second hole above the teeth.
+      assert(demo.burrow.rise < lunge and demo.burrow.face_size.y < open_lip.y*.5)
       assert(demo.burrow.mouth.get_shader_parameter("snap") == 1.)
-      assert(demo.burrow.face_size.y > demo.burrow.radius.y*2.)
+      assert(demo.burrow.bed.get_shader_parameter("snap") == 1.)
+      assert(is_equal_approx(demo.burrow.mouth.get_shader_parameter("collapse"), demo.burrow.collapse))
       assert(demo.burrow.snap == 1 and demo.burrow.radius.y < opening.y * 0.3)
       assert(demo.burrow.radius.x < closing.x and demo.burrow.position == anchor)
       assert(demo.burrow.bed.get_shader_parameter("radius") == demo.burrow.radius)

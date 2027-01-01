@@ -242,7 +242,7 @@ func pose_discard() -> void:
     return
   pile.position = size - Vector2(81, 89)
   var age := clock - launched if demo < 0 else 0.
-  var receive := sin(PI*smoothstep(.91,1.25,age))
+  var receive := sin(PI*smoothstep(Discard.LANDING.x,Discard.LANDING.y,age))
   pile.scale = Vector2.ONE * (80.+18.*receive) / pile.texture.get_size()
   pile.modulate = Color.WHITE + Color(.44,.33,.16,0.)*receive
   if demo >= 0:

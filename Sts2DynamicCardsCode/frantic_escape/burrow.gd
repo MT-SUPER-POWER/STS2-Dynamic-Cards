@@ -111,35 +111,39 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool, 
   foot_axis = axis
   bottom = edge
   var played := age < 1.0
-  snap = smoothstep(0.04, 0.16, age) if played else 0.0
+  snap = smoothstep(.045, .151, age) if played else 0.
   collapse = .09*snap + .91*smoothstep(.16, .44, age) if played else 0.0
   strength = smoothstep(0, 0.32, height) * smoothstep(-6, 19, -bottom.y)
   if played:
     strength *= 1 - smoothstep(0.18, 0.46, age)
   reach = smoothstep(0.16, 0.72, height)
   if played:
-    reach *= 1 - smoothstep(0, 0.23, age)
+    reach *= 1 - smoothstep(.014, .175, age)
   visible = enabled and worm.lip != null and strength > 0.001
   foreground.visible = visible
   if not visible:
     return
   foreground.global_transform = global_transform
-  # The teeth close before the pit fills. The painted lip stays
-  # round for a moment, even when the opening is almost shut.
-  var thrust := smoothstep(.015,.135,age)*(1.-smoothstep(.16,.36,age))
-  rise = (4. + 4.*reach + 1.4*sin(phase*3.1) + 29.*thrust)*(1.-collapse)
+  # The far lip opens on the way up. Both lips pinch shut before the
+  # head sinks. The ground ring keeps its own footprint around the throat.
+  var thrust := smoothstep(.01, .105, age) * (1.-smoothstep(.16, .34, age))
+  var breath := sin(phase*3.1)
+  rise = (5. + 3.*reach + 1.1*breath + (22.-9.*snap)*thrust)*(1.-collapse)
   radius = Vector2(126 - 11*height, 28 + 7*height)
   radius *= Vector2(1 - .12*snap, 1 - .70*snap) * (1 - .84*collapse)
-  centre = Vector2(clampf(bottom.x*.10,-9.,9.)*reach,9.-rise)
-  face_size = Vector2(radius.x*.76, (20.+9.*height+6.*thrust)*(1.-.86*collapse))
+  centre = Vector2(clampf(bottom.x*.10,-9.,9.)*reach, 6.-rise)
+  var opening := (18.+11.*height+1.5*breath+6.*thrust)*(1.-.65*snap)
+  face_size = Vector2(radius.x*.83, opening*(1.-.86*collapse))
   mouth.set_shader_parameter("phase", phase)
   mouth.set_shader_parameter("snap", snap)
+  mouth.set_shader_parameter("collapse", collapse)
   mouth.set_shader_parameter("strength", strength)
   mouth.set_shader_parameter("size", face_size)
   mouth.set_shader_parameter("centre", centre)
   pose_joints(rear_skin, false)
   pose_joints(front_skin, true)
   bed.set_shader_parameter("centre", centre)
+  bed.set_shader_parameter("snap", snap)
   bed.set_shader_parameter("face_size", face_size)
   bed.set_shader_parameter("phase", time)
   bed.set_shader_parameter("strength", strength)

@@ -3,6 +3,7 @@ render_mode unshaded;
 uniform float phase;
 uniform float strength;
 uniform float collapse;
+uniform float snap;
 uniform vec2 radius;
 uniform vec2 centre;
 uniform vec2 face_size;
@@ -56,12 +57,24 @@ void fragment() {
     vec2 uv = vec2(.48+neck.x*.46,.29+neck.y*.23);
     vec4 hide = texture(body_art,uv);
     float chin = sqrt(max(.0,1.-neck.x*neck.x));
-    float cover = smoothstep(.09,.32,neck.y)*(1.-smoothstep(.58,1.,p.y/ground.y+.28*(1.-chin)));
-    cover *= 1.-smoothstep(.78,.94,abs(neck.x)+.04*neck.y);
-    color = mix(color,hide.rgb*(.66+.13*chin),cover*hide.a);
+    float bank = p.y/ground.y+.31*(1.-chin)+.074*sin(spiral*4.);
+    float cover = smoothstep(.09,.32,neck.y)*(1.-smoothstep(.21,.66,bank));
+    cover *= 1.-smoothstep(.72,.93,abs(neck.x)+.09*neck.y);
+    color = mix(color,hide.rgb*vec3(.59,.49,.41)*(.76+.24*chin),cover*hide.a);
     alpha = max(alpha,cover*hide.a);
   }
   float haze = (1.-smoothstep(.81,1.65,surface)) * smoothstep(.46,1.1,surface);
   color = mix(color,vec3(.84,.65,.43),haze*(.27+.36*h));
+  // The foreground bank catches falling sand as the head withdraws.
+  float lip = smoothstep(.10,.69,q.y)*smoothstep(.38,.92,r)*(1.-smoothstep(.94,1.43,surface));
+  color = mix(color,vec3(.77,.49,.22),lip*(.38+.42*h));
+  // As the lips meet, the dark opening fills from both sides. Keep a
+  // short contact shadow just underneath the retreating head.
+  float settle = smoothstep(.24,.96,snap);
+  float fill = settle*(1.-smoothstep(.68,1.16,surface));
+  vec3 silt = mix(vec3(.46,.255,.12),vec3(.80,.57,.32),.35*h+.39*bands+.26*grain);
+  float shadow = 1.-smoothstep(.0,.42,abs(q.y+.07*sin(spiral)));
+  silt *= 1.-.76*shadow*(1.-smoothstep(.12,.67,collapse));
+  color = mix(color,silt,fill*.93);
   COLOR = vec4(color,alpha*strength) * tint;
 }

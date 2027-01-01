@@ -6,17 +6,17 @@ uniform vec2 kick_axis; // local direction of the painted slope
 const float STRIKE = .044;
 const vec2 IMPACT = vec2(80.,-17.);
 
-// Compress, kick, overshoot back, then settle. A detached speck samples
-// this pose at its own release time, so it cannot follow the rebound.
+// The kick accelerates the whole print along the slope. Only the tilt
+// springs back. Grains inherit the pose at their own release time.
 vec2 card_at(vec2 point, float time) {
   float windup = smoothstep(0.,STRIKE,time);
-  float shove = smoothstep(STRIKE,.106,time);
-  float recoil = smoothstep(.106,.205,time);
-  float settle = smoothstep(.205,.306,time);
-  float force = -.16*windup + 1.16*shove - 1.14*recoil + .24*settle;
-  float angle = .083*force - .019*(recoil-settle);
+  float flight = max(0.,time-STRIKE);
+  float shove = 1.-exp(-31.*flight);
+  float turn = smoothstep(.111,.23,time);
+  float angle = -.014*windup + .108*shove - .112*turn + .038*smoothstep(.23,.39,time);
   vec2 x = vec2(cos(angle),sin(angle));
-  return mat2(x,vec2(-x.y,x.x))*point + kick_axis*(49.*force);
+  float distance_px = -7.*windup + 40.*shove + 238.*flight;
+  return mat2(x,vec2(-x.y,x.x))*point + kick_axis*distance_px;
 }
 
 float hash21(vec2 p) {
@@ -50,8 +50,8 @@ float loose_at(vec2 p,float metal) {
   float along = dot(d,-kick_axis);
   float across = abs(dot(d,vec2(-kick_axis.y,kick_axis.x)));
   float ripple = noise(p*.034) + .52*noise(p*.103) + .25*noise(p*.31);
-  float front = .174 + .00103*max(0.,along) + .00037*across + .072*(ripple-.84);
-  return mix(clamp(front,.158,.515),.60+.00059*(p.x-p.y-120.)+.043*(ripple-.8),metal);
+  float front = .148 + .00097*max(0.,along) + .00034*across + .072*(ripple-.84);
+  return mix(clamp(front,.135,.474),.532+.00059*(p.x-p.y-120.)+.043*(ripple-.8),metal);
 }
 
 vec3 mineral(float v) {
