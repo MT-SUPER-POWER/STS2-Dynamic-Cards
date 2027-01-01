@@ -12,9 +12,9 @@ static var pair: ArrayMesh
 static func make_bowl() -> ArrayMesh:
   var verts := PackedVector2Array()
   var data := PackedVector2Array()
-  for i in range(0,Shape.POINTS.size(),3):
+  for i in range(0,Shape.POINTS.size(),4):
     verts.append(Vector2(Shape.POINTS[i],Shape.POINTS[i+1])*.001)
-    data.append(Vector2(Shape.POINTS[i+2]*.001,0.))
+    data.append(Vector2(Shape.POINTS[i+2],Shape.POINTS[i+3])*.001)
   return mesh(verts,data,PackedInt32Array(Shape.FACES))
 
 static func make_pair() -> ArrayMesh:
@@ -38,7 +38,7 @@ static func mesh(verts: PackedVector2Array, data: PackedVector2Array, indices: P
   arrays[Mesh.ARRAY_INDEX] = indices
   var result := ArrayMesh.new()
   result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-  result.custom_aabb = AABB(Vector3(-245,-225,-1),Vector3(490,295,2))
+  result.custom_aabb = AABB(Vector3(-245,-225,-1),Vector3(490,420,2))
   return result
 
 static func mount(parent: Node2D, geometry: ArrayMesh, shader: Shader) -> ShaderMaterial:
@@ -54,6 +54,7 @@ static func open(parent: Node2D, worm: Worm) -> ShaderMaterial:
   if not bowl:
     bowl = make_bowl()
   var face := mount(parent, bowl, Mouth)
+  face.set_shader_parameter("body_art", worm.body)
   face.set_shader_parameter("rim", worm.lip)
   face.set_shader_parameter("fold", worm.fold)
   face.set_shader_parameter("throat", worm.throat)

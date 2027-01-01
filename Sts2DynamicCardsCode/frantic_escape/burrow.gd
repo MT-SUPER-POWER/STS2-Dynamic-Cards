@@ -37,6 +37,10 @@ var face_size := Vector2.ZERO
 var rear_skin: ShaderMaterial
 var front_skin: ShaderMaterial
 var rise := 0.0
+var descent := 0.0
+var _biting := false
+var _lift := 0.0
+var _exposure := 0.0
 
 static func make_lip() -> MultiMesh:
   var mesh := MultiMesh.new()
@@ -83,7 +87,6 @@ func bind(model: Worm, parent: CanvasItem) -> void:
   area.material = bed
   area.show_behind_parent = true
   add_child(area)
-  bed.set_shader_parameter("body_art", worm.body)
   rear_skin = Rig.arms(self, worm, false)
   mouth = Rig.open(self, worm)
   if not shared_streams:
@@ -111,44 +114,40 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool, 
   foot_axis = axis
   bottom = edge
   var played := age < 1.0
-  snap = smoothstep(.045, .151, age) if played else 0.
-  collapse = .09*snap + .91*smoothstep(.16, .44, age) if played else 0.0
-  strength = smoothstep(0, 0.32, height) * smoothstep(-6, 19, -bottom.y)
+  # The hand may already be shrinking into the discard pile. Hold its
+  # launch height until the head has actually gone under the sand.
+  if not played or not _biting:
+    _lift = height
+    _exposure = smoothstep(0., .32, height) * smoothstep(-6., 19., -bottom.y)
+  _biting = played
+  snap = smoothstep(.045, .15, age) if played else 0.
+  descent = smoothstep(.142, .446, age) if played else 0.
+  collapse = smoothstep(.182, .436, age) if played else 0.
+  strength = _exposure * (1. - smoothstep(.344, .475, age) if played else 1.)
+  reach = smoothstep(.16, .72, _lift)
   if played:
-    strength *= 1 - smoothstep(0.18, 0.46, age)
-  reach = smoothstep(0.16, 0.72, height)
-  if played:
-    reach *= 1 - smoothstep(.014, .175, age)
-  visible = enabled and worm.lip != null and strength > 0.001
+    reach *= 1. - smoothstep(.026, .237, age)
+  visible = enabled and worm.lip != null and strength > .001
   foreground.visible = visible
   if not visible:
     return
   foreground.global_transform = global_transform
-  # The far lip opens on the way up. Both lips pinch shut before the
-  # head sinks. The ground ring keeps its own footprint around the throat.
-  var thrust := smoothstep(.01, .105, age) * (1.-smoothstep(.16, .34, age))
-  var breath := sin(phase*3.1)
-  rise = (5. + 3.*reach + 1.1*breath + (22.-9.*snap)*thrust)*(1.-collapse)
-  radius = Vector2(126 - 11*height, 28 + 7*height)
-  radius *= Vector2(1 - .12*snap, 1 - .70*snap) * (1 - .84*collapse)
-  centre = Vector2(clampf(bottom.x*.10,-9.,9.)*reach, 6.-rise)
-  var opening := (18.+11.*height+1.5*breath+6.*thrust)*(1.-.65*snap)
-  face_size = Vector2(radius.x*.83, opening*(1.-.86*collapse))
-  mouth.set_shader_parameter("phase", phase)
+
+  # The open throat tips up, the teeth seat and then the entire head
+  # dives. Neither the rim nor the ground is scaled down on withdrawal.
+  var thrust := smoothstep(.01, .134, age) if played else 0.
+  var breath := sin(phase*3.1)*(1.-thrust)
+  rise = 5. + 3.*reach + 1.1*breath + 24.*thrust - 81.*descent
+  radius = Vector2(126. - 11.*_lift, 28. + 7.*_lift)
+  centre = Vector2(clampf(bottom.x*.10,-9.,9.)*reach + 6.*thrust - 8.*descent, 6.-rise)
+  face_size = Vector2(radius.x*.83*(1.-.22*snap), 18.+11.*_lift+1.5*breath+4.*thrust)
+  pose_surface(bed)
+  pose_surface(mouth)
   mouth.set_shader_parameter("snap", snap)
-  mouth.set_shader_parameter("collapse", collapse)
-  mouth.set_shader_parameter("strength", strength)
   mouth.set_shader_parameter("size", face_size)
   mouth.set_shader_parameter("centre", centre)
   pose_joints(rear_skin, false)
   pose_joints(front_skin, true)
-  bed.set_shader_parameter("centre", centre)
-  bed.set_shader_parameter("snap", snap)
-  bed.set_shader_parameter("face_size", face_size)
-  bed.set_shader_parameter("phase", time)
-  bed.set_shader_parameter("strength", strength)
-  bed.set_shader_parameter("collapse", collapse)
-  bed.set_shader_parameter("radius", radius)
   streams_fx.set_shader_parameter("phase", time)
   streams_fx.set_shader_parameter("strength", strength)
   streams_fx.set_shader_parameter("elapsed", age)
@@ -159,6 +158,12 @@ func pose(time: float, height: float, age: float, edge: Vector2, enabled: bool, 
   lip_fx.set_shader_parameter("phase", time)
   lip_fx.set_shader_parameter("strength", strength)
   lip_fx.set_shader_parameter("radius", radius)
+
+func pose_surface(surface: ShaderMaterial) -> void:
+  surface.set_shader_parameter("phase", phase)
+  surface.set_shader_parameter("strength", strength)
+  surface.set_shader_parameter("radius", radius)
+  surface.set_shader_parameter("collapse", collapse)
 
 func pose_joints(skin: ShaderMaterial, near: bool) -> void:
   var roots := Vector4.ZERO

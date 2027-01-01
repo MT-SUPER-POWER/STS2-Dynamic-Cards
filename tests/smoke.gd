@@ -41,6 +41,7 @@ func run() -> void:
     demo.free()
   check_escape_comparison()
   check_escape_layers()
+  check_escape_descent()
   await check_escape_discard()
   check_wither_comparison()
   check_beckon_styles()
@@ -549,6 +550,43 @@ func check_escape_layers() -> void:
   assert(not both.fx.from_draw and both.fx.arrival_start == 0.)
   demo.free()
 
+func check_escape_descent() -> void:
+  var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
+  root.add_child(demo)
+  demo.set_process(false)
+  var pit := demo.burrow
+  var hand := Vector2(36., -125.)
+  pit.pose(2., 1., 1., hand, true)
+  var ground := pit.radius
+  var open := pit.face_size
+  var anchor := pit.global_position
+  pit.pose(2.16, 1., .16, hand, true)
+  var closed := pit.face_size
+  assert(pit.snap == 1. and closed.y > open.y and closed.y > closed.x*.4)
+  var height := pit.centre.y
+  var fill := pit.collapse
+  # Simulate the holder disappearing. The jaw keeps its volume and
+  # slides behind the foreground at the original viewport position.
+  for t: float in [.20,.24,.28,.32,.36,.40]:
+    pit.pose(2.+t, 0., t, Vector2.ZERO, true)
+    assert(pit.visible and pit.foreground.visible)
+    assert(pit.global_position == anchor and pit.radius == ground)
+    assert(pit.face_size.is_equal_approx(closed))
+    assert(pit.centre.y > height and pit.collapse > fill)
+    for mat in [pit.bed,pit.mouth]:
+      assert(mat.get_shader_parameter("radius") == ground)
+      assert(is_equal_approx(mat.get_shader_parameter("collapse"), pit.collapse))
+    height = pit.centre.y
+    fill = pit.collapse
+  assert(pit.centre.y > closed.y and pit.collapse > .9)
+  pit.pose(2.49, 0., .49, Vector2.ZERO, true)
+  assert(not pit.visible and not pit.foreground.visible)
+  pit.pose(3., .5, 1., hand, true)
+  assert(pit.visible and pit.radius != ground and pit.snap == 0. and pit.collapse == 0.)
+  pit.pose(3.1, 0., 1., Vector2.ZERO, true)
+  assert(not pit.visible and not pit.foreground.visible)
+  demo.free()
+
 func check_escape_discard() -> void:
   var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
   root.add_child(demo)
@@ -816,19 +854,15 @@ func check_escape_preview(demo: EscapePreview) -> void:
       var lunge := demo.burrow.rise
       assert(lunge > poised_height + 10.)
       assert(demo.burrow.snap > 0. and demo.burrow.snap < 1.)
-      assert(closing.x < opening.x and closing.y < opening.y * 0.72)
+      assert(closing == opening and demo.burrow.face_size.y > open_lip.y)
       assert(frame.wind.extension > 0.99 and frame.cloud.visible)
       var contact := frame.cloud.position + frame.cloud.size * 0.5
       assert(contact.is_equal_approx(frame.trail * frame.CONTACT))
       demo._process(0.10)
-      # The head is already descending as the lips meet. Sand fills the
-      # old opening rather than leaving a second hole above the teeth.
-      assert(demo.burrow.rise < lunge and demo.burrow.face_size.y < open_lip.y*.5)
+      assert(demo.burrow.rise < lunge and demo.burrow.descent > 0.)
       assert(demo.burrow.mouth.get_shader_parameter("snap") == 1.)
-      assert(demo.burrow.bed.get_shader_parameter("snap") == 1.)
-      assert(is_equal_approx(demo.burrow.mouth.get_shader_parameter("collapse"), demo.burrow.collapse))
-      assert(demo.burrow.snap == 1 and demo.burrow.radius.y < opening.y * 0.3)
-      assert(demo.burrow.radius.x < closing.x and demo.burrow.position == anchor)
+      assert(demo.burrow.face_size.x < open_lip.x and demo.burrow.face_size.y > open_lip.y)
+      assert(demo.burrow.radius == opening and demo.burrow.position == anchor)
       assert(demo.burrow.bed.get_shader_parameter("radius") == demo.burrow.radius)
       assert(frame.wind.clock - launch > 0.9 and frame.wind.recovery > 0.99)
       for i in 6:
@@ -964,6 +998,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   assert(fx.lean == 0. and fx.pulse.z == 0.)
   first.begin_drag()
   first._process(0.05)
+  var landing: Vector2 = fx.burrow.get_global_transform_with_canvas().origin
   first.finish_play(true)
   first.escape_played()
   cards[0].position.y -= 190
@@ -981,6 +1016,8 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
   cards[0].position += Vector2(165, 83)
   first._process(0.1)
   assert(fx.cloud.visible and fx.cloud.get_global_transform_with_canvas().is_equal_approx(dust))
+  assert(fx.lift == 0. and fx.burrow.visible and fx.burrow.collapse > .6)
+  assert(fx.burrow.get_global_transform_with_canvas().origin.is_equal_approx(landing))
   assert((fx.get_global_transform_with_canvas() * fx.trail).is_equal_approx(fx.launch))
   sand[0] = 2
   for tick in 65:
@@ -988,6 +1025,7 @@ func check_escape_runtime(preview: CardPreview, scene: PackedScene) -> void:
       frame._process(1.0 / 60.0)
   for frame in copies:
     assert(frame.effect.fangs == 0 and not frame.effect.cloud.visible)
+    assert(not frame.effect.burrow.visible and not frame.effect.burrow.foreground.visible)
     var socket = frame.effect.socket
     var floor_fx = frame.effect.burrow
     var back = frame.effect.rear_orbit

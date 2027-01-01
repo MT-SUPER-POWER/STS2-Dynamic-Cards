@@ -1,6 +1,9 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 
+#include "res://Sts2DynamicCards/frantic_escape/bank.gdshaderinc"
+
+uniform sampler2D body_art : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D rim : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D fold : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D throat : source_color, filter_linear_mipmap, repeat_disable;
@@ -9,22 +12,24 @@ uniform sampler2D shut : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 size;
 uniform vec2 centre;
 uniform float snap;
-uniform float collapse;
-uniform float phase;
-uniform float strength;
 varying vec2 face;
+varying vec2 pit_position;
+varying float mantle;
 
 void vertex() {
   face = VERTEX;
-  // Preserve the irregular outline in mouth 1. Perspective shifts the
-  // recessed throat slightly downwards as the nearer lip rises.
-  float depth = UV.x;
+  // The Blender profiles meet at the rolled rim. The viewer sees the
+  // same radius from a slightly steeper angle as the worm lunges.
+  float z = mix(UV.x,UV.y,snap);
+  float cos_pitch = sqrt(max(0.,1.-pow(size.y/size.x,2.)));
   vec2 position = face*size;
-  position.y -= depth*size.y*(.60-.40*snap);
-  position.y += (1.-face.x*face.x)*size.y*(.08+.21*snap);
+  position.y -= z*size.x*cos_pitch;
   position.y += face.x*size.y*.044*sin(phase*2.1);
-  position.x += depth*size.x*.10*sin(phase*2.8);
-  VERTEX = centre+position;
+  position.x += z*size.x*(.065*sin(phase*2.8)+.30*snap);
+  position.y -= face.x*size.y*.18*snap;
+  mantle = max(0., -UV.y);
+  pit_position = centre+position;
+  VERTEX = pit_position;
 }
 
 vec4 over(vec4 base, vec4 ink) {
@@ -57,19 +62,41 @@ void fragment() {
   vec4 bite = texture(shut,face*.609+.5);
   // Start at the roots, then close the last gap at the centre.
   float seated = smoothstep(.36,.74,snap+.35*(r-.55));
-  bite.a *= seated*(.97-.16*snap);
-  bite.rgb *= vec3(.89,.75,.63)*(.89-.16*r+.06*face.y);
-  bite.rgb *= .46+.54*smoothstep(.01,.44,abs(face.y+.04));
+  bite.a *= seated;
+  bite.rgb *= vec3(.92,.80,.65)*(.99-.17*r+.07*face.y);
   paint = over(paint,bite);
   vec4 lip = texture(rim,vec2(-face.y,face.x)*.5+.5);
-  lip.rgb *= vec3(.92,.78,.67)*(.92-.13*face.y);
+  lip.rgb *= vec3(.96,.85,.75)*(.96+.08*face.y);
+  // Underpaint the edge where the hand-drawn lip turns into the wall.
+  paint = mix(paint,vec4(.59,.307,.135,1.),smoothstep(.86,.96,r));
   paint = over(paint,lip);
-  float bank = face.y+.10*sin(face.x*7.+phase*1.3)+.044*sin(face.x*19.-phase);
-  float buried = smoothstep(.47,.95,bank);
-  paint.rgb = mix(paint.rgb,vec3(.61,.39,.18)*paint.a,buried*.54);
-  paint *= 1.-smoothstep(.78,1.02,bank)*.88;
-  // The two sand banks fold in over the teeth after contact.
-  float soil = abs(bank) + .26*abs(face.x) + 1.64*collapse;
-  paint *= 1.-smoothstep(.86,1.29,soil)*snap;
+
+  // Wrap the original mantle around the visible half of the collar.
+  float side = clamp(face.x/(1.-.21*smoothstep(0.,.34,mantle)),-1.,1.);
+  vec2 uv = vec2(.53+.42*side,.32+1.21*mantle);
+  vec4 body = texture(body_art,uv);
+  vec3 hide = mix(vec3(.56,.40,.22),vec3(.29,.41,.49),smoothstep(.12,.82,side));
+  vec3 skin = mix(hide,body.rgb,body.a);
+  skin *= (.90-.24*side*side)*(1.-.41*smoothstep(.07,.47,mantle));
+  vec3 roll = mix(vec3(.59,.32,.13),skin,smoothstep(.00,.080,mantle));
+  paint = mix(paint,vec4(roll,1.),smoothstep(.0,.016,mantle));
+  paint = mix(paint,vec4(.60,.33,.14,1.),smoothstep(.974,1.,r)*(1.-smoothstep(0.,.018,mantle)));
+
+  // This is a world-space occluder. The sand stays in place while
+  // the near lip, the teeth and finally the far lip pass behind it.
+  float shore = near_bank(pit_position);
+  vec2 cell = floor(pit_position*1.5);
+  float grit = fract(52.982*fract(dot(cell,vec2(.06711,.00584))))-.5;
+  // A tongue of sand sweeps across the contact edge, with a softer
+  // veil of dust ahead of it. Keep the face opaque above that line.
+  float wash = smoothstep(.0,.45,collapse);
+  float drift = 1.45*sin(pit_position.x*.22+phase*5.)+.47*sin(pit_position.x*.6-phase*11.);
+  shore += (drift+grit*3.1)*wash;
+  float shadow = 1.-smoothstep(.0,18.,shore);
+  paint.rgb = mix(paint.rgb,vec3(.58,.365,.19)*paint.a,.73*shadow);
+  float veil = (1.-smoothstep(1.,13.+wash*8.,shore))*wash;
+  paint.rgb = mix(paint.rgb,paint.a*vec3(.88,.65,.40),veil*(.67+.26*grit));
+  paint *= smoothstep(-2.,6.+5.*wash,shore+grit);
+  paint *= 1.-.86*smoothstep(.86,1.01,abs(side))*smoothstep(.054,.19,mantle);
   COLOR = paint*vec4(COLOR.rgb,1.)*(COLOR.a*strength);
 }

@@ -20,18 +20,25 @@ void vertex() {
   // The bite throws an expanding low sheet off the bank. The front
   // of the sheet clears the teeth first, its fine crest falls last.
   if (elapsed < 1.) {
-    float kick = clamp((elapsed-.095)/.31,0.,1.);
-    flash = sin(PI*kick);
-    float speed = 1.-pow(1.-kick,2.);
-    float reach = .58+speed*(.91+.33*sin(seed*3.)) + .23*cos(seed*13.);
-    vec2 thrown = vec2(cos(seed)*121.,sin(seed)*31.)*reach;
-    thrown.y -= flash*(9.+36.*u + 13.*cos(seed*15.));
-    p = mix(p,thrown,smoothstep(.0,.17,kick));
+    // A fast outer splash falls back under gravity. The slower inner
+    // grains curl back over the lip as the head draws sand down with it.
+    float lag = .5+.5*sin(seed*5.31);
+    float kick = clamp((elapsed-.074-.043*lag)/(.18+.11*lag),0.,1.);
+    flash = 4.*kick*(1.-kick);
+    vec2 direction = vec2(cos(angle),sin(angle));
+    vec2 spray = direction*radius*(.12+.47*sin(seed*3.))*(1.-(1.-kick)*(1.-kick));
+    spray.y -= flash*(14.+26.*u+12.*cos(seed*15.));
+    p += spray;
+    float draw_in = smoothstep(.176+.063*lag,.397+.067*lag,elapsed);
+    float turn = 1.34*draw_in;
+    vec2 q = p/radius;
+    q = mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)))*q;
+    p = q*radius*(1.-.86*draw_in);
   }
-  rad = INSTANCE_CUSTOM.z*(.84+.16*flash);
+  rad = INSTANCE_CUSTOM.z*(.76+.39*flash);
   local = VERTEX * rad;
   VERTEX = p + local;
-  shade = vec4(mix(COLOR.rgb,vec3(1.,.88,.52),flash), COLOR.a * strength * sin(PI * u) * (.78-.19*flash));
+  shade = vec4(mix(COLOR.rgb,vec3(1.,.88,.52),flash), COLOR.a * strength * sin(PI * u) * (.81+.11*flash));
 }
 
 void fragment() {

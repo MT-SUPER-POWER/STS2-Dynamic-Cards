@@ -76,7 +76,7 @@ func update(time: float, delta: float, count: int) -> void:
   burst_age = minf(DURATION, burst_age + delta)
   hole_age = minf(DURATION, hole_age + delta)
   var drift := 0.
-  if pulling or lift > 0:
+  if pulling or lift > 0 or (burrow and burrow.visible):
     var viewport := get_viewport_rect().size
     anchor = Vector2(slot * viewport.x, viewport.y - Burrow.FLOOR_MARGIN)
     var edge := canvas * FOOT - anchor
