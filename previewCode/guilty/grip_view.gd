@@ -3,13 +3,16 @@ extends SubViewport
 
 # The two hand sets share a card-space projection and the same contract
 # for the silhouette, fingertip shadows and portrait response.
-const FIELD := Rect2(-220, -168, 440, 440)
+const FIELD := Rect2(-220, -156, 440, 440)
 const LOOP := 10.
 var actors: Array[Skeleton3D] = []
 var cuffs := Vector2.ZERO
 var pressure := Vector4.ZERO
 var immersion := Vector4.ZERO
-var drag := Vector4.ZERO
+# Original pad position and signed slide in card space, independent of
+# the fingertips once they have left the edge.
+var scratches := PackedVector4Array()
+var scratch_strength := Vector4.ZERO
 var roots := PackedVector4Array()
 var wakes := PackedVector2Array()
 var pads := PackedVector4Array()
@@ -41,6 +44,7 @@ func setup(path: String) -> void:
     push_error("Cannot load Guilty grips: "+path)
     return
   roots.resize(4)
+  scratches.resize(16)
   wakes.resize(4)
   pads.resize(16)
   _mount(doc.generate_scene(state))

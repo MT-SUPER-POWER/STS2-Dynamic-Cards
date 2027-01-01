@@ -119,7 +119,7 @@ vec4 undertow(float d) {
   else if (q.x>0.) s = sign(local.x)*(116.+44.*atan(q.x,q.y));
   float bottom = smoothstep(148.,221.,local.y);
   float a = cycle*TAU;
-  float rise = smoothstep(-159.,-69.,local.y);
+  float rise = smoothstep(-165.,-86.,local.y);
   float dusk = 1.-smoothstep(.05,.89,freedom);
   float last = (1.-smoothstep(-175.,-44.,s))*smoothstep(31.,92.,local.y);
   float remaining = mix(.26*last,1.,dusk);
@@ -130,7 +130,7 @@ vec4 undertow(float d) {
   float fold = cloud_at(2.*flow + vec2(.25,.41)*swirl);
   float smoke_line = d - (10.+2.*bottom+bend+9.*swirl+4.*fold);
   float bank = smoothstep(-.31,.32,.76*swirl+.42*fold+.085*sin(s*.062+a));
-  float spread = 8.+10.*bank+5.*bottom;
+  float spread = 8.+10.*bank+5.*bottom+1.6*dusk;
   float air = 1.-smoothstep(.02,1.,abs(smoke_line)/spread);
   float wash = 1.-smoothstep(.0,1.,abs(smoke_line)/(spread*1.65));
   float fine = cloud_at(vec2(s*.006+cycle*2.,smoke_line*.022)+vec2(fold*.12,swirl*.26));
@@ -140,14 +140,18 @@ vec4 undertow(float d) {
   float light = smoothstep(-.23,.37,swirl+.52*fine+.18*fold);
   vec3 violet = mix(vec3(.20,.105,.34),vec3(.52,.265,.76),light);
   vec3 lilac = mix(violet,vec3(.84,.54,.98),strand*.75+wisps*.29);
-  float alpha = wash*.09 + air*(.11+.20*bank) + strand*.33+wisps*.19;
+  // A thin outer fold drifts through gaps between ribbons, fading at dawn.
+  float drift = smoke_line-10.-6.*sin(s*.036+a+fold)-8.*fine;
+  float haze = (1.-smoothstep(0.,14.,abs(drift)))*smoothstep(-.32,.24,fold-.48*swirl);
+  float alpha = wash*.09 + air*(.11+.20*bank) + strand*.33+wisps*.19 + .15*haze*dusk;
   // The lower shadow joins the two emerging palms. A thin illuminated
   // fold above it gives the bottom rail weight without an opaque border.
   float shadow = bottom*(1.-smoothstep(.08,1.,abs(smoke_line+5.)/22.));
   vec4 fog = over(vec4(.099,.036,.18,shadow*.82),vec4(lilac,min(alpha,.73)));
   fog.rgb = mix(fog.rgb,vec3(.82,.51,.41),smoothstep(.66,1.,freedom));
   float gap = smoothstep(.02,.95,.5+.5*sin(.043*s+2.*a+fold*.64));
-  fog.a *= (.55-.16*bottom)*rise*remaining*mix(.26+.42*bottom,1.,gap);
+  float floor_alpha = mix(.26+.09*dusk,.68,bottom);
+  fog.a *= (.55-.16*bottom)*rise*remaining*mix(floor_alpha,1.,gap);
   fog.a *= smoothstep(-12.,.9,d)*(1.-smoothstep(31.,48.,d));
   return fog;
 }
