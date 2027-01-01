@@ -110,7 +110,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 | `pnpm preview debris` | [debris.tscn](preview/debris.tscn) | 鼠标拨动，左键提起晃动，上拖后松手打出。按回车重播打出，S 慢放，空格看完整演示。H 切换[十张手牌](#碎屑独立预览)，也可加 `--hand` 直接进入。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |
-| `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 1～4 或 ↑ ↓ 调沙坑。G 模拟生成，J 模拟抽入。上拖后左右晃动，松手打出或按 D 演示。轻拉、右键或 Esc 撤回。B 切换沙虫战场，Tab 放大卡图，S 四分之一速度，空格暂停。 |
+| `pnpm preview frantic_escape` | [frantic_escape.tscn](preview/frantic_escape.tscn) | 1～4 或 ↑ ↓ 调沙坑。G 模拟生成，J 模拟抽入。上拖后左右晃动，松手打出或按 D 演示。按 P 看蹬地化沙。轻拉、右键或 Esc 撤回。B 切换沙虫战场，Tab 放大卡图，S 四分之一速度，空格暂停。 |
 | `pnpm preview wither` | [wither.tscn](preview/wither.tscn) | D 重播入手，B 切换新旧卡框，↑ ↓ 或左、右键调整强化。Tab 放大卡图，V 对照原画。回车模拟回合末，Shift + 回车慢放。加 `--compare` 三档同屏。 |
 | `pnpm preview normality` | [normality.tscn](preview/normality.tscn) | ← → 调整出牌数，3 重播传锁。Tab 切换五张手牌，B 切换链条动作，Q 切换魂缚。D 弃掉凡庸，X 消耗凡庸，S 切换四分之一速度。 |
 | `pnpm preview regret` | [regret.tscn](preview/regret.tscn) | 鼠标沿卡边移动可牵动黑影。→ 或左键模拟抽牌，← 或右键模拟打出其他牌。滚轮也能调整手牌数（含悔恨，1 至 10 张）。回车演示回合结束，Shift + 回车慢放。 |
@@ -128,6 +128,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 第一次出牌时检查右下角链环。链头、链身和末端应先后摆动，链环不应被拉成长条。按 3 重播传锁，卡框应在锁链到达时依次泛起朱紫色。等锁扣合上，观察各张牌的链尾是否仍有轻微余摆。检查灼伤的长说明，文字应盖在链条上，链条仍与立绘上的斜链连在一起。
 - 按 Q 给左边的黏液和中间的凡庸加上女王的绿色魂缚，右边保留普通手牌作对照。再按 Q 移除魂缚。用 V 关闭动效或按 D、X 解除凡庸时，黏液的绿色魂缚应保留。
 - 狂乱逃离的独立预览从沙坑 4、耗能 1 开始。按 H 模拟手牌遮挡，按 2 查看费用图标中的沙坑，按 1 露出牙齿。上拖后撤回或打出，按 R 复原。Tab 放大后，按 V 可对照高清原图。
+- **蹬地化沙（仅独立预览）**　运行 `pnpm preview frantic_escape` 或在单卡场景按 F6。按 P 自动提牌并打出，金靴带动整牌向右下冲，回摆时沙粒向左上散开，最后转向右下角的模拟弃牌堆。S 慢放，空格暂停，R 重置。动画结束后单卡自动淡回，可再次按 P。按 D 仍播放原版样板，普通拖拽和局内弃牌不变。
 - 运行 `pnpm preview frantic_escape --layers`，或在 F6 场景勾选 Layers。左边只开卡图，中间只开卡框，右边两者都开。三张使用同一阵风和同一组提牌动作，轮播生成后打出、抽入后撤回。按 B 可切到本机游戏的无厌沙虫战场背景。这里模拟卡牌动作，不加载战斗角色或存档。
 - 运行 `pnpm preview frantic_escape --compare`，或在 `preview/frantic_escape.tscn` 根节点勾选 Compare 后按 F6。前三张固定展示沙坑 4、2、1。第四张交替演示打出和撤回。打出时牙齿合拢，费用从 1 变成 2。撤回时触肢缩回，费用不变。按 S 慢放，空格暂停，R 重置。加 `--clean` 隐藏操作提示并保留四个标签。
 - 洞口曲面用 `blender --background --factory-startup --python scripts/escape-worm.py` 重建。脚本只写出 `worm_shapes.gd` 的顶点和三角面。虫身、嘴和触肢在加载时读取本机原画，碎岩复用碎屑的网格。

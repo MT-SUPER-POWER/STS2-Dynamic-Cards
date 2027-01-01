@@ -3,6 +3,7 @@ extends "res://previewCode/shared/single_card.gd"
 const Sand := preload("res://Sts2DynamicCardsCode/frantic_escape/sand.gd")
 const Burrow := preload("res://Sts2DynamicCardsCode/frantic_escape/burrow.gd")
 const ARENA := "res://scenes/backgrounds/the_insatiable_boss/the_insatiable_boss_background.tscn"
+const Discard := preload("res://previewCode/frantic_escape/sand_discard.gd")
 const LIFT := 155.0
 const PLAY_AT := 0.78
 const COUNTS := [4, 2, 1, 1]
@@ -43,6 +44,10 @@ var sway := 0.0
 var release_x := 0.0
 var release := Sand.DURATION
 var demo := -1.0
+var sand_demo := false
+var discard: Discard
+var launched := 0.
+var pile: Sprite2D
 var hovering := false
 var focus := 0.0
 
@@ -187,6 +192,7 @@ func compare_states() -> void:
     "三层同步" if layers else "第四张", stage, "常速" if slow else "慢放", "暂停" if automatic else "继续"]
 
 func reset_demo() -> void:
+  end_discard()
   frame.reset_arrival()
   art = false
   slow = false
@@ -204,11 +210,61 @@ func reset_demo() -> void:
   demo = -1.0
 
 func cancel_drag() -> void:
+  if demo >= 0 and sand_demo:
+    end_discard()
   dragging = false
   demo = -1.0
 
+# P opts into a single simulated discard. Leave D, ordinary drags and
+# the runtime card untouched. Both preflight poses use the same rig.
+func show_discard() -> void:
+  if not pile:
+    pile = Sprite2D.new()
+    pile.texture = load("res://images/packed/combat_ui/discard_pile.png")
+    add_child(pile)
+  Discard.field() # Prepare the shared grid before the kick.
+  sand_demo = true
+  art = false
+  pile.show()
+
+func end_discard() -> void:
+  if discard:
+    discard.restore()
+    discard.queue_free()
+    discard = null
+  sand_demo = false
+  if pile:
+    pile.hide()
+  card.modulate.a = 1.
+
+func pose_discard() -> void:
+  if not sand_demo:
+    return
+  pile.position = size - Vector2(81, 89)
+  var age := clock - launched if demo < 0 else 0.
+  var receive := sin(PI*smoothstep(.91,1.25,age))
+  pile.scale = Vector2.ONE * (80.+18.*receive) / pile.texture.get_size()
+  pile.modulate = Color.WHITE + Color(.44,.33,.16,0.)*receive
+  if demo >= 0:
+    return
+  if not discard:
+    discard = Discard.new()
+    add_child(discard)
+    discard.start(card, frame)
+  if age < Discard.FINISH:
+    discard.advance(age, pile.position)
+    return
+  # The preview reuses one card. Fade it back in only after the last
+  # sand has landed; resetting early must restore all three draw paths.
+  discard.restore()
+  card.modulate.a = smoothstep(Discard.FINISH,Discard.FINISH+.22,age)
+  if card.modulate.a >= 1.:
+    end_discard()
+
 func play() -> void:
-  cancel_drag()
+  dragging = false
+  demo = -1.
+  launched = clock
   # A fast drag can finish while the counter is still transitioning.
   # Commit the pre-play pose for the snap, then ease to the new count.
   pressure = pressure_for_count(count)
@@ -249,7 +305,7 @@ func _process(delta: float) -> void:
   card.visible = not art
   detail.visible = art
   detail.position = (size - detail.size) * 0.5
-  var impulse := sin(PI * smoothstep(0, 0.26, release))
+  var impulse := 0. if sand_demo else sin(PI * smoothstep(0, 0.26, release))
   # v0.115.0 HandPosHelper and NPlayerHand.RefreshLayout, centre card of
   # a five-card hand. Let the actual viewport clip the lower half.
   var raised := hovering or dragging or demo >= 0.0 or release < 0.73 or travel > 0
@@ -258,6 +314,10 @@ func _process(delta: float) -> void:
   var home := size.y - lerpf(50, 209, amount) if hand_size else size.y * 0.5 + 18
   card.position = Vector2(size.x * 0.5 + sway, home - LIFT * travel - 14 * impulse)
   card.scale = Vector2.ONE * (lerpf(0.8, 1.0, amount) if hand_size else 1.55)
+  if sand_demo and not hand_size:
+    # Leave headroom for the dust that travels up against the kick.
+    card.scale -= Vector2.ONE*.16*travel
+    card.position.y += 42.*travel
   card.get_node("%EnergyLabel").text = str(cost)
   frame.visible = effects
   frame.socket.visible = effects
@@ -273,11 +333,16 @@ func _process(delta: float) -> void:
   if effects:
     # The plume is launched once. The returning card cannot haul it back.
     var blast := Vector2.ZERO
-    if release < Sand.DURATION:
+    if not sand_demo and release < Sand.DURATION:
       blast = Vector2(release_x - sway, LIFT * (travel - released_from) + 14 * impulse) / card.scale
     frame.pose(clock, pressure, travel, release, Transform2D(0, blast), sway/115.*travel)
+  pose_discard()
   hint.position = Vector2((size.x - hint.size.x) * 0.5, 18 if hand_size else size.y - hint.size.y - 18)
-  var action := "上拖 / D  挣脱"
+  if sand_demo:
+    hint.text = "蹬地化沙     B  战场     S  %s     空格  %s     R  重置" % [
+      "常速" if slow else "慢放", "暂停" if automatic else "继续"]
+    return
+  var action := "上拖 / D  挣脱     P  蹬地化沙"
   if dragging:
     action = "松手挣脱" if travel > PLAY_AT else "继续上拖"
   hint.text = "1–4  沙坑 %d     G  生成     J  抽入     %s     B  战场     S  %s     空格  %s     Tab  %s     H  %s     V  %s     R  重置" % [
@@ -289,7 +354,7 @@ func pull(point: Vector2) -> void:
   sway = clampf(point.x - origin.x, -115, 115)
 
 func _input(event: InputEvent) -> void:
-  if compare:
+  if compare or sand_demo:
     return
   if hand_size and not art and event is InputEventMouseMotion:
     hovering = over_card(make_canvas_position_local(event.position))
@@ -328,12 +393,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
     elif event.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_R]:
       super._unhandled_key_input(event)
     return
+  if sand_demo and event.keycode not in [KEY_R, KEY_SPACE, KEY_S, KEY_ESCAPE]:
+    return
   match event.keycode:
+    KEY_ESCAPE when sand_demo and discard != null:
+      reset_demo()
     KEY_G, KEY_J when not dragging and demo < 0 and release >= Sand.DURATION:
       effects = true
       automatic = true
       frame.arrive(clock, event.keycode == KEY_J)
-    KEY_D when not dragging and demo < 0 and release >= Sand.DURATION:
+    KEY_D, KEY_P when not dragging and demo < 0 and release >= Sand.DURATION:
+      if event.keycode == KEY_P:
+        show_discard()
       demo = 0.0
       automatic = true
       effects = true

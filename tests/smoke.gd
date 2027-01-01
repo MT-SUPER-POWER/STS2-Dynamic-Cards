@@ -41,6 +41,7 @@ func run() -> void:
     demo.free()
   check_escape_comparison()
   check_escape_layers()
+  await check_escape_discard()
   check_wither_comparison()
   check_beckon_styles()
   check_normality_preview()
@@ -546,6 +547,56 @@ func check_escape_layers() -> void:
   demo._unhandled_key_input(key_event(KEY_R))
   demo._process(0.)
   assert(not both.fx.from_draw and both.fx.arrival_start == 0.)
+  demo.free()
+
+func check_escape_discard() -> void:
+  var demo: EscapePreview = load("res://preview/frantic_escape.tscn").instantiate()
+  root.add_child(demo)
+  demo.set_process(false)
+  var body := demo.card.get_node("%CardContainer") as CanvasItem
+  var grid: MultiMesh
+  for interrupt in [true, false]:
+    demo._unhandled_key_input(key_event(KEY_P))
+    demo._process(.80)
+    assert(demo.sand_demo and demo.pile.visible and demo.discard == null)
+    var anchor := demo.burrow.position
+    demo._process(.13)
+    var flight := demo.discard
+    assert(flight and flight.rerouted.size() == 3 and body.get_parent() == demo.card)
+    assert(demo.frame.burst_mesh.get_parent() == demo.frame)
+    assert(demo.cost == 2 and demo.count == 5)
+    if grid:
+      assert(grid == flight.stream.multimesh)
+    grid = flight.stream.multimesh
+    demo._process(.105)
+    assert(demo.burrow.position == anchor and flight.sheet.visible and not flight.frozen)
+    var axis: Vector2 = flight.sheet.material.get_shader_parameter("kick_axis")
+    assert(axis.x > 0. and axis.y > 0. and axis.is_normalized())
+    assert(axis == flight.stream.material.get_shader_parameter("kick_axis"))
+    demo._unhandled_key_input(key_event(KEY_SPACE))
+    demo._process(.4)
+    assert(is_equal_approx(flight.elapsed, .105))
+    demo._unhandled_key_input(key_event(KEY_SPACE))
+    demo._process(.18)
+    assert(flight.frozen and flight.capture.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+    assert(flight.sheet.material.get_shader_parameter("age") == flight.stream.material.get_shader_parameter("age"))
+    if interrupt:
+      demo._unhandled_key_input(key_event(KEY_R))
+      demo._process(0.)
+      assert(demo.cost == 1 and demo.count == 4)
+    else:
+      demo._process(.49)
+      assert(not flight.sheet.visible and flight.stream.visible)
+      var dest: Vector2 = flight.stream.material.get_shader_parameter("target")
+      assert((flight.transform * dest).is_equal_approx(demo.pile.position))
+      demo._process(.96)
+    assert(not demo.sand_demo and demo.discard == null and not demo.pile.visible)
+    assert(flight.rerouted.is_empty() and demo.card.modulate.a == 1.)
+    await process_frame
+    assert(not is_instance_valid(flight))
+  demo._unhandled_key_input(key_event(KEY_D))
+  demo._process(1.)
+  assert(not demo.sand_demo and not demo.discard and demo.release == 0.)
   demo.free()
 
 func check_escape_gusts() -> void:
