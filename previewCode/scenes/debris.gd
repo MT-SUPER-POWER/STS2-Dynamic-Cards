@@ -6,6 +6,7 @@ const PLAY_LINE := 118.
 const HITBOX := Rect2(-150,-211,300,422)
 
 @export var hand := false
+@export var combat := false
 var frame := Debris.new()
 var landing: Landing
 var copies: Array[Debris] = []
@@ -29,13 +30,19 @@ func _ready() -> void:
   if not mount_game():
     frame.free()
     return
-  build_backdrop(Color(.47,.108,.27))
+  combat = combat or OS.get_cmdline_user_args().has("--combat")
+  if combat:
+    build_room()
+  else:
+    build_backdrop(Color(.47,.108,.27))
   show_card("debris",frame)
+  if caption:
+    caption.hide()
   frame.bind(card)
   copies.append(frame)
   label = make_label(26,LABEL)
   label.visible = hint.visible
-  hand = hand or OS.get_cmdline_user_args().has("--hand")
+  hand = combat or hand or OS.get_cmdline_user_args().has("--hand")
   pointer = get_local_mouse_position()
   get_window().focus_exited.connect(_release_mouse)
   automatic = false
@@ -58,7 +65,7 @@ func deal() -> void:
       copies.append(next)
     landing = Landing.new()
     add_child(landing)
-    landing.bind(self)
+    landing.bind(self,combat)
   elif not hand:
     if landing:
       landing.free()
@@ -92,7 +99,7 @@ func pick(p: Vector2) -> Debris:
     var weight := absf(local.x)
     # A raised card leaves a gap under it. Keep its old lower hit area so
     # hovering the bottom of the fan cannot repeatedly raise and drop it.
-    var at_foot := fx == hover and weight < 80. and local.y>=211. and p.y < size.y*.5+320.
+    var at_foot := fx == hover and weight < 80. and local.y>=211. and (combat or p.y<size.y*.5+320.)
     if (HITBOX.has_point(local) or at_foot) and weight < distance:
       best = fx
       distance = weight
@@ -180,15 +187,13 @@ func _layout(dt: float) -> void:
         turn = 0.
         scale_to = 1.19
     if hand and age<.39:
-      # Card one erupts out of the crater. Each subsequent flash ignites
-      # a new card at the edge of the previous one, with a short overshoot.
-      var rise := 1.-pow(1.-clampf(age/.19,0.,1.),2.4)
-      var from := landing.target if slot==0 else base+Vector2(-127.,45.)
-      base = from.lerp(base,rise)
-      base.y -= 27.*sin(rise*PI)
-      var recoil := sin(PI*smoothstep(.078,.34,age))
-      turn -= (1.-rise)*.53 + .035*recoil
-      scale_to *= (.25+.75*rise+.10*recoil)
+      # The top edge meets its fragment at the peak of ignition. The
+      # follow-through is local to these preview cards, never a game holder.
+      var rise := 1.-pow(1.-clampf(age/Landing.PEAK,0.,1.),2.4)
+      var recoil := sin(PI*smoothstep(Landing.PEAK,.33,age))
+      base += Vector2(-41.,179.)*(1.-rise)+Vector2(6.,19.)*recoil
+      turn -= (1.-rise)*.18 - .033*recoil
+      scale_to *= .65+.35*rise-.031*recoil
     if fx == selected:
       var lift := smoothstep(0.,1.,fx.motion.lift)
       base = held_at+Vector2(drag.x,drag.y*(1. if hand else .62))-Vector2(0,24.*lift)
@@ -241,13 +246,15 @@ func _process(delta: float) -> void:
   _layout(dt)
   if selected and selected.flight>=0.:
     _play(dt)
-  atmosphere.set_shader_parameter("phase",clock)
-  atmosphere.set_shader_parameter("lift",1. if selected else 0.)
+  if atmosphere:
+    atmosphere.set_shader_parameter("phase",clock)
+    atmosphere.set_shader_parameter("lift",1. if selected else 0.)
   previous = pointer
   if not hint.visible:
     return
-  hint.position = Vector2((size.x-hint.size.x)*.5,size.y-72.)
-  label.position = Vector2((size.x-label.size.x)*.5,size.y-128.)
+  var low_hand := combat and hand
+  hint.position = Vector2((size.x-hint.size.x)*.5,12. if low_hand else size.y-72.)
+  label.position = Vector2((size.x-label.size.x)*.5,65. if low_hand else size.y-128.)
   var status := "迫降  ·  %d 张碎屑" % slots.size() if hand else "划过拨动    按住晃动    上拖打出"
   if not ready:
     if not effects or not (show_art or show_frame):
@@ -255,7 +262,7 @@ func _process(delta: float) -> void:
     elif clock<Landing.HIT:
       status = "打出迫降  ·  陨石坠落"
     elif clock<Landing.FIRST:
-      status = "迫降  ·  撞击抽牌堆"
+      status = "迫降  ·  爆炸飞散"
     else:
       var shown := clampi(floori((clock-Landing.FIRST)/Landing.STEP)+1,0,Landing.CAPACITY)
       status = "迫降  ·  填充手牌  %d / %d" % [shown,Landing.CAPACITY]
