@@ -107,6 +107,7 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 
 | 命令 | F6 场景 | 手动演示 |
 | --- | --- | --- |
+| `pnpm preview guilty` | [guilty.tscn](preview/guilty.tscn) | ↑↓ 切换剩余场次，剩 1 场再按 ↓ 或随时按回车模拟战后移除，Shift + 回车慢放。D 从 5 场播到救赎，也可加 `--story` 启动。G 切换五档同屏，也可加 `--compare` 启动，C 对照新旧构图。空格暂停，← → 步进，P 切换雾中出没和定点抓握，鼠标悬停加深抓握并继续换位，R 重置。B 检查指节白模，F 只看丝带与薄雾，A 开关卡图，M 切换完整效果和仅卡面光影，V 看原版。H 切换大小，Tab 切换单卡、五张和十张手牌。 |
 | `pnpm preview debris` | [debris.tscn](preview/debris.tscn) | 鼠标拨动，左键提起晃动，上拖后松手打出。按回车重播打出，S 慢放，空格看完整演示。H 切换[十张手牌](#碎屑独立预览)，也可加 `--hand` 直接进入。加 `--combat` 从战斗视角看飞溅范围。 |
 | `pnpm preview bad_luck` | [bad_luck.tscn](preview/bad_luck.tscn) | 单卡特写。Shift + H 进入[回合末模拟](#霉运回合末模拟)。H 切换单卡尺寸，B 开关碎片和贴边反光，Tab 放大磨边。左键或回车重播碎裂，右键或 Shift + 回车慢放，← → 每次步进 1/60 秒。 |
 | `pnpm preview bad_luck --combat` | [bad_luck.tscn](preview/bad_luck.tscn) | 五张手牌，自动轮播普通弃牌、快速弃牌和消耗。1、2、3 分别重播三段。回车或点击右侧按钮重播当前段，D 回到手牌，空格切换自动，V 对照无动效流程，H 返回单卡。加 `--exhaust` 从手牌消耗开始。 |
@@ -139,6 +140,16 @@ refasmer --all -O libs "$data/sts2.dll" "$data/0Harmony.dll"
 - 在完整卡面按 Shift + 回车观察指甲的落点。未强化只抓出短痕，+1 第一次压出凹坑，第二次抽紧时出现细裂，+2 及以上沿指印崩裂并飞出碎片。松手后痕迹留在原处，再随卡边回弹消退。
 - 所有场景都可加 `--clean` 隐藏底部操作提示，例如 `pnpm preview void --clean`。
 - 黏液在独立预览里用拖动高度模拟出牌。战斗中，黏丝拉到 180 个卡牌局部坐标单位时开始断开，出牌结果仍由游戏决定。虚空预览可手动重播，游戏里每张虚空在抽到时独立触发。直接加入手牌时保持待机。
+
+### 愧疚与战后地图
+
+运行 `pnpm preview guilty --compare` 并排查看剩 5 场到剩 1 场的五张牌。五档共用同一时钟。按空格暂停后，按 C 在新版与当前游戏效果间切换，方便对照同一帧。点击一张牌放大，按 G 返回同屏。单卡预览与 Godot F6 也可按 G 进入同屏。
+
+按 D 或运行 `pnpm preview guilty --story` 连续播放五档变化和战后救赎。预览模拟场次、手牌排列和移除时机，与[运行时](Sts2DynamicCardsCode/guilty/)共用手模、抓握落点、滑脱轨迹、立绘及救赎动画。新版[伸手动作](previewCode/guilty/reaching_hands.gd)在剩 5 至 2 场时先舒指抬腕，临近牌边再逐指收拢，剩 1 场仍会抓空。新动作和[环绕着色](preview/guilty/)仅在独立预览中启用，不随 Mod 导出。手模与握姿的来源及许可见[素材说明](Sts2DynamicCards/guilty/grips/README.md)。
+
+在 `pnpm play` 的离线测试档中，用 `card GUILTY Deck` 将牌加入牌组。仅用 `card GUILTY` 临时加到战斗手牌时，无法验证跨战斗倒计时。检查手牌中两张牌各自的进度、悬停扣框、图鉴锁定和设置中的单层开关。
+
+原版 v0.115.0 在 `Guilty.AfterCombatEnd` 结算战斗次数。卡框、卡图均开启时，动效保留最后一场的展示副本，等原版确认移除、从奖励页经 `RunManager.Proceed` 打开地图后再播放。检查顶栏查看地图不触发，返回地图只播一次，提前离开地图即时回收。商店提前移除、局内消耗和跳过地图的闪电模式沿用原版。升级游戏后需复核 [移除与地图入口](Sts2DynamicCardsCode/guilty/GuiltyEffect.cs)。
 
 ### 碎屑独立预览
 

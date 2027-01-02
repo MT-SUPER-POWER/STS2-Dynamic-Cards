@@ -16,7 +16,7 @@ const Bane := preload("res://Sts2DynamicCardsCode/ascenders_bane/ascenders_bane_
 const Beckon := preload("res://Sts2DynamicCardsCode/beckon/beckon_frame.gd")
 const Regret := preload("res://Sts2DynamicCardsCode/regret/regret_frame.gd")
 const BadLuck := preload("res://Sts2DynamicCardsCode/bad_luck/bad_luck_frame.gd")
-const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot", "debris", "bad_luck"]
+const CARDS := ["wither", "normality", "regret", "ascenders_bane", "beckon", "slimed", "void", "burn", "toxic", "dazed", "frantic_escape", "soot", "debris", "bad_luck", "guilty"]
 const STATUS_PEAK := {"burn": Burn.PEAK, "toxic": Toxic.PEAK, "dazed": Dazed.DURATION * 0.5}
 
 var states := {"wither": 0, "normality": 0, "beckon": 0}
@@ -53,6 +53,7 @@ func run() -> void:
   var scene := load("res://Sts2DynamicCards/frame.tscn") as PackedScene
   assert(scene)
   await check_layers(preview, scene)
+  await check_guilty_runtime(preview, scene)
   await check_wither_runtime(preview, scene)
   await check_normality_hand(preview, scene)
   await check_soot(preview, scene)
@@ -151,8 +152,517 @@ func run() -> void:
       var entry := load("res://preview/" + file) as PackedScene
       assert(entry != null and entry.can_instantiate())
   passed = true
-  print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, soot, independent copies, pool cleanup and single-card previews" % CARDS.size())
+  print("PASS: %d packaged frames, separate artwork and frame settings, play/cancel, repeated draws, soot, independent copies, pool cleanup, single-card previews and Guilty removal" % CARDS.size())
   quit()
+
+func grip_center(model, hand: int) -> Vector2:
+  var center := Vector2.ZERO
+  for k in 4:
+    var pad: Vector4 = model.pads[4*hand+k]
+    center += Vector2(pad.x,pad.y)*.25
+  return center
+
+func middle_finger_bend(actor: Skeleton3D) -> float:
+  var a := actor.get_bone_global_pose(actor.find_bone("Middle_Proximal_L")).origin
+  var b := actor.get_bone_global_pose(actor.find_bone("Middle_Intermediate_L")).origin
+  var c := actor.get_bone_global_pose(actor.find_bone("Middle_Distal_L")).origin
+  var d := actor.get_bone_global_pose(actor.find_bone("Middle_Tip_L")).origin
+  return (b-a).angle_to(c-b)+(c-b).angle_to(d-c)
+
+func check_guilty_traction(demo) -> void:
+  var model = demo.edge.spectral
+  # Derive each expected axis from the displayed grip, independently
+  # of the rig's cached local axis. Include both mirrored hands.
+  for i in 4:
+    var at: float = model.ROUTES[i][0].x/demo.edge.HAND_RATE
+    var pace: float = model.PACE[i]/demo.edge.HAND_RATE
+    demo.pose(at-1.90*pace)
+    var actor: Skeleton3D = model.actors[i]
+    var wrist_id := actor.find_bone("Wrist_L")
+    var wrist := actor.transform*actor.get_bone_global_pose(wrist_id).origin
+    var start := grip_center(model,i)
+    var axis := (Vector2(wrist.x,-wrist.y)*100.-start).normalized()
+    var root: Vector3 = actor.transform.origin
+    # Friction can arrest the pads but must never push the wrist back
+    # toward the card, including during the last hold before breakaway.
+    var previous := Vector2(wrist.x,-wrist.y)
+    var staggered := false
+    for frame in range(1,84):
+      demo.pose(at+(-1.90+frame/30.)*pace)
+      wrist = actor.transform*actor.get_bone_global_pose(wrist_id).origin
+      var current := Vector2(wrist.x,-wrist.y)
+      assert((current-previous).dot(axis)>=-.00001)
+      previous = current
+      if frame>=57:
+        var free := false
+        var planted := false
+        for k in 4:
+          var pad: Vector4 = model.pads[i*4+k]
+          if pad.z==0.: free = true
+          if pad.z>.9: planted = true
+        if free and planted: staggered = true
+    assert(staggered)
+    demo.pose(at-.57*pace)
+    var streak: Vector4 = demo.edge.toon_comp_mat.get_shader_parameter("scratches")[i*4+1]
+    assert(Vector2(streak.z,streak.w).normalized().dot(axis)>.99)
+    demo.pose(at+.54*pace)
+    var bend := middle_finger_bend(actor)
+    var braced := grip_center(model,i)
+    var braced_root := actor.transform.origin
+    var motion := braced_root-root
+    assert(Vector2(motion.x,-motion.y).normalized().dot(axis)>.99)
+    assert((braced-start).length()>12. and (braced-start).normalized().dot(axis)>.99)
+    demo.pose(at+.77*pace)
+    # The wrist follows the pulling axis. Released fingers can now fan
+    # sideways, while the grip as a whole still clears the edge.
+    var snap := actor.transform.origin-braced_root
+    assert(Vector2(snap.x,-snap.y).normalized().dot(axis)>.99)
+    assert((grip_center(model,i)-braced).dot(axis)>15.)
+    # The fingers visibly uncurl outside the rail before they fade.
+    demo.pose(at+.90*pace)
+    assert(actor.visible and model.immersion[i]<.5 and middle_finger_bend(actor)<bend-.10)
+    for k in 4:
+      var pad: Vector4 = model.pads[i*4+k]
+      assert(pad.z==0. and pad.w==0.)
+      assert(absf(pad.x)>147. if i<2 else pad.y>209.)
+    var cut: Vector4 = model.scratches[4*i+1]
+    assert(Vector2(cut.x,cut.y).distance_to(Vector2(streak.x,streak.y))<.01)
+    assert(model.scratch_strength[i]>.7)
+    demo.pose(at+1.04*pace)
+    assert(not actor.visible and demo.edge.toon_comp_mat.get_shader_parameter("scratch_strength")[i]>.1)
+    demo.pose(at+1.14*pace)
+    assert(model.scratch_strength[i]==0.)
+
+func check_guilty_runtime(preview, scene: PackedScene) -> void:
+  var first: Control = preview.make_card(preview,"guilty")
+  var other: Control = preview.make_card(preview,"guilty")
+  first.position = Vector2(560,500)
+  other.position = Vector2(870,520)
+  other.rotation = .1
+  first.scale = Vector2.ONE*.72
+  var portrait: TextureRect = first.get_node("%Portrait")
+  var base := portrait.texture
+  var banner: CanvasItem = first.get_node("%TitleBanner")
+  var rim: CanvasItem = first.get_node("%Frame")
+  var chrome := [banner.material,rim.material]
+  var title: Label = first.get_node("%TitleLabel")
+  var outline := title.get_theme_color("font_outline_color")
+  var original := first.material
+  var count := [5]
+  var hover := [false]
+  var a = scene.instantiate()
+  var b = scene.instantiate()
+  first.get_node("%OverlayContainer").add_child(a)
+  other.get_node("%OverlayContainer").add_child(b)
+  a.bind_card("guilty",portrait,func(): return count[0],true,true,func(): return hover[0],first)
+  b.bind_card("guilty",other.get_node("%Portrait"),func(): return 2,true,true,Callable(),other)
+  a.set_process(false)
+  b.set_process(false)
+  var fx = a.effect
+  assert(fx.freedom==0. and b.effect.freedom==.75)
+  assert(fx.spectral!=b.effect.spectral and fx.frame_mat!=b.effect.frame_mat)
+  assert(fx.spectral.actors[0]!=b.effect.spectral.actors[0])
+  assert(fx.painting.get_parent()==portrait and portrait.texture==base)
+  a.guilty_neighbors(true,null,other)
+  hover[0] = true
+  a._process(.75)
+  assert(fx.spectral.focus==1. and b.effect.spectral.focus==0.)
+  assert(fx.frame_mat.get_shader_parameter("nestled")>.99)
+  assert(fx.frame_mat.get_shader_parameter("left_card")==Vector4.ZERO)
+  assert(fx.frame_mat.get_shader_parameter("right_card")!=Vector4.ZERO)
+  hover[0] = false
+  a.guilty_neighbors(false,null,null)
+  for remaining in [4,3,2,1,0,5,1]:
+    count[0] = remaining
+    a._process(.18)
+    assert(fx.freedom==(5.-maxi(remaining,1))*.25 and b.effect.freedom==.75)
+    assert(fx.frame_mat.get_shader_parameter("freedom")==fx.freedom)
+    assert(fx.light.get_shader_parameter("freedom")==fx.freedom)
+    assert(fx.frame_mat.get_shader_parameter("right_card")==Vector4.ZERO)
+    assert(fx.removal<0. and first.visible)
+  assert(rim.material!=chrome[1] and banner.material!=chrome[0])
+  rim.material = chrome[1]
+  a.guilty_reloaded()
+  a._process(.01)
+  assert(rim.material!=chrome[1])
+  # The vanilla removal preview stays invisible. Its own lifetime
+  # and the combat clock must never trigger the map animation.
+  first.modulate.a = .72
+  a.guilty_defer()
+  assert(a.guilty_waiting())
+  a._process(2.8)
+  assert(fx.removal<0. and first.material==original and first.modulate.a==0.)
+  var art = fx.painting
+  a.detach()
+  a.queue_free()
+  assert(first.visible and first.material==original and not art.visible)
+  assert(is_equal_approx(first.modulate.a,.72))
+  assert(rim.material==chrome[1] and banner.material==chrome[0])
+  assert(title.get_theme_color("font_outline_color")==outline)
+  first.hide()
+  await process_frame
+  assert(not is_instance_valid(art) and portrait.texture==base)
+  first.queue_free()
+  b.detach()
+  b.queue_free()
+  other.queue_free()
+  await process_frame
+
+  # Only a new, non-interactive card hosted by the map plays the sweep.
+  for cancel in [true,false]:
+    var stage := Control.new()
+    preview.add_child(stage)
+    var display: Control = preview.make_card(stage,"guilty")
+    var base_material := display.material
+    var frame = scene.instantiate()
+    display.get_node("%OverlayContainer").add_child(frame)
+    frame.bind_card("guilty",display.get_node("%Portrait"),func(): return 1,true,true,Callable(),display)
+    assert(not frame.guilty_on_map(preview))
+    var timeline: Tween = frame.guilty_on_map(stage)
+    assert(timeline and not frame.is_processing())
+    timeline.pause()
+    var light = frame.effect.redemption
+    assert(light.get_parent()==stage and stage.scale.x<.01)
+    timeline.custom_step(.64)
+    assert(stage.scale==Vector2.ONE and display.material==base_material)
+    timeline.custom_step(.32)
+    assert(display.material==light.dissolve and light.dissolve.get_shader_parameter("sweep")>.45)
+    if not cancel:
+      timeline.custom_step(.33)
+      assert(display.modulate.a==0. and light.hand.is_visible_in_tree() and display.material==base_material)
+      timeline.custom_step(1.6)
+      assert(not light.visible)
+    timeline.kill()
+    frame.detach()
+    assert(display.material==base_material and display.modulate.a==1.)
+    assert(not light.visible)
+    stage.queue_free()
+    await process_frame
+    assert(not is_instance_valid(light))
+
+func check_guilty_comparison(demo) -> void:
+  var main = demo.edge
+  demo.set_remaining(3)
+  demo.pose(5.82)
+  var pads: PackedVector4Array = main.spectral.pads.duplicate()
+  var sheet: MeshInstance2D = main.frame_sheet
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._unhandled_key_input(key_event(KEY_G))
+  var row = demo.comparison
+  assert(demo.paused and row.samples.size()==5 and demo.row.cards.is_empty())
+  assert(row.samples[2].card==demo.card and row.samples[2].effect==main)
+  var materials := {}
+  for classic in [false,true,false]:
+    if classic!=main.classic: demo._unhandled_key_input(key_event(KEY_C))
+    for i in 5:
+      var sample = row.samples[i]
+      var fx = sample.effect
+      assert(fx.freedom==i*.25 and fx.classic==classic)
+      assert(fx.frame_mat.shader==(fx.GuiltyFrameShader if classic else fx.Weave))
+      assert(fx.frame_mat.get_shader_parameter("silhouettes")==fx.spectral.get_texture())
+      assert(fx.frame_mat.get_shader_parameter("vapour")==fx.toon_comp_mat.get_shader_parameter("vapour"))
+      assert(fx.frame_mat.get_shader_parameter("cycle")==main.frame_mat.get_shader_parameter("cycle"))
+      assert(row.pick(sample.card.position)==5-i)
+      var skin: MeshInstance3D = fx.spectral.actors[0].get_node("mesh_Hand_L")
+      assert(skin.material_override.shader==(fx.SpectralHands.PAINT if classic else fx.HandInk))
+      if not classic:
+        assert(fx.frame_mat.get_shader_parameter("grip_cycle")==fx.light.get_shader_parameter("grip_cycle"))
+        assert(fx.frame_mat.get_shader_parameter("hand_opacity")==fx.toon_comp_mat.get_shader_parameter("opacity"))
+      materials[fx.frame_mat] = true
+    assert(materials.size()==5 and sheet==main.frame_sheet)
+    assert(main.spectral.flowing!=classic)
+    if not classic: assert(main.spectral.pads==pads)
+  var click := InputEventMouseButton.new()
+  click.pressed = true
+  click.button_index = MOUSE_BUTTON_LEFT
+  click.position = demo.get_global_transform_with_canvas()*row.samples[4].card.position
+  demo._input(click)
+  assert(demo.comparison==null and row.is_queued_for_deletion() and not row.visible)
+  assert(demo.remaining==1 and demo.paused and demo.card.visible)
+  demo._unhandled_key_input(key_event(KEY_G))
+  demo._unhandled_key_input(key_event(KEY_TAB))
+  assert(demo.comparison==null and demo.row.cards.size()==5)
+  demo._unhandled_key_input(key_event(KEY_G))
+  assert(demo.comparison!=null and demo.row.cards.is_empty())
+  demo._unhandled_key_input(key_event(KEY_D))
+  assert(demo.comparison==null and demo.remaining==5 and not demo.paused)
+  demo._unhandled_key_input(key_event(KEY_R))
+
+func check_guilty_reach(demo) -> void:
+  # Compare the same landing, including its wrist, joints and contact
+  # shadow. The last hand and the loaded pull must stay frame-identical.
+  var hands = demo.edge.spectral
+  var stock = demo.edge.SpectralHands.new()
+  demo.add_child(stock)
+  stock.setup()
+  for focus in [0.,1.]:
+    hands.focus = focus
+    stock.focus = focus
+    for stage in 5:
+      var freedom := stage*.25
+      for i in mini(4,5-stage):
+        var at: float = hands.ROUTES[i][0].x
+        var pace: float = hands.PACE[i]
+        var pad := 4*i+1
+        var start := Vector4.ZERO
+        var spread := 0.
+        for part in [-.5,.2,.84,1.42,1.78,2.32,2.68]:
+          var t: float = fposmod(at+part*pace,hands.ROUTE_LENGTH)
+          hands.pose(t,freedom,0.)
+          stock.pose(t,freedom,0.)
+          if stage==4 or part<hands.HIDDEN or part>=2.68:
+            assert(hands.roots[i]==stock.roots[i] and hands.pads[pad]==stock.pads[pad])
+            assert(hands.scratches[pad]==stock.scratches[pad])
+            if stage!=4 and part>=2.68:
+              var contact := 0.
+              for k in 4: contact = maxf(contact,hands.pads[4*i+k].z)
+              assert(contact>.6)
+            continue
+          if part==1.42:
+            start = hands.roots[i]
+            spread = middle_finger_bend(hands.actors[i])
+          if part==1.78:
+            assert(hands.pads[pad].z==0. and hands.wakes[i].y==0.)
+            assert(hands.roots[i].y<start.y-10.)
+          if part==2.32:
+            assert(middle_finger_bend(hands.actors[i])>spread+.10)
+  stock.free()
+  hands.reset_aim()
+  demo.pose(0.)
+
+func check_guilty_preview(demo) -> void:
+  var edge = demo.edge
+  var original: Material = demo.card.material
+  assert(is_equal_approx(edge.ROUTE_LENGTH,60.))
+  # The fog still takes ten seconds to loop. The hands take fifteen.
+  demo.pose(7.5)
+  assert(is_equal_approx(edge.frame_mat.get_shader_parameter("cycle"),.75))
+  assert(is_equal_approx(edge.light.get_shader_parameter("cycle"),.75))
+  assert(is_equal_approx(edge.light.get_shader_parameter("grip_cycle"),.5))
+  demo.pose(0.)
+  var cloud: Texture2D = edge.frame_mat.get_shader_parameter("vapour")
+  var sky: Texture2D = edge.light.get_shader_parameter("sky_ink")
+  assert(cloud != null and cloud.get_image().has_mipmaps())
+  assert(edge.toon_comp_mat.get_shader_parameter("vapour") == cloud)
+  assert(edge.light.get_shader_parameter("vapour") == cloud)
+  assert(sky != null and sky != edge.painting.texture and sky.get_image().has_mipmaps())
+  assert(edge.light.get_shader_parameter("art").resource_path.ends_with("/curse/guilty.png"))
+  check_guilty_comparison(demo)
+  check_guilty_reach(demo)
+  # A single XR Tools mesh supports four independent poses.
+  var model = edge.spectral
+  assert(model.actors.size()==4 and edge.frame_mat.get_shader_parameter("silhouettes")==model.get_texture())
+  var left: Skeleton3D = model.actors[0]
+  var skin: MeshInstance3D = left.get_node("mesh_Hand_L")
+  for actor in model.actors:
+    assert(actor.get_node("mesh_Hand_L").mesh == skin.mesh)
+    assert(actor.find_bone("Thumb_Metacarpal_L")>=0 and actor.find_bone("Index_Tip_L")>=0)
+  assert(model.actors[1] != left and model.actors[1].transform != left.transform)
+  var before: PackedVector4Array = model.pads.duplicate()
+  demo.pose(5.82)
+  assert(model.pads[0].z<.05 and model.pads[1].z>.8)
+  assert(not before[0].is_equal_approx(model.pads[0]))
+  var pads: PackedVector4Array = model.pads.duplicate()
+  # The next pass uses a different landing. Rewinding a full route
+  # restores both the pose and the contact shadow.
+  demo.pose(20.82)
+  assert(absf(model.pads[1].y-pads[1].y)>40.)
+  demo.pose(5.82+edge.ROUTE_LENGTH)
+  assert(model.pads[0].is_equal_approx(pads[0]))
+  check_guilty_traction(demo)
+  # The palm keeps creeping outward even when the pads catch.
+  demo.pose(0.63)
+  var loaded: Vector3 = left.transform.origin
+  var stopped: Vector4 = model.pads[1]
+  demo.pose(0.84)
+  var anchored: Vector4 = model.pads[1]
+  assert(left.transform.origin.x<loaded.x and left.transform.origin.y<loaded.y)
+  assert(Vector2(stopped.x-anchored.x,stopped.y-anchored.y).length()<.01)
+  assert(anchored.z>.99 and model.scratch_strength.x>0.)
+  var first_cut: Vector4 = model.scratches[1]
+  demo.pose(1.32)
+  assert(model.scratches[1].w>first_cut.w+6. and model.pads[1].w>.95)
+  # A long hold under tension, then a breakaway in under .3 s.
+  demo.pose(2.85)
+  var braced_pad: Vector4 = model.pads[1]
+  demo.pose(3.)
+  var caught: Vector4 = model.pads[1]
+  assert(braced_pad.w>.90 and Vector2(caught.x-braced_pad.x,caught.y-braced_pad.y).length()<.1)
+  demo.pose(3.285)
+  var lost: Vector4 = model.pads[1]
+  assert(lost.x<caught.x-9. and lost.y>caught.y+15. and lost.w<.12)
+  demo.pose(3.66)
+  assert(model.pads[1].z==0. and model.wakes[0].y==0. and model.scratch_strength.x>0.)
+  var departing: Vector4 = model.roots[0]
+  assert(not left.visible and model.immersion.x>.99)
+  assert(edge.toon_comp_mat.get_shader_parameter("opacity").x==0.)
+  assert(edge.frame_mat.get_shader_parameter("immersion").x>.99)
+  model.aim(true,.5)
+  demo.pose(3.66)
+  assert(not left.visible and model.pads[1].z==0.)
+  model.reset_aim()
+  demo.pose(3.825)
+  assert(not left.visible and absf(model.roots[0].y-departing.y)>50.)
+  assert(edge.toon_comp_mat.get_shader_parameter("opacity").x==0.)
+  # The classic catch still seats immediately. The new one floats up
+  # with an open hand, then closes onto exactly the same contact.
+  demo._unhandled_key_input(key_event(KEY_C))
+  demo.pose(4.44)
+  var reaching: Vector3 = left.transform.origin
+  assert(model.pads[1].z<.05)
+  demo.pose(4.83)
+  var start_grip: Vector3 = left.transform*left.get_bone_global_pose(left.find_bone("Middle_Tip_L")).origin
+  var wrist_start: Vector3 = left.transform.origin
+  var finger_pad: Vector4 = model.pads[1]
+  assert(wrist_start.x>reaching.x+.09 and wrist_start.y>reaching.y+.14)
+  assert(finger_pad.z>.99 and finger_pad.w>.99)
+  demo.pose(5.775)
+  var clamped: Vector3 = left.transform*left.get_bone_global_pose(left.find_bone("Middle_Tip_L")).origin
+  assert(start_grip.distance_to(clamped)<.00005)
+  assert(wrist_start.distance_to(left.transform.origin)>.008)
+  assert(model.pads[1].w>.95 and model.pads[0].z<.15)
+  var held: Vector4 = edge.toon_comp_mat.get_shader_parameter("pads")[1]
+  assert(Vector2(held.x,held.y).distance_to(Vector2(clamped.x,-clamped.y)*100.)<.01)
+  demo._unhandled_key_input(key_event(KEY_C))
+  demo.pose(4.83)
+  assert(model.pads[1].z==0. and model.wakes[0].y==0.)
+  assert(model.pads[1].y<finger_pad.y-14.)
+  demo.pose(5.55)
+  var seated: Vector4 = model.pads[1]
+  assert(seated.z>.99 and seated.w>.9)
+  assert(Vector2(seated.x,seated.y).distance_to(Vector2(held.x,held.y))<.01)
+  demo.pose(6.45)
+  var right_grip: Vector4 = model.pads[5]
+  demo.pose(7.53)
+  var rake_delta := Vector2(model.pads[5].x-right_grip.x,model.pads[5].y-right_grip.y)
+  assert(rake_delta.x>rake_delta.y and rake_delta.y>0. and absf(rake_delta.length()-4.5)<.01)
+  # Inspection changes grip pressure, never the route. Every stage with
+  # a grasp must still drag, disappear and catch at the next landing.
+  var cursor := InputEventMouseMotion.new()
+  cursor.position = demo.get_global_transform_with_canvas()*demo.card.position
+  demo._input(cursor)
+  for remaining in [5,4,3,2]:
+    model.reset_aim()
+    demo.set_remaining(remaining)
+    demo.pose(0.)
+    demo._process(.50)
+    assert(model.focus>.5 and model.focus<1.)
+    demo._process(.18)
+    assert(model.focus==1.)
+    var point: Vector4 = model.pads[1]
+    demo._process(1.9)
+    assert(model.pads[1].x<point.x-8. and model.pads[1].y>point.y+12.)
+    demo._process(1.08)
+    assert(not left.visible and model.immersion.x>.99)
+    demo._process(1.17)
+    assert(left.visible and model.pads[1].z==0. and model.pads[1].y<point.y-30.)
+    demo._process(.99)
+    assert(model.pads[1].z>.6 and model.pads[1].y<point.y-30.)
+  # The last hand misses, even on a fresh draw with its clock at zero.
+  demo.set_remaining(1)
+  demo.pose(0.)
+  var resting: Vector4 = model.pads[1]
+  var relaxed := middle_finger_bend(left)
+  demo._process(1.9)
+  assert(model.pads[1].y<resting.y-10. and model.pads[1].z==0.)
+  demo._process(.85)
+  assert(middle_finger_bend(left)>relaxed+.15 and model.pads[1].w==0.)
+  cursor.position = Vector2(-640.,-640.)
+  demo._input(cursor)
+  demo._process(.90)
+  assert(model.focus==0.)
+  demo._unhandled_key_input(key_event(KEY_R))
+  var disappearances := Vector4i.ZERO
+  var previous := Vector4.ZERO
+  for step in 480:
+    demo.pose(step*edge.ROUTE_LENGTH/480.)
+    var opacity: Vector4 = edge.toon_comp_mat.get_shader_parameter("opacity")
+    var visible_count := 0
+    for i in 4:
+      if opacity[i]==0.:
+        assert(model.immersion[i]>=.99 and model.wakes[i].y==0.)
+        if previous[i]>0.: disappearances[i]+=1
+      else:
+        visible_count+=1
+      if i<2: assert(absf(model.roots[i].x)<model.FIELD.end.x-8.)
+      for k in 4:
+        var nail_pos: Vector4 = model.pads[i*4+k]
+        assert(absf(nail_pos.x)>93. or nail_pos.y<53. or nail_pos.y>150.)
+        if opacity[i]==0.: assert(nail_pos.z==0.)
+    assert(visible_count>=2)
+    previous = opacity
+  for i in 4: assert(disappearances[i]==model.ROUTES[i].size())
+  demo.pose(3.66)
+  demo._unhandled_key_input(key_event(KEY_P))
+  assert(left.visible and model.immersion==Vector4.ZERO)
+  assert(model.scratch_strength==Vector4.ZERO)
+  demo._unhandled_key_input(key_event(KEY_P))
+  assert(not left.visible)
+  demo._unhandled_key_input(key_event(KEY_B))
+  assert(not skin.material_override.get_shader_parameter("painted"))
+  assert(not edge.toon_comp_mat.get_shader_parameter("illustrated"))
+  demo._unhandled_key_input(key_event(KEY_B))
+  assert(skin.material_override.get_shader_parameter("painted"))
+  assert(edge.frame_sheet.get_index() > edge.toon_hand_rect.get_index())
+  demo._unhandled_key_input(key_event(KEY_F))
+  assert(model.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+  assert(edge.frame_sheet.visible and not edge.frame_mat.get_shader_parameter("wandering"))
+  demo._unhandled_key_input(key_event(KEY_M))
+  assert(edge.painting.visible and not edge.frame_sheet.visible)
+  demo._unhandled_key_input(key_event(KEY_M))
+  assert(edge.frame_sheet.visible and edge.toon_hand_rect.visible)
+  assert(edge.toon_hand_rect.texture == model.get_texture())
+  demo._unhandled_key_input(key_event(KEY_R))
+  assert(model.wandering and model.painted)
+  assert(edge.painting.material == edge.light and edge.frame_sheet.visible)
+  demo._unhandled_key_input(key_event(KEY_D))
+  assert(is_equal_approx(demo.lead_in,14.25) and demo.END==2.5)
+  demo.seek(2.4)
+  demo.pose(demo.clock)
+  var passage: float = edge.freedom
+  demo._unhandled_key_input(key_event(KEY_P))
+  demo._unhandled_key_input(key_event(KEY_P))
+  assert(is_equal_approx(demo.elapsed,2.4) and is_equal_approx(edge.freedom,passage))
+  for stage in 5:
+    demo.seek(stage * demo.STAGE + .2)
+    demo.pose(demo.clock)
+    assert(demo.remaining == 5-stage and is_equal_approx(edge.freedom,.25*stage))
+    assert(demo.card.visible and edge.removal < 0.)
+    for i in 4:
+      assert(model.actors[i].visible==(i<5-stage and model.immersion[i]<.99))
+  assert(model.pads[0].z == 0.)
+  assert(edge.redemption.light.is_visible_in_tree() and demo.card.get_node("%DescriptionLabel").text.contains("1"))
+  demo._unhandled_key_input(key_event(KEY_DOWN))
+  demo._process(.68)
+  assert(demo.card.material == edge.redemption.dissolve and demo.card.visible)
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(.5)
+  assert(is_equal_approx(edge.removal,.68))
+  demo._unhandled_key_input(key_event(KEY_LEFT))
+  assert(edge.removal < .68)
+  demo._unhandled_key_input(key_event(KEY_RIGHT))
+  assert(is_equal_approx(edge.removal,.68))
+  demo._unhandled_key_input(key_event(KEY_SPACE))
+  demo._process(.26)
+  assert(not demo.card.visible and edge.redemption.hand.is_visible_in_tree())
+  assert(demo.card.material == original)
+  demo._process(2.)
+  assert(not edge.redemption.visible and demo.paused)
+  demo.seek(.62)
+  demo.pose(demo.clock)
+  assert(demo.card.visible and demo.card.material == edge.redemption.dissolve)
+  demo._unhandled_key_input(key_event(KEY_R))
+  assert(demo.card.material == original and demo.remaining == 5 and not edge.redemption.visible)
+  for count in [5,10]:
+    demo._unhandled_key_input(key_event(KEY_TAB))
+    assert(demo.row.cards.size() == count and demo.row.cards[demo.row.slot] == demo.card)
+  var slow := key_event(KEY_ENTER)
+  slow.shift_pressed = true
+  demo._unhandled_key_input(slow)
+  demo._process(1.)
+  assert(demo.row.cards.is_empty() and edge.removal > 0. and edge.removal < .5)
+  demo._unhandled_key_input(key_event(KEY_V))
+  assert(demo.card.visible and not edge.painting.visible and not edge.redemption.visible)
 
 func check_beckon_styles() -> void:
   var paths := {"a2": "vfx_heal_osty/spirit_asset.png", "b4": "fire/flame_paricle_tex.png"}
@@ -1070,7 +1580,17 @@ func check_layers(preview: Node, scene: PackedScene) -> void:
           assert(glows.multimesh.instance_count == 2)
         else:
           assert(layer.effect.glows_fx == null and layer.effect.flock_fx == null)
-      if id == "debris":
+      if id == "guilty":
+        assert(layer.effect.animate_art != frame_only)
+        layer.guilty_defer()
+        assert(not layer.guilty_waiting() and not layer.guilty_on_map(preview))
+        if frame_only:
+          assert(layer.surface==null and portrait.get_child_count()==count)
+          assert(layer.effect.spectral and layer.effect.frame_sheet.visible)
+        else:
+          assert(not layer.effect.frame_sheet and not layer.effect.spectral)
+          assert(layer.surface.get_parent()==portrait and layer.surface.visible)
+      elif id == "debris":
         assert(layer.effect.show_art != frame_only and layer.effect.show_frame == frame_only)
         assert(portrait.get_child_count() == count)
         if frame_only:
@@ -2885,9 +3405,12 @@ func check_preview(preview, id: String) -> void:
   assert(preview.find_children("OverlayContainer", "", true, false).size() == 1)
   assert(preview.card.get_node("%TitleLabel").text.begins_with(preview.strings[id.to_upper() + ".title"]))
   assert(preview.card.get_node("%EnergyIcon").visible == (id in ["beckon", "slimed", "toxic", "frantic_escape", "debris"]))
-  var rarity := "curse" if id in ["normality", "ascenders_bane", "regret", "bad_luck"] else "status"
+  var rarity := "curse" if id in ["normality", "ascenders_bane", "regret", "bad_luck", "guilty"] else "status"
   assert(preview.card.get_node("%TitleBanner").material.resource_path.ends_with("card_banner_%s_mat.tres" % rarity))
   match id:
+    "guilty":
+      check_guilty_preview(preview)
+      return
     "debris":
       check_debris(preview)
       return

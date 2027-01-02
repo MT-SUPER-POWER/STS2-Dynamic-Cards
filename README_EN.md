@@ -28,7 +28,7 @@ Requires **public-beta** · **v0.115.0** or later.
 From the main menu, open **Settings → General** and scroll down to **Dynamic Cards → Card Effects**. Hover over a card name to preview it. Changes save automatically. No BaseLib required.
 
 <p align="center">
-  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Soot preview and global and per-card controls for all 14 cards" /></a>
+  <a href="workshop/asset/CardEffects-en.png"><img src="workshop/asset/CardEffects-en.png" width="800" alt="In-game Card Effects settings with a Soot preview and global and per-card controls" /></a>
 </p>
 
 - **Frames only** — Leave **Frame** checked and clear **Artwork** in the **Global** row to keep the game's artwork or a replacement from another mod.
@@ -38,7 +38,7 @@ From the main menu, open **Settings → General** and scroll down to **Dynamic C
 
 ## Card animations
 
-Now supports **14 original cards**, each with independent Frame and Artwork toggles. Enable both Frame and Artwork to see Soot burn away.
+The current source supports **15 original cards**, each with independent Frame and Artwork toggles. Enable both Frame and Artwork to see Soot burn away.
 
 <div align="center">
 <table align="center">
@@ -102,42 +102,32 @@ Now supports **14 original cards**, each with independent Frame and Artwork togg
       <b>Dazed</b> · Helmet ribbons &amp; blue butterflies
     </td>
   </tr>
-</table>
-</div>
-
-### Newly Integrated Cards (Debris & Bad Luck)
-
-<div align="center">
-<table align="center">
   <tr>
     <td width="50%" align="center" valign="middle">
       <a href="workshop/asset/Debris-Wide.gif"><img src="workshop/asset/Debris-Wide.gif" width="100%" alt="A meteor explodes beside the draw pile, sending screws and pipes across the screen as smaller fragments hit ten new Debris cards" /></a><br />
-      <b>Debris</b> · Crash Landing and ten-card arrival at full and quarter speed
+      <b>Debris</b> · Crash Landing &amp; ten-card arrival (1× / ¼×) · <a href="workshop/asset/Debris-hand.gif">Hand</a> · <a href="workshop/asset/Debris.gif">Single-card GIF</a>
     </td>
     <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/Debris.gif"><img src="workshop/asset/Debris.gif" width="100%" alt="Debris close-up showing independently tumbling rocks and metal shards, red pressure gauge while shaking, and the giant screw burning away last when played" /></a><br />
-      <b>Debris</b> · Floating debris, shake &amp; screw-last ablation
+      <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="100%" alt="Bad Luck five-card hand preview showing normal and fast turn-end shatters flying into the discard pile, plus hand exhaust where shards tumble down" /></a><br />
+      <b>Bad Luck</b> · Turn-end mirror shatter &amp; hand exhaust · <a href="workshop/asset/BadLuck.gif">Single-card GIF</a>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/BadLuck-combat.gif"><img src="workshop/asset/BadLuck-combat.gif" width="100%" alt="Bad Luck five-card hand preview showing normal and fast turn-end shatters flying into the discard pile, plus hand exhaust where shards tumble down" /></a><br />
-      <b>Bad Luck</b> · Turn-end mirror shatter &amp; hand exhaust tumble
+      <a href="workshop/asset/Guilty-stages.gif"><img src="workshop/asset/Guilty-stages.gif" width="100%" alt="Five stages of Guilty side by side from 5 to 1 combats remaining as ghost hands recede, violet mist clears, and gold light brightens" /></a><br />
+      <b>Guilty</b> · Five-stage comparison
     </td>
     <td width="50%" align="center" valign="middle">
-      <a href="workshop/asset/BadLuck.gif"><img src="workshop/asset/BadLuck.gif" width="100%" alt="Bad Luck close-up showing the silver mirror reflection, fingertip approaching on hover, cracks spreading on contact, and glass shards falling away" /></a><br />
-      <b>Bad Luck</b> · Silver mirror reflection, touch fracture &amp; falling shards
+      <a href="workshop/asset/Guilty.gif"><img src="workshop/asset/Guilty.gif" width="100%" alt="Single Guilty card counting down from 5 to 1 combats remaining before dissolving into gold dust as the golden hand rises into the light" /></a><br />
+      <b>Guilty</b> · Countdown &amp; post-combat redemption
     </td>
   </tr>
 </table>
 </div>
 
-**Debris** — Now integrated in-game. A meteor explodes beside the draw pile. A large screw and a torn pipe spin toward the top of the screen. Smaller fragments arc into each new Debris card, kicking up dust and sparks along its top edge. Crash Landing leaves a fiery trail on its way to the discard pile. Rocks and metal shards tumble at different speeds in front of and behind the frame; lifting one pushes the pressure gauge into the red, and spending 1 Energy to play it burns away the frame and rocks first while the screw goes last. Run `pnpm preview debris --combat` for a simulated combat view, or use `--hand` for a closer look. [Controls](CONTRIBUTING.md#碎屑独立预览)
-
-**Bad Luck** — Now integrated in-game with independent Frame and Artwork toggles. Twenty-four loose glass shards drift around the silver mirror rim while a fingertip approaches on hover. At turn end, the card lifts, spreads cracks on contact, and shatters across a parabolic arc into the discard pile when HP drops. Exhausting it in hand tumbles the glass shards away instead of burning. Run `pnpm preview bad_luck --combat` or `pnpm preview bad_luck` for the [close-up](preview/bad_luck.tscn).
-
 | Card · [Changelog](CHANGELOG.md) | Animation |
 | --- | --- |
+| [Guilty](workshop/asset/Guilty.gif) | Ghost hands cling to the rim and slowly slip away, leaving faint scratches. Hovering tightens the grip as the hands continue to slip and reach for a new spot. Violet mist gives way to gold as the counter falls. With both layers enabled, the card dissolves into gold dust and the golden hand rises alone when you return to the map after the fifth combat. [Five-stage comparison GIF](workshop/asset/Guilty-stages.gif) · [Interactive preview](CONTRIBUTING.md#愧疚与战后地图) lets you compare a gentler reach and new ribbons with the current in-game effect. |
 | [Bad Luck](workshop/asset/BadLuck.gif) | The silver mirror reflects the room as 24 loose glass chips drift along its rim and a fingertip approaches on hover. At turn end, cracks spread across the portrait and text before the entire mirror shatters along an arc into the discard pile; exhausting in hand tumbles the shards downward. Supports independent Frame and Artwork toggles. [Combat preview GIF](workshop/asset/BadLuck-combat.gif) · [Interactive preview](CONTRIBUTING.md#霉运回合末模拟) |
 | [Debris](workshop/asset/Debris.gif) | Crash Landing scatters hot metal and dust from beside the draw pile onto each new Debris card. Rocks and metal shards tumble independently around the frame, lifting pushes the pressure gauge into the red, and playing it for 1 Energy ablates the frame and rocks before the giant screw burns away last. [Ten-card hand preview](workshop/asset/Debris-hand.gif) · [Interactive preview](CONTRIBUTING.md#碎屑独立预览) |
 | [Wither](workshop/asset/Wither.gif) | The hands grip the frame one after the other on draw and steady on hover. At turn end, each copy squeezes in sequence. Fingernails scratch the frame, exposed bone at +1 leaves dents and fine cracks, and claws at +2 or higher chip the edge. The frame recovers as the hands relax. [Three-stage comparison](workshop/asset/Wither-stages.gif) · [Interactive preview](CONTRIBUTING.md#按英文卡牌-id-运行) |
@@ -153,10 +143,10 @@ Now supports **14 original cards**, each with independent Frame and Artwork togg
 | [Dazed](assets/Dazed.mp4) | Ribbons of light sway with the helmet and spill over the frame. Blue butterflies speed up for one lap when the card enters your hand. |
 | [Soot](workshop/asset/Soot.gif) | On draw, the wick glows red and a few flakes shake loose. Focus the card to rekindle the flame. Shift focus away and the ash settles. On exhaust, the wick burns through the artwork as pinholes spread inward from the scorched frame. Wisps of smoke rise from the last embers. |
 
-Side by side　[Frantic Escape at three Sandpit counts and on pickup](assets/FranticEscape.mp4) · [Wither upgrades](workshop/asset/Wither-stages.gif) · [Regret at three hand sizes](assets/Regret-stages.mp4) · [Slimed and Void](assets/Slimed-Void.mp4)
-
-[Offline combat footage](demo/)　[Playing Frantic Escape](demo/#frantic-escape) · [Toxic at turn end](demo/#toxic-turn-end) · [Playing Toxic](demo/#toxic-play) · [Ascender’s Bane exhausting](demo/#ascenders-bane) · [Pulling Slimed](demo/#黏液--slimed) · [Drawing two Voids](demo/#虚空--void) · [Two Burns at turn end](demo/#灼伤--burn) · [Dazed entering the hand](demo/#晕眩--dazed)
+<br />
 
 ---
 
-[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/MT-SUPER-POWER/STS2-Dynamic-Cards/issues) · [Discord](https://discord.gg/kp42MT3AGC) · [QQ Group](https://qm.qq.com/q/f3b6QQhxcs) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Preview one or more cards with `pnpm preview`](CONTRIBUTING.md#按英文卡牌-id-运行) · [Offline playtesting with `pnpm play`](CONTRIBUTING.md#离线局内测试)
+<div align="center">
+  <sub>See the <a href="CONTRIBUTING.md">Contributing Guide</a> for development &amp; local previews · Licensed under <a href="LICENSE">GPL-3.0</a></sub>
+</div>

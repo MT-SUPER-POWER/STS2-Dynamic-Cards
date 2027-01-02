@@ -15,10 +15,12 @@ const Dazed := preload("dazed/dazed_frame.gd")
 const Soot := preload("soot/soot_frame.gd")
 const Debris := preload("debris/debris_frame.gd")
 const BadLuck := preload("bad_luck/bad_luck_frame.gd")
+const Guilty := preload("guilty/guilty_frame.gd")
 const DEFAULT_BOUNDS := Vector2(235.0, 285.0)
 const CARD_BOUNDS := {
   "debris": Vector2(282.,321.),
   "bad_luck": Vector2(260.0, 310.0),
+  "guilty": Vector2(238., 320.),
   "normality": Vector2(280.0, 320.0),
   "frantic_escape": Vector2(320.0, 340.0),
   "beckon": Vector2(260.0, 310.0),
@@ -47,6 +49,15 @@ func bind_card(kind: String, portrait: TextureRect, sample: Callable, show_frame
   read_state = sample
   bounds = CARD_BOUNDS.get(kind, DEFAULT_BOUNDS)
   match kind:
+    "guilty":
+      effect = Guilty.new()
+      read_focus = sample_focus
+      add_child(effect)
+      effect.bind_card(card,show_art,show_frame)
+      surface = effect.painting
+      if is_visible_in_tree() and _is_effectively_visible() and _is_on_screen():
+        _present_guilty(0.)
+      return
     "debris":
       effect = Debris.new()
       read_focus = sample_focus
@@ -112,6 +123,9 @@ func detach() -> void:
   dragging = false
   last_on_screen = false
   hide()
+  if effect is Guilty:
+    effect.detach()
+    surface = null
   if effect is Debris:
     effect.detach()
     surface = null
@@ -229,6 +243,34 @@ func bad_luck_fly(start_pos: Vector2, end_pos: Vector2, arc_dir: float,
       age = 0.0
     return took_over
   return false
+
+func _present_guilty(delta: float) -> void:
+  until_sample -= delta
+  if until_sample<=0.:
+    state = read_state.call() if read_state.is_valid() else 5
+    until_sample = .12
+  effect.update(clock,delta,state,read_focus.is_valid() and read_focus.call())
+
+func guilty_neighbors(in_hand: bool, left: CanvasItem, right: CanvasItem) -> void:
+  if effect is Guilty: effect.neighbors(in_hand,left,right)
+
+func guilty_reloaded() -> void:
+  if effect is Guilty:
+    effect.reload_chrome()
+    until_sample = 0.
+
+func guilty_defer() -> bool:
+  if effect is Guilty: effect.defer_to_map()
+  return guilty_waiting()
+
+func guilty_waiting() -> bool:
+  return effect is Guilty and effect.waiting and not is_queued_for_deletion()
+
+func guilty_on_map(host: Control) -> Tween:
+  if not effect is Guilty or is_queued_for_deletion(): return null
+  var animation: Tween = effect.on_map(host)
+  if animation: set_process(false)
+  return animation
 
 func _present_wither(delta: float, immediate := false) -> void:
   if not effect.is_node_ready() or is_queued_for_deletion():
@@ -380,6 +422,9 @@ func _process(delta: float) -> void:
     return
   last_on_screen = _is_on_screen()
   if not last_on_screen:
+    return
+  if effect is Guilty:
+    _present_guilty(delta)
     return
   if effect is Debris:
     effect.update(delta, dragging or not effect.in_hand or not read_focus.is_valid() or read_focus.call())

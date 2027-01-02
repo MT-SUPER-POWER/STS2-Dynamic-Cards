@@ -65,7 +65,7 @@ internal static class CardSettingsEntry
 // Godot exporter try to resolve the game's NSubmenu without the game loaded.
 internal partial class CardSettingsScreen : NSubmenu
 {
-  private const int RowHeight = 47;
+  private const int RowHeight = 44;
   private const int FirstRow = 228;
   private static readonly int[] Columns = [1010, 1220, 1420];
   private static string T(string zh, string en) => CardSettingsEntry.Text(zh, en);
@@ -75,7 +75,7 @@ internal partial class CardSettingsScreen : NSubmenu
     ModelDb.Card<Slimed>(), ModelDb.Card<VoidCard>(), ModelDb.Card<Burn>(),
     ModelDb.Card<Dazed>(), ModelDb.Card<AscendersBane>(),
     ModelDb.Card<Toxic>(), ModelDb.Card<Regret>(), ModelDb.Card<FranticEscape>(),
-    ModelDb.Card<Soot>(), ModelDb.Card<Debris>(), ModelDb.Card<BadLuck>()
+    ModelDb.Card<Soot>(), ModelDb.Card<Debris>(), ModelDb.Card<BadLuck>(), ModelDb.Card<Guilty>()
   ];
   private readonly List<Action> refresh = new();
   private Control content = null!;
